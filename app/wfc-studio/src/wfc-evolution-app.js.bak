@@ -1,0 +1,704 @@
+import * as THREE from 'three';
+import { Viewer } from './viewer.js';
+import { WFCSolver } from './solver.js';
+import { solverConfig, defaultProject } from './model.js';
+import { buildRouteNetwork } from './assembly-measurements.js';
+import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+
+// --- Default 11 Continuous Face-to-Face 25 mm Modules ---
+const makeMod = (id, name, kind, sockets, weight, color, rotations = true) => ({
+  id, name, kind, sockets, weight, color, rotations,
+  enabled: true, formula: '1', placement: 'true', min: 0, max: null, scale: 1
+});
+
+const BASE_MODULES = [
+  makeMod('void', 'Void', 'void', ['0', '0', '0', '0', '0', '0'], 0.0, '#94a3b8', false),
+  makeMod('beam', 'Linear (Horizontal)', 'beam', ['A', 'A', '0', '0', '0', '0'], 2.0, '#f59e0b', true),
+  makeMod('elbow', 'Elbow (Horizontal)', 'elbow', ['A', '0', '0', '0', 'A', '0'], 1.5, '#a855f7', true),
+  makeMod('tee', 'T-junction (Horizontal)', 'tee', ['A', 'A', '0', '0', 'A', '0'], 1.0, '#22c55e', true),
+  makeMod('hub', 'Cross (Horizontal)', 'hub', ['A', 'A', '0', '0', 'A', 'A'], 0.6, '#06b6d4', false),
+  makeMod('column', 'Column 3D Node', 'column_connected', ['A', 'A', 'A', 'A', 'A', 'A'], 0.4, '#818cf8', false),
+  makeMod('vbeam', 'Linear (Vertical)', 'vbeam', ['0', '0', 'A', 'A', '0', '0'], 1.5, '#f97316', false),
+  makeMod('velbow_up', 'Elbow (Vertical Up)', 'velbow_up', ['A', '0', 'A', '0', '0', '0'], 1.2, '#d946ef', true),
+  makeMod('velbow_down', 'Elbow (Vertical Down)', 'velbow_down', ['A', '0', '0', 'A', '0', '0'], 1.2, '#c026d3', true),
+  makeMod('vtee_col', 'T-junction (Vertical Column)', 'vtee_col', ['A', '0', 'A', 'A', '0', '0'], 1.0, '#10b981', true),
+  makeMod('vtee_rise', 'T-junction (Vertical Riser)', 'vtee_rise', ['A', 'A', 'A', '0', '0', '0'], 1.0, '#059669', true)
+];
+
+// --- App State ---
+const state = {
+  generation: 0,
+  isRunning: false,
+  loopTimer: null,
+  populationSize: 16,
+  mutationRate: 0.20,
+  cycleDelay: 400,
+  trainGoal: 'maximize', // 'maximize' | 'middle' | 'minimize'
+  activeFilter: 'all',   // 'all' | 'max' | 'mid' | 'min'
+
+  // Grid Dimensions (25mm pitch)
+  grid: {
+    nx: 4,
+    ny: 4,
+    nz: 4,
+    pitch: 25,
+    size: 0.025
+  },
+
+  // Current 16 Outcomes
+  outcomes: [],
+
+  // The 3 Shortlisted Tiers (Whole Assembly Prototypes)
+  shortlist: {
+    max: null,  // 🏆 1. Maximum Length outcome
+    mid: null,  // ⚖️ 2. Middle Length outcome (median between max & min)
+    min: null   // 🎯 3. Minimum Length outcome
+  },
+
+  activeOutcome: null,
+  activeTierType: 'max',
+
+  // Lineage History
+  hallOfFame: [],
+  historyLengths: [] // [{ gen, max, mid, min }]
+};
+
+let viewer = null;
+const $ = id => document.getElementById(id);
+
+function createBaseProject(customGrid = null) {
+  const p = defaultProject();
+  p.name = 'WFC Total Length 3-Part Optimizer';
+  p.grid = {
+    nx: customGrid?.nx || state.grid.nx,
+    ny: customGrid?.ny || state.grid.ny,
+    nz: customGrid?.nz || state.grid.nz,
+    size: state.grid.size,
+    pitch: state.grid.pitch,
+    dimension: '3d',
+    boundary: 'closed'
+  };
+  p.modules = structuredClone(BASE_MODULES);
+  p.seed = 104729;
+  return p;
+}
+
+let activeProject = createBaseProject();
+
+// --- Calculate Entire Total Length of Whole Assembly ---
+function calculateAssemblyTotalLength(result, project) {
+  if (!result || result.status !== 'solved') {
+    return { totalLength: 0, nonVoid: 0, solved: false, bounds: [0,0,0] };
+  }
+
+  const pitch = project.grid?.pitch || 25;
+  const modMap = new Map((project.modules || []).map(m => [m.id, m]));
+  const chosen = Array.from(result.chosen || []);
+
+  let nonVoid = 0;
+  chosen.forEach(c => {
+    if (c < 0) return;
+    const v = result.variants?.[c];
+    const m = modMap.get(v?.module);
+    if (!m || m.kind === 'void') return;
+    nonVoid++;
+  });
+
+  // Calculate whole assembly centerline continuous length
+  let totalLength = nonVoid * pitch;
+
+  // Verify against network edge measurements if available
+  try {
+    const net = buildRouteNetwork(result, project);
+    if (net && net.totalLength > 0) {
+      totalLength = Math.round(net.totalLength);
+    }
+  } catch (e) {
+    // Fallback to nonVoid * pitch
+  }
+
+  const nx = project.grid.nx, ny = project.grid.ny, nz = project.grid.nz;
+  const bounds = [nx * pitch, ny * pitch, nz * pitch];
+
+  return {
+    totalLength,
+    nonVoid,
+    solved: true,
+    bounds
+  };
+}
+
+// --- Solve 1 Candidate ---
+function solveCandidate(project, seed, weightsMap = null, spatialBias = null) {
+  const candidateProj = structuredClone(project);
+  candidateProj.seed = seed;
+
+  if (weightsMap) {
+    candidateProj.modules = candidateProj.modules.map(m => {
+      if (weightsMap[m.id] !== undefined) {
+        return { ...m, weight: Math.max(0.01, Math.min(10.0, weightsMap[m.id])) };
+      }
+      return m;
+    });
+  }
+
+  if (spatialBias) {
+    candidateProj.hybridBias = spatialBias;
+  }
+
+  const config = solverConfig(candidateProj);
+  const solver = new WFCSolver(config, seed);
+  const result = solver.solve();
+  const metrics = calculateAssemblyTotalLength(result, candidateProj);
+
+  return {
+    seed,
+    project: candidateProj,
+    result,
+    totalLength: metrics.totalLength,
+    nonVoid: metrics.nonVoid,
+    solved: metrics.solved,
+    bounds: metrics.bounds,
+    weights: Object.fromEntries(candidateProj.modules.map(m => [m.id, m.weight]))
+  };
+}
+
+// --- Run 1 Generation: 16 Seeds & 3-Part Segregation ---
+function runGeneration() {
+  const popSize = 16;
+  const newOutcomes = [];
+  const baseSeed = (Math.abs(activeProject.seed) + state.generation * 104729) % 2147483640;
+
+  if (state.generation === 0 || state.outcomes.length === 0) {
+    // Generation 0: 16 Different Seeds
+    for (let i = 0; i < popSize; i++) {
+      const seed = baseSeed + i * 19;
+      const initialWeights = {};
+      BASE_MODULES.forEach(m => {
+        if (m.kind === 'void') initialWeights[m.id] = 0;
+        else initialWeights[m.id] = Math.max(0.1, m.weight * (0.7 + Math.random() * 0.6));
+      });
+      newOutcomes.push(solveCandidate(activeProject, seed, initialWeights));
+    }
+  } else {
+    // Neuroevolution Breeding:
+    // Sort previous 16 outcomes according to target goal
+    const sorted = sortOutcomesByGoal([...state.outcomes], state.trainGoal);
+
+    // Elitism: Preserve Top 2 Champion Seeds
+    newOutcomes.push(solveCandidate(activeProject, baseSeed, sorted[0].weights, sorted[0].project.hybridBias));
+    if (sorted[1]) {
+      newOutcomes.push(solveCandidate(activeProject, baseSeed + 1, sorted[1].weights, sorted[1].project.hybridBias));
+    }
+
+    // Breed remaining 14 candidates
+    for (let i = newOutcomes.length; i < popSize; i++) {
+      // Pick parents from top tier
+      const parentA = sorted[Math.floor(Math.random() * Math.min(4, sorted.length))];
+      const parentB = sorted[Math.floor(Math.random() * Math.min(6, sorted.length))];
+
+      const childWeights = {};
+      activeProject.modules.forEach(m => {
+        if (m.kind === 'void') {
+          childWeights[m.id] = 0;
+          return;
+        }
+        let w = Math.random() < 0.5 ? parentA.weights[m.id] : parentB.weights[m.id];
+        if (Math.random() < state.mutationRate) {
+          w *= (0.65 + Math.random() * 0.7); // ±35% mutation
+        }
+        childWeights[m.id] = Number(Math.max(0.05, Math.min(8.0, w)).toFixed(3));
+      });
+
+      const totalCells = activeProject.grid.nx * activeProject.grid.ny * activeProject.grid.nz;
+      const childCells = Array.from({ length: totalCells }, (_, cIdx) => {
+        if (Math.random() < state.mutationRate) return null;
+        const biasA = parentA.project?.hybridBias?.cells?.[cIdx];
+        const biasB = parentB.project?.hybridBias?.cells?.[cIdx];
+        return Math.random() < 0.5 ? biasA : biasB;
+      });
+
+      const childBias = { strength: 2.0, cells: childCells };
+      const seed = baseSeed + i * 23;
+      newOutcomes.push(solveCandidate(activeProject, seed, childWeights, childBias));
+    }
+  }
+
+  // Rank strictly by Total Length (descending)
+  newOutcomes.sort((a, b) => b.totalLength - a.totalLength);
+
+  // Assign 3-Part Segregation Tiers to the 16 outcomes
+  const maxOutcome = newOutcomes[0];
+  const minOutcome = newOutcomes[newOutcomes.length - 1];
+
+  // Find outcome closest to the true mathematical midpoint between max and min
+  const midTargetVal = (maxOutcome.totalLength + minOutcome.totalLength) / 2;
+  let midOutcome = newOutcomes[Math.floor(newOutcomes.length / 2)];
+  let closestDist = Infinity;
+  newOutcomes.forEach(o => {
+    const dist = Math.abs(o.totalLength - midTargetVal);
+    if (dist < closestDist) {
+      closestDist = dist;
+      midOutcome = o;
+    }
+  });
+
+  // Tag every outcome into its 3-part tier:
+  // Upper 1/3 (Max tier), Middle 1/3 (Mid tier), Lower 1/3 (Min tier)
+  const lenRange = Math.max(1, maxOutcome.totalLength - minOutcome.totalLength);
+  newOutcomes.forEach((o, idx) => {
+    o.rank = idx + 1;
+    const rel = (o.totalLength - minOutcome.totalLength) / lenRange;
+    if (rel >= 0.66) o.tier = 'max';
+    else if (rel >= 0.33) o.tier = 'mid';
+    else o.tier = 'min';
+  });
+
+  state.outcomes = newOutcomes;
+  state.shortlist.max = maxOutcome;
+  state.shortlist.mid = midOutcome;
+  state.shortlist.min = minOutcome;
+
+  // Record into Hall of Fame
+  state.hallOfFame.unshift({
+    generation: state.generation,
+    seed: maxOutcome.seed,
+    totalLength: maxOutcome.totalLength,
+    modules: maxOutcome.nonVoid,
+    outcome: maxOutcome
+  });
+  if (state.hallOfFame.length > 50) state.hallOfFame.pop();
+
+  // Record history
+  state.historyLengths.push({
+    gen: state.generation,
+    max: maxOutcome.totalLength,
+    mid: midOutcome.totalLength,
+    min: minOutcome.totalLength
+  });
+
+  // Set active outcome to the chosen goal (default: Maximum Length)
+  if (state.trainGoal === 'maximize' || !state.activeOutcome) {
+    state.activeOutcome = maxOutcome;
+    state.activeTierType = 'max';
+  } else if (state.trainGoal === 'middle') {
+    state.activeOutcome = midOutcome;
+    state.activeTierType = 'mid';
+  } else {
+    state.activeOutcome = minOutcome;
+    state.activeTierType = 'min';
+  }
+
+  // Update UI & 3D Stage
+  displayActiveOutcome(state.activeOutcome, state.activeTierType);
+  updateSpotlightCards();
+  renderOutcomesGrid();
+  renderHallOfFame();
+  drawLengthChart();
+  updateHeaderAndHUD();
+}
+
+function sortOutcomesByGoal(outcomes, goal) {
+  if (goal === 'maximize') {
+    return outcomes.sort((a, b) => b.totalLength - a.totalLength);
+  }
+  if (goal === 'minimize') {
+    return outcomes.sort((a, b) => a.totalLength - b.totalLength);
+  }
+  // Goal === 'middle': rank by closeness to midpoint
+  const max = Math.max(...outcomes.map(o => o.totalLength));
+  const min = Math.min(...outcomes.map(o => o.totalLength));
+  const target = (max + min) / 2;
+  return outcomes.sort((a, b) => Math.abs(a.totalLength - target) - Math.abs(b.totalLength - target));
+}
+
+// --- 3D Scene Display ---
+function displayActiveOutcome(outcome, tierType = 'max') {
+  if (!viewer || !outcome) return;
+
+  state.activeOutcome = outcome;
+  state.activeTierType = tierType;
+
+  viewer.setAppearance(outcome.project);
+  viewer.syncModules(outcome.project.modules);
+  viewer.display(outcome.result, outcome.project);
+
+  updateHeaderAndHUD();
+  highlightActiveCards();
+}
+
+// --- UI Updates ---
+function updateSpotlightCards() {
+  const { max, mid, min } = state.shortlist;
+  if (!max || !mid || !min) return;
+
+  // Max Spotlight
+  $('spotlight-max-val').textContent = `${max.totalLength} mm`;
+  $('spotlight-max-seed').textContent = `Seed: ${max.seed} · ${max.nonVoid} modules`;
+
+  // Mid Spotlight
+  $('spotlight-mid-val').textContent = `${mid.totalLength} mm`;
+  $('spotlight-mid-seed').textContent = `Seed: ${mid.seed} · ${mid.nonVoid} modules`;
+
+  // Min Spotlight
+  $('spotlight-min-val').textContent = `${min.totalLength} mm`;
+  $('spotlight-min-seed').textContent = `Seed: ${min.seed} · ${min.nonVoid} modules`;
+}
+
+function updateHeaderAndHUD() {
+  const cur = state.activeOutcome;
+  const maxOut = state.shortlist.max;
+
+  $('top-gen-counter').textContent = state.generation;
+  $('top-max-length').textContent = `${maxOut ? maxOut.totalLength : 0} mm`;
+
+  if (!cur) return;
+
+  const tierLabels = {
+    max: '🏆 1. Maximum Length (#1 Shortlisted)',
+    mid: '⚖️ 2. Middle Length (Median Outcome)',
+    min: '🎯 3. Minimum Length (Most Compact)'
+  };
+  const tierColors = {
+    max: 'var(--tier-max)',
+    mid: 'var(--tier-mid)',
+    min: 'var(--tier-min)'
+  };
+
+  $('hud-tier-name').textContent = tierLabels[state.activeTierType] || 'WFC Assembly';
+  $('hud-tier-name').style.color = tierColors[state.activeTierType] || '#f59e0b';
+  $('hud-active-seed-pill').textContent = `Seed ${cur.seed}`;
+  $('hud-total-len-val').textContent = `${cur.totalLength} mm (${(cur.totalLength / 1000).toFixed(2)} m)`;
+  $('hud-mod-count').textContent = `${cur.nonVoid} pcs`;
+  $('hud-bounds').textContent = `${cur.bounds[0]} × ${cur.bounds[1]} × ${cur.bounds[2]} mm`;
+}
+
+function renderOutcomesGrid() {
+  const container = $('outcomes-grid');
+  if (!container) return;
+
+  const maxLen = state.shortlist.max ? state.shortlist.max.totalLength : 1;
+  const filtered = state.outcomes.filter(o => {
+    if (state.activeFilter === 'all') return true;
+    return o.tier === state.activeFilter;
+  });
+
+  container.innerHTML = filtered.map(o => {
+    const isAct = state.activeOutcome && state.activeOutcome.seed === o.seed;
+    const pct = Math.round((o.totalLength / Math.max(1, maxLen)) * 100);
+
+    const tierBadges = {
+      max: '<span style="color:var(--tier-max);font-size:9px;font-weight:800;">🏆 MAX</span>',
+      mid: '<span style="color:var(--tier-mid);font-size:9px;font-weight:800;">⚖️ MID</span>',
+      min: '<span style="color:var(--tier-min);font-size:9px;font-weight:800;">🎯 MIN</span>'
+    };
+
+    return `
+      <div class="outcome-card ${isAct ? 'active' : ''}" data-outcome-seed="${o.seed}">
+        <div class="outcome-top">
+          <span>#${o.rank} · S${o.seed}</span>
+          ${tierBadges[o.tier] || ''}
+        </div>
+        <div class="outcome-len">${o.totalLength} mm</div>
+        <div class="outcome-meta">
+          <span>${o.nonVoid} modules</span>
+          <span style="font-family:monospace;">${pct}%</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.outcome-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const seed = Number(card.dataset.outcomeSeed);
+      const match = state.outcomes.find(o => o.seed === seed);
+      if (match) {
+        displayActiveOutcome(match, match.tier);
+      }
+    });
+  });
+
+  $('seg-counter-badge').textContent = `${filtered.length} / ${state.outcomes.length} Shown`;
+}
+
+function highlightActiveCards() {
+  const cur = state.activeOutcome;
+  if (!cur) return;
+
+  // Update Spotlights
+  $('card-spotlight-max').classList.toggle('active', cur === state.shortlist.max);
+  $('card-spotlight-mid').classList.toggle('active', cur === state.shortlist.mid);
+  $('card-spotlight-min').classList.toggle('active', cur === state.shortlist.min);
+
+  // Update Grid Cards
+  document.querySelectorAll('.outcome-card').forEach(card => {
+    const s = Number(card.dataset.outcomeSeed);
+    card.classList.toggle('active', s === cur.seed);
+  });
+}
+
+function renderHallOfFame() {
+  const container = $('hof-list');
+  if (!container) return;
+
+  container.innerHTML = state.hallOfFame.map((item, idx) => {
+    const isAct = state.activeOutcome && state.activeOutcome.seed === item.seed;
+    return `
+      <div class="hof-item ${isAct ? 'active' : ''}" data-hof-idx="${idx}">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <strong style="color:var(--tier-max);">Gen ${item.generation}</strong>
+          <span style="color:#94a3b8;font-size:10px;">Seed ${item.seed}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-family:monospace;font-weight:800;color:#34d399;">${item.totalLength} mm</span>
+          <span style="color:#64748b;font-size:9px;">(${item.modules} pcs)</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.hof-item').forEach(card => {
+    card.addEventListener('click', () => {
+      const idx = Number(card.dataset.hofIdx);
+      const item = state.hallOfFame[idx];
+      if (item && item.outcome) {
+        displayActiveOutcome(item.outcome, 'max');
+      }
+    });
+  });
+
+  $('hof-count-badge').textContent = `${state.hallOfFame.length} Recorded`;
+}
+
+function drawLengthChart() {
+  const canvas = $('evo-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const hist = state.historyLengths;
+  if (hist.length < 2) return;
+
+  // Grid lines
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.33); ctx.lineTo(w, h * 0.33);
+  ctx.moveTo(0, h * 0.66); ctx.lineTo(w, h * 0.66);
+  ctx.stroke();
+
+  const maxLenAll = Math.max(...hist.map(p => p.max), 1000);
+  const maxGen = Math.max(10, hist.length - 1);
+  const getX = i => (i / maxGen) * w;
+  const getY = val => h - (val / maxLenAll) * (h - 10) - 5;
+
+  // Min line (Cyan)
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  hist.forEach((pt, i) => {
+    const x = getX(i), y = getY(pt.min);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Mid line (Green)
+  ctx.strokeStyle = '#10b981';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  hist.forEach((pt, i) => {
+    const x = getX(i), y = getY(pt.mid);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Max line (Amber)
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  hist.forEach((pt, i) => {
+    const x = getX(i), y = getY(pt.max);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+// --- Evolution Runner Controls ---
+function stepGeneration() {
+  runGeneration();
+  state.generation++;
+}
+
+function toggleAutoEvolution() {
+  state.isRunning = !state.isRunning;
+
+  const btn = $('btn-toggle-training');
+  const icon = $('icon-train');
+  const label = $('label-train');
+
+  if (state.isRunning) {
+    btn.classList.add('active-glow');
+    icon.textContent = '⏸';
+    label.textContent = 'Pause Evolution';
+    loopEvolution();
+  } else {
+    btn.classList.remove('active-glow');
+    icon.textContent = '▶';
+    label.textContent = 'Resume Evolution';
+    clearTimeout(state.loopTimer);
+  }
+}
+
+function loopEvolution() {
+  if (!state.isRunning) return;
+  stepGeneration();
+  const delay = Number(state.cycleDelay) || 400;
+  state.loopTimer = setTimeout(loopEvolution, delay);
+}
+
+function resetEvolution() {
+  if (state.isRunning) toggleAutoEvolution();
+  state.generation = 0;
+  state.outcomes = [];
+  state.shortlist = { max: null, mid: null, min: null };
+  state.activeOutcome = null;
+  state.hallOfFame = [];
+  state.historyLengths = [];
+  activeProject = createBaseProject();
+  stepGeneration();
+}
+
+// --- Export Handlers ---
+function exportSelectedOBJ() {
+  if (!state.activeOutcome || !viewer) {
+    alert('Please run a generation first.');
+    return;
+  }
+  const exporter = new OBJExporter();
+  const objText = exporter.parse(viewer.group);
+  const blob = new Blob([objText], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `wfc_assembly_seed${state.activeOutcome.seed}_len${state.activeOutcome.totalLength}mm.obj`;
+  a.click();
+}
+
+function exportLengthReportJSON() {
+  if (!state.outcomes.length) return;
+  const payload = {
+    appName: 'WFC Total Length 3-Part Optimizer',
+    generation: state.generation,
+    grid: activeProject.grid,
+    shortlist: {
+      maximumLength_mm: state.shortlist.max?.totalLength,
+      maximumSeed: state.shortlist.max?.seed,
+      middleLength_mm: state.shortlist.mid?.totalLength,
+      middleSeed: state.shortlist.mid?.seed,
+      minimumLength_mm: state.shortlist.min?.totalLength,
+      minimumSeed: state.shortlist.min?.seed
+    },
+    all16Outcomes: state.outcomes.map(o => ({
+      rank: o.rank,
+      seed: o.seed,
+      tier: o.tier,
+      totalLength_mm: o.totalLength,
+      modulesCount: o.nonVoid,
+      weights: o.weights
+    }))
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `wfc_16seeds_gen${state.generation}.json`;
+  a.click();
+}
+
+// --- Wire Up Event Listeners ---
+function initEventListeners() {
+  // Playback
+  $('btn-toggle-training').addEventListener('click', toggleAutoEvolution);
+  $('btn-step-gen').addEventListener('click', stepGeneration);
+  $('btn-reset-evo').addEventListener('click', resetEvolution);
+  $('btn-fit-camera').addEventListener('click', () => {
+    if (viewer) viewer.fit();
+  });
+
+  // Spotlight Click handlers
+  $('card-spotlight-max').addEventListener('click', () => {
+    if (state.shortlist.max) displayActiveOutcome(state.shortlist.max, 'max');
+  });
+  $('card-spotlight-mid').addEventListener('click', () => {
+    if (state.shortlist.mid) displayActiveOutcome(state.shortlist.mid, 'mid');
+  });
+  $('card-spotlight-min').addEventListener('click', () => {
+    if (state.shortlist.min) displayActiveOutcome(state.shortlist.min, 'min');
+  });
+
+  // Export
+  $('btn-export-obj').addEventListener('click', exportSelectedOBJ);
+  $('btn-export-dna').addEventListener('click', exportLengthReportJSON);
+
+  // Training Goal Radios
+  document.querySelectorAll('input[name="train-goal"]').forEach(r => {
+    r.addEventListener('change', e => {
+      state.trainGoal = e.target.value;
+    });
+  });
+
+  // GA Params
+  $('slider-mut-rate').addEventListener('input', e => {
+    state.mutationRate = Number(e.target.value) / 100;
+    $('disp-mut-rate').textContent = `${e.target.value}%`;
+  });
+
+  $('sel-cycle-speed').addEventListener('change', e => {
+    state.cycleDelay = Number(e.target.value);
+  });
+
+  // Grid Controls
+  $('btn-apply-grid').addEventListener('click', () => {
+    const nx = Math.max(2, Math.min(8, Number($('grid-nx').value) || 4));
+    const ny = Math.max(2, Math.min(6, Number($('grid-ny').value) || 4));
+    const nz = Math.max(2, Math.min(8, Number($('grid-nz').value) || 4));
+
+    state.grid.nx = nx;
+    state.grid.ny = ny;
+    state.grid.nz = nz;
+    activeProject = createBaseProject(state.grid);
+    resetEvolution();
+  });
+
+  // 16 Outcomes Segregation Filter Pills
+  document.querySelectorAll('.filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill').forEach(p => p.className = 'filter-pill');
+      const f = pill.dataset.filter;
+      state.activeFilter = f;
+      if (f === 'max') pill.className = 'filter-pill active-max';
+      else if (f === 'mid') pill.className = 'filter-pill active-mid';
+      else if (f === 'min') pill.className = 'filter-pill active-min';
+      else pill.className = 'filter-pill active';
+      renderOutcomesGrid();
+    });
+  });
+
+  // Resize Window
+  window.addEventListener('resize', () => {
+    if (viewer) viewer.resize();
+    drawLengthChart();
+  });
+}
+
+// --- App Initialization ---
+window.addEventListener('DOMContentLoaded', () => {
+  const container = $('evo-viewport-container');
+  viewer = new Viewer(container, () => {});
+  viewer.setView('perspective');
+
+  initEventListeners();
+
+  // Run Initial Generation 0 (16 Seeds)
+  stepGeneration();
+});

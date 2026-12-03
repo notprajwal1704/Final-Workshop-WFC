@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16-Prototype Multi-View Matrix (4×4) · Generated Modules Studio</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #1e293b;
+      border-bottom: 1.5px solid #334155;
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      letter-spacing: -0.2px;
+    }
+    .page-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .source-segmented, .filter-segmented {
+      display: inline-flex;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .source-segmented button, .filter-segmented button {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .source-segmented button.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .filter-segmented button.active {
+      background: #334155;
+      color: #f8fafc;
+    }
+    .filter-segmented button[data-filter="greater"].active {
+      background: #065f46;
+      color: #a7f3d0;
+    }
+    .filter-segmented button[data-filter="lesser"].active {
+      background: #9a3412;
+      color: #fed7aa;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #334155; }
+    .btn-return {
+      background: #dc2626 !important;
+      border-color: #b91c1c !important;
+      color: #ffffff !important;
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(220,38,38,0.3);
+    }
+    .btn-return:hover { background: #b91c1c !important; }
+
+    /* Module Breakdown Bar */
+    .header-module-bar {
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+    }
+    .header-mod-label {
+      color: #38bdf8;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-mod-chips {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header-mod-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #cbd5e1;
+    }
+    .header-mod-item strong {
+      color: #fff;
+    }
+
+    main {
+      flex: 1;
+      padding: 16px 20px;
+      max-width: 1720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* 4x4 Grid */
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    @media(max-width: 1350px) { .matrix-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media(max-width: 960px) { .matrix-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media(max-width: 580px) { .matrix-grid { grid-template-columns: 1fr; } }
+
+    .proto-card {
+      background: #1e293b;
+      border: 1.5px solid #334155;
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform .15s, border-color .15s, box-shadow .15s;
+      position: relative;
+    }
+    .proto-card:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+      box-shadow: 0 10px 20px -5px rgba(0,0,0,0.4);
+    }
+    .card-header {
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #334155;
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .proto-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .proto-gen {
+      font-size: 10px;
+      font-weight: 700;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+    .preview-box {
+      width: 100%;
+      height: 155px;
+      position: relative;
+      background: #090d16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .tier-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 12px;
+      z-index: 10;
+    }
+    .tier-badge.greater {
+      background: #065f46;
+      color: #a7f3d0;
+      border: 1px solid #10b981;
+    }
+    .tier-badge.lesser {
+      background: #9a3412;
+      color: #fed7aa;
+      border: 1px solid #f97316;
+    }
+    .mod-total-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+      z-index: 10;
+    }
+    .card-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .metrics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .metric-pill {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 10.5px;
+    }
+    .metric-pill span {
+      display: block;
+      color: #94a3b8;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .metric-pill strong {
+      color: #f8fafc;
+      font-size: 11.5px;
+    }
+    .stars {
+      color: #f59e0b;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    /* Modules used breakdown */
+    .card-modules {
+      margin-top: 3px;
+      padding-top: 5px;
+      border-top: 1px dashed #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mod-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .mod-bar {
+      display: flex;
+      height: 5px;
+      border-radius: 3px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+    .mod-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .mod-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 8.5px;
+      color: #cbd5e1;
+    }
+    .mod-chip .chip-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+    .mod-chip strong {
+      color: #f8fafc;
+      font-size: 9px;
+    }
+    .btn-toggle-drawer {
+      background: none;
+      border: none;
+      color: #38bdf8;
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      transition: color .15s;
+    }
+    .btn-toggle-drawer:hover { color: #7dd3fc; }
+    .mod-drawer {
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .mod-drawer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: rgba(30, 41, 59, 0.5);
+    }
+    .mod-drawer-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    /* Green Load in 3D Button (Matching Image 1) */
+    .card-footer {
+      padding: 8px 10px;
+      border-top: 1px solid #334155;
+      background: rgba(15, 23, 42, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-load-3d {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border-radius: 6px;
+      border: 1px solid #10b981;
+      background: #065f46;
+      color: #ecfdf5;
+      cursor: pointer;
+      transition: all .15s;
+      text-decoration: none;
+      box-shadow: 0 2px 6px rgba(6,95,70,0.3);
+    }
+    .btn-load-3d:hover {
+      background: #047857;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .btn-load-3d span.dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 6px #34d399;
+    }
+
+    /* Floating Toast */
+    #live-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 999;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1.5px solid #10b981;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn .2s ease-out;
+    }
+    @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  </style>
+  <script src="./prototypes-16-data.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand-wrap">
+        <span style="font-size:18px;">▦</span>
+        <span class="brand-title" id="page-title">16-PROTOTYPE MULTI-VIEW MATRIX (4×4)</span>
+        <span class="page-tag" id="page-tag">Page 1/1 (1–16 of 16)</span>
+      </div>
+
+      <div class="controls">
+        <!-- Source Switcher -->
+        <div class="source-segmented" id="source-switcher">
+          <button type="button" data-src="live" class="active" title="View live 16 outcomes solved in Studio">🟢 Live 16 Outcomes</button>
+          <button type="button" data-src="catalog" title="View 50 prototypes reference dataset">📁 50 Catalog</button>
+        </div>
+
+        <!-- Filter Buttons (Matching Image 1) -->
+        <div class="filter-segmented" id="seg-filter-group">
+          <button type="button" data-filter="all" class="active">All 16</button>
+          <button type="button" data-filter="greater">▲ Greater Only</button>
+          <button type="button" data-filter="lesser">▼ Lesser Only</button>
+        </div>
+
+        <!-- Pagination (Matching Image 1) -->
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" id="btn-prev-page" class="btn">◀ Prev 16</button>
+          <button type="button" id="btn-next-page" class="btn">Next 16 ▶</button>
+        </div>
+
+        <!-- CSV Export -->
+        <a href="./prototypes-50-dataset.csv" download="prototypes-dataset.csv" class="btn">📥 CSV</a>
+
+        <!-- Return to Studio (Matching Image 1) -->
+        <a href="./cube-connected.html" class="btn btn-return" id="btn-return-studio">✕ Return to Single 3D</a>
+      </div>
+    </div>
+
+    <!-- Dynamic Module Distribution Bar (Zero Terminal Ends) -->
+    <div class="header-module-bar" id="header-mod-bar">
+      <div class="header-mod-label">
+        <span>🧩</span>
+        <span id="mod-bar-label">Generated Modules Distribution across 16 Outcomes:</span>
+      </div>
+      <div class="header-mod-chips" id="header-mod-chips">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="matrix-grid" id="matrix-grid">
+      <div style="color:#94a3b8;grid-column:1/-1;text-align:center;padding:50px;">Loading 16 outcomes...</div>
+    </div>
+  </main>
+
+  <div id="live-toast"></div>
+
+  <script type="module">
+    let liveCatalog = null;
+    let fallbackCatalog = null;
+    let currentSource = 'live'; // 'live' or 'catalog'
+    let currentFilter = 'all';
+    let currentPage = 0;
+    const PAGE_SIZE = 16;
+
+    const syncChannel = new BroadcastChannel('wfc_connected_cubes');
+    syncChannel.onmessage = (event) => {
+      if (event.data?.type === 'outcomes_updated') {
+        liveCatalog = event.data.data;
+        if (currentSource === 'live') {
+          showToast('⚡ Live 16 Outcomes updated from Studio!');
+          renderGrid();
+        }
+      }
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('live-toast');
+      if (!toast) return;
+      toast.innerHTML = msg;
+      toast.style.display = 'flex';
+      setTimeout(() => { toast.style.display = 'none'; }, 4500);
+    }
+
+    function getShortModName(kind, name) {
+      if (kind === 'elbow' || name?.includes('Elbow')) return 'Elbow';
+      if (kind === 'velbow_up' || name?.includes('Elbow (Vertical Up)')) return 'V-Up';
+      if (kind === 'velbow_down' || name?.includes('Elbow (Vertical Down)')) return 'V-Down';
+      if (kind === 'beam' || name?.includes('Linear (Horizontal)')) return 'Beam';
+      if (kind === 'vbeam' || name?.includes('Linear (Vertical)')) return 'Shaft';
+      if (kind === 'tee' || name?.includes('T-junction')) return 'Tee';
+      if (kind === 'hub' || name?.includes('Cross')) return 'Cross';
+      if (kind === 'column' || name?.includes('Column')) return 'Column';
+      return name || kind || 'Module';
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem('wfc_live_16_outcomes') || sessionStorage.getItem('wfc_live_16_outcomes');
+        if (raw) {
+          liveCatalog = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.warn('Could not read localStorage:', e);
+      }
+    }
+
+    async function loadFallbackCatalog() {
+      try {
+        const res = await fetch('./prototypes-50-catalog.json?v=' + Date.now());
+        fallbackCatalog = await res.json();
+        if (fallbackCatalog && Array.isArray(fallbackCatalog.prototypes)) {
+          fallbackCatalog.prototypes.forEach(p => {
+            if (Array.isArray(p.modules_breakdown)) {
+              p.modules_breakdown = p.modules_breakdown.filter(m => m.id !== 'end_cap' && m.id !== 'end_cap_v' && m.kind !== 'end_cap' && m.kind !== 'end_cap_v');
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('Fallback catalog not loaded:', err);
+      }
+    }
+
+    function init() {
+      loadFromLocalStorage();
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const reqSource = urlParams.get('source');
+
+      if (reqSource === 'catalog') {
+        currentSource = 'catalog';
+      } else if (liveCatalog && liveCatalog.prototypes && liveCatalog.prototypes.length > 0) {
+        currentSource = 'live';
+      } else if (typeof window !== 'undefined' && window.DEFAULT_16_PROTOTYPES && window.DEFAULT_16_PROTOTYPES.length > 0) {
+        currentSource = 'live';
+        liveCatalog = {
+          seed: 1001,
+          prototypes: window.DEFAULT_16_PROTOTYPES
+        };
+      } else {
+        currentSource = 'catalog';
+      }
+
+      updateSourceUI();
+      renderGrid();
+
+      // Load 50 catalog asynchronously in background
+      loadFallbackCatalog().then(() => {
+        if (currentSource === 'catalog') renderGrid();
+      });
+    }
+
+    function updateSourceUI() {
+      document.querySelectorAll('#source-switcher button').forEach(b => {
+        b.classList.toggle('active', b.dataset.src === currentSource);
+      });
+      const pageTitle = document.getElementById('page-title');
+      if (currentSource === 'live') {
+        const seedStr = liveCatalog?.seed ? ` · Seed ${liveCatalog.seed}` : '';
+        pageTitle.textContent = `16-PROTOTYPE MULTI-VIEW MATRIX (4×4)${seedStr}`;
+      } else {
+        pageTitle.textContent = '16-PROTOTYPE MULTI-VIEW MATRIX (4×4) · 50 ARCHIVE';
+      }
+    }
+
+    function getActiveList() {
+      let items = [];
+      if (currentSource === 'live') {
+        if (liveCatalog && liveCatalog.prototypes && liveCatalog.prototypes.length > 0) {
+          items = liveCatalog.prototypes;
+        } else if (typeof window !== 'undefined' && window.DEFAULT_16_PROTOTYPES && window.DEFAULT_16_PROTOTYPES.length > 0) {
+          items = window.DEFAULT_16_PROTOTYPES;
+        }
+      } else if (fallbackCatalog && fallbackCatalog.prototypes) {
+        items = fallbackCatalog.prototypes;
+      } else if (typeof window !== 'undefined' && window.DEFAULT_16_PROTOTYPES && window.DEFAULT_16_PROTOTYPES.length > 0) {
+        items = window.DEFAULT_16_PROTOTYPES;
+      }
+
+      if (currentFilter === 'greater') return items.filter(p => p.is_greater);
+      if (currentFilter === 'lesser') return items.filter(p => !p.is_greater);
+      return items;
+    }
+
+    function updateHeaderModuleBar(items) {
+      const counts = {};
+      let total = 0;
+      items.forEach(p => {
+        (p.modules_breakdown || []).forEach(m => {
+          if (m.kind === 'void' || m.id === 'end_cap' || m.id === 'end_cap_v') return;
+          const label = m.name || m.id;
+          counts[label] = (counts[label] || 0) + (m.count || 0);
+          total += (m.count || 0);
+        });
+      });
+
+      const labelEl = document.getElementById('mod-bar-label');
+      labelEl.textContent = `Generated Modules Distribution across ${items.length} Outcomes (${total.toLocaleString()} Components Total):`;
+
+      const chipsEl = document.getElementById('header-mod-chips');
+      const entries = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        chipsEl.innerHTML = '<span style="color:#94a3b8;font-size:10px;">Interconnected closed piping (0 open terminals)</span>';
+        return;
+      }
+      chipsEl.innerHTML = entries.slice(0, 7).map(([name, count]) => {
+        const pct = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+        return `<span class="header-mod-item"><span style="color:#38bdf8;">●</span> ${name}: <strong>${count.toLocaleString()} (${pct}%)</strong></span>`;
+      }).join('');
+    }
+
+    function renderGrid() {
+      const list = getActiveList();
+      const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
+      if (currentPage >= totalPages) currentPage = 0;
+
+      const start = currentPage * PAGE_SIZE;
+      const end = Math.min(start + PAGE_SIZE, list.length);
+      const pageItems = list.slice(start, end);
+
+      const pageTag = document.getElementById('page-tag');
+      pageTag.textContent = list.length === 0
+        ? '0 of 0'
+        : `Page ${currentPage + 1}/${totalPages} (${start + 1}–${end} of ${list.length})`;
+
+      updateHeaderModuleBar(pageItems);
+
+      const grid = document.getElementById('matrix-grid');
+      if (pageItems.length === 0) {
+        grid.innerHTML = `
+          <div style="color:#94a3b8;grid-column:1/-1;text-align:center;padding:60px;background:#1e293b;border-radius:10px;border:1.5px dashed #334155;">
+            <p style="font-size:14px;font-weight:700;color:#f8fafc;margin-bottom:8px;">No outcomes loaded for this view.</p>
+            <p style="font-size:12px;margin-bottom:16px;">To generate 16 outcomes: Go to the Studio and click "Generate 16 outcomes ↗".</p>
+            <a href="./cube-connected.html" class="btn btn-return">← Open 3D Studio</a>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = pageItems.map((p, idx) => {
+        const displayId = String(p.id || idx + 1).padStart(2, '0');
+        const mods = (p.modules_breakdown || []).filter(m => m.id !== 'end_cap' && m.id !== 'end_cap_v' && m.kind !== 'void');
+        const totalMods = p.total_modules || mods.reduce((s, m) => s + m.count, 0) || 104;
+
+        const chipsHtml = mods.slice(0, 4).map(m => `
+          <span class="mod-chip" title="${m.name}: ${m.count} (${m.percentage}%)">
+            <span class="chip-dot" style="background:${m.color || '#38bdf8'};"></span>
+            <span>${getShortModName(m.kind, m.name)}</span>
+            <strong>${m.count}</strong>
+          </span>
+        `).join('');
+
+        const moreChips = mods.length > 4
+          ? `<span class="mod-chip" style="color:#94a3b8;">+${mods.length - 4} more</span>`
+          : '';
+
+        const barHtml = mods.map(m => `
+          <div style="width:${m.percentage}%;background:${m.color || '#38bdf8'};height:100%;" title="${m.name}: ${m.count} (${m.percentage}%)"></div>
+        `).join('');
+
+        const drawerHtml = mods.map(m => `
+          <div class="mod-drawer-row">
+            <div class="mod-drawer-left">
+              <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${m.color || '#38bdf8'};"></span>
+              <span style="font-weight:600;color:#e2e8f0;">${m.name}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <span style="color:#94a3b8;font-size:8.5px;">${m.percentage}%</span>
+              <strong style="color:${m.color || '#38bdf8'};font-size:9.5px;">${m.count}</strong>
+            </div>
+          </div>
+        `).join('');
+
+        const thumbnailImg = p.thumbnail
+          ? `<img src="${p.thumbnail}" alt="Prototype #${displayId}" style="width:100%;height:100%;object-fit:contain;background:#090d16;display:block;">`
+          : (p.svgThumbnail || '<div style="color:#64748b;font-size:11px;">3D Lattice Generated</div>');
+
+        const trackLengthVal = p.track_length_mm || (p.bounds?.x ? p.bounds.x * 20 : 2500);
+        const loopLengthVal = p.total_loop_length_mm || Math.round(trackLengthVal * 0.65);
+        const boundsStr = p.bounds ? `${p.bounds.x} × ${p.bounds.y} × ${p.bounds.z} mm` : '125 × 125 × 125 mm';
+        const ratingVal = p.rating || 4;
+
+        return `
+          <div class="proto-card" data-prototype-id="${p.id}">
+            <div class="card-header">
+              <span class="proto-title">Prototype #${displayId}</span>
+              <span class="proto-gen">G${p.generation ?? 0} · S${p.seed}</span>
+            </div>
+
+            <div class="preview-box">
+              <span class="tier-badge ${p.is_greater ? 'greater' : 'lesser'}">
+                ${p.is_greater ? '▲' : '▼'} ${(p.area_cm2 || 4050).toLocaleString()} cm²
+              </span>
+              <span class="mod-total-badge" title="Total continuous components in this assembly">
+                🧩 ${totalMods} Modules
+              </span>
+              ${thumbnailImg}
+            </div>
+
+            <div class="card-body">
+              <div class="metrics-row">
+                <div class="metric-pill">
+                  <span>Track Length</span>
+                  <strong>${trackLengthVal.toLocaleString()} mm</strong>
+                </div>
+                <div class="metric-pill" style="border-left:3px solid #10b981;">
+                  <span>Closed Loops</span>
+                  <strong style="color:#10b981;">${loopLengthVal.toLocaleString()} mm</strong>
+                </div>
+              </div>
+
+              <div class="metrics-row">
+                <div class="metric-pill">
+                  <span>Bounds</span>
+                  <strong style="font-size:10px;color:#cbd5e1;">${boundsStr}</strong>
+                </div>
+                <div class="metric-pill">
+                  <span>Rating</span>
+                  <span class="stars">${'★'.repeat(ratingVal)}${'☆'.repeat(5-ratingVal)}</span>
+                </div>
+              </div>
+
+              <!-- Module Breakdown Section -->
+              <div class="card-modules">
+                <div class="mod-header">
+                  <span>MODULES USED (${mods.length} TYPES):</span>
+                  <button type="button" class="btn-toggle-drawer" data-drawer-id="${p.id}">
+                    🧩 Details ▾
+                  </button>
+                </div>
+                <div class="mod-bar" title="${mods.map(m => m.name + ': ' + m.count).join(' | ')}">
+                  ${barHtml}
+                </div>
+                <div class="mod-chips">
+                  ${chipsHtml}
+                  ${moreChips}
+                </div>
+                <div class="mod-drawer" id="drawer-${p.id}" style="display:none;">
+                  ${drawerHtml}
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer Action (Matching Image 1: Green Load in 3D Button) -->
+            <div class="card-footer">
+              <button type="button" class="btn-load-3d" data-index="${(p.id || idx + 1) - 1}" data-seed="${p.seed}" title="Load Prototype #${displayId} directly into the Middle 3D Viewport in Studio">
+                <span class="dot"></span>
+                <span>Load in 3D</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Wire drawer toggle buttons
+      grid.querySelectorAll('[data-drawer-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.drawerId;
+          const drawer = document.getElementById('drawer-' + id);
+          if (drawer) {
+            const isHidden = drawer.style.display === 'none';
+            drawer.style.display = isHidden ? 'flex' : 'none';
+            btn.textContent = isHidden ? '🧩 Details ▴' : '🧩 Details ▾';
+          }
+        });
+      });
+
+      // Wire Load in 3D buttons
+      grid.querySelectorAll('.btn-load-3d').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.index);
+          const seed = Number(btn.dataset.seed);
+          syncChannel.postMessage({ type: 'select_outcome', index: idx, seed: seed });
+          showToast(`✅ Loaded Prototype #${String(idx+1).padStart(2,'0')} (Seed ${seed}) in Studio Middle 3D Viewport!`);
+          if (window.opener && !window.opener.closed) {
+            window.opener.focus();
+          }
+        });
+      });
+    }
+
+    // Controls listeners
+    document.querySelectorAll('#source-switcher button').forEach(b => {
+      b.addEventListener('click', () => {
+        currentSource = b.dataset.src;
+        currentPage = 0;
+        updateSourceUI();
+        renderGrid();
+      });
+    });
+
+    document.querySelectorAll('#seg-filter-group button').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#seg-filter-group button').forEach(btn => btn.classList.remove('active'));
+        b.classList.add('active');
+        currentFilter = b.dataset.filter;
+        currentPage = 0;
+        renderGrid();
+      });
+    });
+
+    document.getElementById('btn-prev-page').addEventListener('click', () => {
+      const list = getActiveList();
+      const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
+      currentPage = (currentPage - 1 + totalPages) % totalPages;
+      renderGrid();
+    });
+
+    document.getElementById('btn-next-page').addEventListener('click', () => {
+      const list = getActiveList();
+      const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
+      currentPage = (currentPage + 1) % totalPages;
+      renderGrid();
+    });
+
+    init();
+  </script>
+</body>
+</html>

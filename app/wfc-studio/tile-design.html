@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" class="workshop-frame workshop-panel-layout">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tile design · MultiPipe</title>
+  <link rel="stylesheet" href="./src/tile-design.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<link rel="stylesheet" href="./src/workshop-theme.css">
+</head>
+<body>
+  <main>
+    <section class="viewer">
+      <div class="toolbar">
+        <strong>MultiPipe Tile Designer</strong>
+        <div class="mode-group" role="tablist" aria-label="Tile design view mode">
+          <button id="mode-single" class="active" role="tab" aria-selected="true">Single tile</button>
+          <button id="mode-kit" role="tab" aria-selected="false">Tile kit (grid)</button>
+          <button id="mode-assembly" role="tab" aria-selected="false">WFC assembly (per-tile)</button>
+          <button id="mode-welded" role="tab" aria-selected="false">WFC assembly (welded)</button>
+        </div>
+        <select id="shading" aria-label="Surface shading">
+          <option value="typology" selected>Colour by tile type</option>
+          <option value="green">Rhino SubD · Green</option>
+          <option value="clay">Clay · White</option>
+          <option value="concrete">Concrete · Grey</option>
+          <option value="metal">Brushed Metal</option>
+        </select>
+        <label><input id="show-boxes" type="checkbox" checked> Voxel boxes</label>
+        <label><input id="show-lines" type="checkbox" checked> Centerlines</label>
+        <label><input id="show-wire" type="checkbox"> Quad cage</label>
+        <button id="fit">Fit</button>
+      </div>
+      <div id="viewport" aria-label="Interactive MultiPipe 3D tile preview"></div>
+      <p id="status" role="status">Loading tiles…</p>
+    </section>
+
+    <aside>
+      <div class="gen-tabs" role="tablist" aria-label="Tile geometry generator">
+        <button id="gen-ortho" role="tab" aria-selected="true">Orthogonal</button>
+        <button id="gen-multipipe" role="tab" aria-selected="false">MultiPipe</button>
+        <button id="gen-used" role="tab" aria-selected="false">Used tiles</button>
+      </div>
+
+      <p class="workshop-legend" id="tile-typology-legend" aria-label="Tile colours"></p>
+      <label class="field" id="tile-picker-wrap">
+        Tile to preview
+        <select id="tile-select"></select>
+      </label>
+
+      <!-- PANEL 1: ORTHOGONAL SURFACES -> CATMULL-CLARK MULTIPIPE -->
+      <div id="pane-ortho" class="panel-pane">
+        <h2>Orthogonal surfaces → MultiPipe</h2>
+        <p class="hint">Converts lines into crisp axis-aligned quad surfaces with face-flush square openings. Run <strong>Catmull–Clark ×1</strong> to smooth into a MultiPipe SubD.</p>
+
+        <div class="param-head" style="margin-top:8px"><span>Catmull–Clark subdivision</span></div>
+        <div class="cc-steps" role="group" aria-label="Catmull-Clark passes">
+          <button id="cc-0" class="active" data-cc="0">0 · Ortho</button>
+          <button id="cc-1" data-cc="1">×1 Smooth</button>
+          <button id="cc-2" data-cc="2">×2 SubD</button>
+          <button id="cc-3" data-cc="3">×3 Fine</button>
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>Hub half-width (mm)</span>
+            <input id="ortho-hub-num" type="number" min="6" max="200" step="1" value="48">
+          </div>
+          <input id="ortho-hub" type="range" min="10" max="140" step="1" value="48">
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>Port half-width (mm)</span>
+            <input id="ortho-port-num" type="number" min="6" max="200" step="1" value="40">
+          </div>
+          <input id="ortho-port" type="range" min="10" max="140" step="1" value="40">
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>Arm segments</span>
+            <input id="ortho-seg-num" type="number" min="1" max="6" step="1" value="1">
+          </div>
+          <input id="ortho-seg" type="range" min="1" max="5" step="1" value="1">
+        </div>
+
+        <label class="check-row"><input id="ortho-flush" type="checkbox" checked> Align square ports flush to voxel faces</label>
+
+        <label class="field">
+          End caps
+          <select id="ortho-caps">
+            <option value="off" selected>Off (open hollow ends)</option>
+            <option value="flat">Flat (creased closed ends)</option>
+            <option value="round">Round (SubD dome)</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- PANEL 2: GRASSHOPPER MULTIPIPE -->
+      <div id="pane-multipipe" class="panel-pane" hidden>
+        <h2>MultiPipe parameters</h2>
+        <p class="hint">Builds a pipe cage directly from the voxel centrelines using the app’s MultiPipe implementation.</p>
+        <label class="field">
+          MultiPipe output
+          <select id="multipipe-output">
+            <option value="subd">SubD · smoothed pipe</option>
+            <option value="mesh">Simple Mesh · direct pipe cage</option>
+          </select>
+        </label>
+
+        <div class="param">
+          <div class="param-head">
+            <span>NodeSize (mm)</span>
+            <input id="node-size-num" type="number" min="2" max="200" step="1" value="19">
+          </div>
+          <input id="node-size" type="range" min="4" max="120" step="1" value="19">
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>StrutSize (ratio)</span>
+            <input id="strut-size-num" type="number" min="0.2" max="1.8" step="0.05" value="0.85">
+          </div>
+          <input id="strut-size" type="range" min="0.25" max="1.5" step="0.05" value="0.85">
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>EndOffset</span>
+            <input id="end-offset-num" type="number" min="0" max="2.5" step="0.05" value="1.0">
+          </div>
+          <input id="end-offset" type="range" min="0" max="2.5" step="0.05" value="1.0">
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>Segment</span>
+            <input id="segments-num" type="number" min="1" max="6" step="1" value="1">
+          </div>
+          <input id="segments" type="range" min="1" max="6" step="1" value="1">
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>KinkAngle (°)</span>
+            <input id="kink-angle-num" type="number" min="0" max="180" step="1" value="32">
+          </div>
+          <input id="kink-angle" type="range" min="0" max="180" step="1" value="32">
+        </div>
+
+        <div class="param">
+          <div class="param-head">
+            <span>CubeFit</span>
+            <input id="cube-fit-num" type="number" min="0" max="1" step="0.05" value="0.5">
+          </div>
+          <input id="cube-fit" type="range" min="0" max="1" step="0.05" value="0.5">
+        </div>
+
+        <label class="field">
+          Caps
+          <select id="caps">
+            <option value="flat">Flat (creased ends)</option>
+            <option value="round">Round (SubD dome)</option>
+            <option value="off">Off (open ends)</option>
+          </select>
+        </label>
+
+        <label class="field" id="multipipe-smoothing">
+          SubD smoothness (Catmull–Clark)
+          <select id="subd-level">
+            <option value="1">1 · Low SubD</option>
+            <option value="2" selected>2 · Smooth SubD</option>
+            <option value="3">3 · Fine SubD</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- PANEL 3: USED TILES IN GLOBAL FORM -->
+      <div id="pane-used" class="panel-pane" hidden>
+        <h2>Tiles used in global form</h2>
+        <p class="hint">Click a tile to highlight all of its placed instances in the global 3D assembly, inspect it solo, or export it as Rhino .3dm.</p>
+        <div id="used-summary" class="used-summary">Generate a solved outcome in tab 04 · WFC to inspect its used tiles.</div>
+        <div class="used-tools">
+          <button id="used-show-grid" type="button">Show all in grid</button>
+          <button id="used-clear-highlight" type="button" disabled>Clear highlight</button>
+        </div>
+        <div id="used-list" class="used-list"></div>
+      </div>
+
+      <div class="stats" id="stats">Waiting for tile data…</div>
+
+      <hr>
+      <h3>Export</h3>
+      <label class="check-row"><input id="export-include-lines" type="checkbox" checked> Include centrelines layer in .3dm</label>
+      <div class="export-stack">
+        <button id="export-3dm" class="primary">Export Rhino (.3dm)</button>
+        <button id="export-obj">Export OBJ (.obj)</button>
+        <button id="reset-params">Reset defaults</button>
+      </div>
+      <p class="hint">Rhino .3dm exports pure-quad meshes in Z-up millimetres — run <strong>ToSubD</strong> in Rhino 8 to convert directly into native SubD surfaces.</p>
+    </aside>
+  </main>
+
+  <script type="module" src="./src/tile-design-app.js"></script>
+</body>
+</html>

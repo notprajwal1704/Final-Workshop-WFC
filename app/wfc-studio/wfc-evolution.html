@@ -1,0 +1,701 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WFC TOTAL LENGTH · 3-Part Seed Classifier &amp; Neuroevolution</title>
+  <meta name="description" content="Evaluates total continuous length of whole WFC assemblies across 16 seeds, separating into Maximum, Middle, and Minimum tiers with evolutionary training.">
+  <link rel="stylesheet" href="./src/styles.css">
+  <link rel="stylesheet" href="./src/generation-lab.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+  <style>
+    :root {
+      --tier-max: #f59e0b;
+      --tier-max-glow: rgba(245, 158, 11, 0.35);
+      --tier-mid: #10b981;
+      --tier-mid-glow: rgba(16, 185, 129, 0.35);
+      --tier-min: #06b6d4;
+      --tier-min-glow: rgba(6, 182, 212, 0.35);
+      --bg-dark: #090d16;
+      --panel-dark: #1e293b;
+      --border-dark: #334155;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-dark);
+      color: #f1f5f9;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top App Header */
+    .evo-header {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    .evo-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .evo-brand-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .evo-hdr-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+    .evo-hdr-btn.primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      box-shadow: 0 2px 8px var(--tier-max-glow);
+    }
+    .evo-hdr-btn.primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    .evo-hdr-btn.secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-color: #334155;
+    }
+    .evo-hdr-btn.secondary:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+    .evo-hdr-btn.active-glow {
+      background: #15803d;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+      border-color: #22c55e;
+      color: #fff;
+    }
+
+    /* 3-Column Studio Layout */
+    .evo-workspace {
+      display: grid;
+      grid-template-columns: 310px 1fr 340px;
+      flex: 1;
+      height: calc(100vh - 52px);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Sidebars */
+    .evo-sidebar {
+      background: #0f172a;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 14px;
+    }
+    .evo-sidebar.right {
+      border-right: none;
+      border-left: 1px solid #1e293b;
+    }
+
+    /* Cards */
+    .evo-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .evo-card-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Top 3 Spotlight Cards (Max, Mid, Min) */
+    .spotlight-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .spotlight-card {
+      background: #090d16;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .spotlight-card:hover {
+      transform: translateY(-2px);
+    }
+    .spotlight-card.active {
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+    }
+    .spotlight-card.max-card { border-color: var(--tier-max); }
+    .spotlight-card.max-card.active {
+      background: rgba(245, 158, 11, 0.12);
+      box-shadow: 0 0 16px var(--tier-max-glow);
+    }
+    .spotlight-card.mid-card { border-color: var(--tier-mid); }
+    .spotlight-card.mid-card.active {
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 16px var(--tier-mid-glow);
+    }
+    .spotlight-card.min-card { border-color: var(--tier-min); }
+    .spotlight-card.min-card.active {
+      background: rgba(6, 182, 212, 0.12);
+      box-shadow: 0 0 16px var(--tier-min-glow);
+    }
+
+    .spotlight-badge {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+    }
+    .spotlight-badge.max { background: rgba(245, 158, 11, 0.2); color: var(--tier-max); }
+    .spotlight-badge.mid { background: rgba(16, 185, 129, 0.2); color: var(--tier-mid); }
+    .spotlight-badge.min { background: rgba(6, 182, 212, 0.2); color: var(--tier-min); }
+
+    .spotlight-len {
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      margin: 2px 0;
+    }
+    .spotlight-seed {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    /* Middle 3D Viewport */
+    .evo-center {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #090d16;
+    }
+    #evo-viewport-container {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #evo-viewport-container:active {
+      cursor: grabbing;
+    }
+
+    /* Floating Viewport HUD */
+    .evo-hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 270px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      z-index: 20;
+    }
+
+    /* Bottom Control Bar on Viewport */
+    .evo-bottom-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid #334155;
+      border-radius: 30px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      z-index: 20;
+    }
+
+    /* Real-Time Evolution Graph */
+    .evo-graph-container {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      z-index: 20;
+    }
+    .evo-graph-canvas {
+      width: 230px;
+      height: 75px;
+      background: #090d16;
+      border-radius: 4px;
+      border: 1px solid #1e293b;
+    }
+
+    /* Outcome Gallery Filter Pills */
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      background: #090d16;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-pill:hover, .filter-pill.active {
+      background: #334155;
+      color: #fff;
+      border-color: #64748b;
+    }
+    .filter-pill.active-max { background: rgba(245, 158, 11, 0.2); color: var(--tier-max); border-color: var(--tier-max); }
+    .filter-pill.active-mid { background: rgba(16, 185, 129, 0.2); color: var(--tier-mid); border-color: var(--tier-mid); }
+    .filter-pill.active-min { background: rgba(6, 182, 212, 0.2); color: var(--tier-min); border-color: var(--tier-min); }
+
+    /* 16 Outcomes Grid */
+    .outcomes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .outcome-card {
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: all 0.15s ease;
+    }
+    .outcome-card:hover {
+      border-color: #64748b;
+      background: #1e293b;
+    }
+    .outcome-card.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+    }
+    .outcome-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .outcome-len {
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #34d399;
+    }
+    .outcome-meta {
+      font-size: 9px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Hall of Fame List */
+    .hof-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .hof-item {
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 11px;
+      transition: all 0.15s ease;
+    }
+    .hof-item:hover {
+      border-color: #f59e0b;
+      background: #1e293b;
+    }
+    .hof-item.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="evo-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <a class="evo-brand" href="./wfc-evolution.html">
+        <span style="font-size:22px;">🧬</span>
+        <div style="display:flex;flex-direction:column;line-height:1.1;">
+          <span style="font-size:14px;font-weight:800;letter-spacing:-0.4px;color:#fff;">
+            WFC <span style="color:#f59e0b;">TOTAL LENGTH</span>
+          </span>
+          <span style="font-size:10px;font-weight:600;color:#94a3b8;">
+            3-Part Seed Classifier &amp; Evolutionary Trainer
+          </span>
+        </div>
+      </a>
+      <span class="evo-brand-badge">Whole Module</span>
+    </div>
+
+    <!-- Center Quick Stats -->
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="font-size:12px;color:#94a3b8;">Generation: <strong id="top-gen-counter" style="color:#f59e0b;font-family:monospace;font-size:14px;">0</strong></span>
+      <span style="color:#334155;">|</span>
+      <span style="font-size:12px;color:#94a3b8;">Max Total Length: <strong id="top-max-length" style="color:#fbbf24;font-family:monospace;font-size:14px;">0 mm</strong></span>
+      <span style="color:#334155;">|</span>
+      <span style="font-size:12px;color:#94a3b8;">16 Seeds Tested</span>
+    </div>
+
+    <!-- Right Header Actions -->
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button type="button" id="btn-fresh-start-app2" class="evo-hdr-btn secondary" style="background:#dc2626;color:#ffffff;border-color:#b91c1c;box-shadow:0 2px 6px rgba(220,38,38,0.3);" title="Reset everything to Generation 0 with a completely clean fresh start">
+        <span>🔄</span>
+        <span>Reset Fresh Start</span>
+      </button>
+      <button type="button" id="btn-transfer-active" class="evo-hdr-btn primary" title="Transfer active outcome directly into Connected Cubes App 1">
+        <span>🚀</span>
+        <span>Transfer Active to App 1</span>
+      </button>
+      <button type="button" id="btn-transfer-all16" class="evo-hdr-btn secondary" title="Transfer all 16 outcomes into Connected Cubes App 1 Matrix">
+        <span>⚡</span>
+        <span>Transfer 16 Matrix to App 1</span>
+      </button>
+      <a href="./cube-connected.html" class="evo-hdr-btn secondary" title="Open Standard Connected Cubes Studio">
+        <span>🔗</span>
+        <span>Connected Studio</span>
+      </a>
+      <button type="button" id="btn-export-obj" class="evo-hdr-btn secondary" title="Export Selected 3D OBJ">
+        <span>📦</span>
+        <span>OBJ</span>
+      </button>
+      <button type="button" id="btn-export-dna" class="evo-hdr-btn secondary" title="Export 16-Seed Length Report JSON">
+        <span>💾</span>
+        <span>JSON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="evo-workspace">
+
+    <!-- LEFT PANEL: Evolution Objective & 3-Part Settings -->
+    <aside class="evo-sidebar" aria-label="Evolution Configuration">
+
+      <!-- 3-PART SHORTLIST SPOTLIGHTS -->
+      <section class="evo-card">
+        <div class="evo-card-title">
+          <span>The 3 Length Tiers (Shortlist)</span>
+          <span style="font-size:10px;color:#f59e0b;">16 Outcomes</span>
+        </div>
+
+        <p style="font-size:11px;color:#94a3b8;margin:0;line-height:1.4;">
+          The app computes the <strong>entire continuous total length</strong> of each assembly across 16 different seeds, separating them into 3 parts:
+        </p>
+
+        <!-- Spotlight 1: MAXIMUM LENGTH -->
+        <div class="spotlight-card max-card active" id="card-spotlight-max" title="Click to view Maximum Length assembly in 3D">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="spotlight-badge max">🏆 1. Maximum Length</span>
+            <span style="font-size:10px;color:#f59e0b;font-weight:700;">#1 Shortlisted</span>
+          </div>
+          <div class="spotlight-len" id="spotlight-max-val">0 mm</div>
+          <div class="spotlight-seed" id="spotlight-max-seed">Seed: -- · -- modules</div>
+        </div>
+
+        <!-- Spotlight 2: MIDDLE LENGTH -->
+        <div class="spotlight-card mid-card" id="card-spotlight-mid" title="Click to view Middle Length assembly in 3D">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="spotlight-badge mid">⚖️ 2. Middle Length</span>
+            <span style="font-size:10px;color:#10b981;font-weight:700;">Median Outcome</span>
+          </div>
+          <div class="spotlight-len" id="spotlight-mid-val">0 mm</div>
+          <div class="spotlight-seed" id="spotlight-mid-seed">Seed: -- · -- modules</div>
+        </div>
+
+        <!-- Spotlight 3: MINIMUM LENGTH -->
+        <div class="spotlight-card min-card" id="card-spotlight-min" title="Click to view Minimum Length assembly in 3D">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="spotlight-badge min">🎯 3. Minimum Length</span>
+            <span style="font-size:10px;color:#06b6d4;font-weight:700;">Most Compact</span>
+          </div>
+          <div class="spotlight-len" id="spotlight-min-val">0 mm</div>
+          <div class="spotlight-seed" id="spotlight-min-seed">Seed: -- · -- modules</div>
+        </div>
+      </section>
+
+      <!-- TRAINING OBJECTIVE -->
+      <section class="evo-card">
+        <div class="evo-card-title">
+          <span>Evolution Training Goal</span>
+          <span style="font-size:10px;color:#38bdf8;">AI Trainer</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:11px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="train-goal" value="maximize" checked>
+            <span><strong>Maximize Total Length</strong> (Evolve longest structures)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="train-goal" value="middle">
+            <span><strong>Target Middle Length</strong> (Balance span and density)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="train-goal" value="minimize">
+            <span><strong>Minimize Total Length</strong> (Compact dense loops)</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- GA PARAMETERS -->
+      <section class="evo-card">
+        <div class="evo-card-title">
+          <span>GA Hyperparameters</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:11px;">
+          <div style="display:flex;justify-content:space-between;">
+            <span>Mutation Rate:</span>
+            <span id="disp-mut-rate" style="font-family:monospace;font-weight:700;">20%</span>
+          </div>
+          <input type="range" id="slider-mut-rate" min="5" max="60" step="1" value="20" style="height:4px;accent-color:#f59e0b;">
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span>Cycle Delay:</span>
+            <select id="sel-cycle-speed" style="background:#090d16;color:#fff;border:1px solid #334155;border-radius:4px;padding:2px 6px;">
+              <option value="150">Fast (150 ms)</option>
+              <option value="400" selected>Normal (400 ms)</option>
+              <option value="900">Slow-mo (900 ms)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRID SIZE -->
+      <section class="evo-card">
+        <div class="evo-card-title">
+          <span>Voxel Box Envelope</span>
+          <span style="font-size:10px;color:#94a3b8;">25 mm Pitch</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:11px;">
+          <div>
+            <span style="color:#64748b;font-size:10px;">X Width:</span>
+            <input type="number" id="grid-nx" min="2" max="8" value="3" style="width:100%;background:#090d16;color:#fff;border:1px solid #334155;border-radius:4px;padding:3px;font-family:monospace;text-align:right;">
+          </div>
+          <div>
+            <span style="color:#64748b;font-size:10px;">Y Height:</span>
+            <input type="number" id="grid-ny" min="2" max="6" value="3" style="width:100%;background:#090d16;color:#fff;border:1px solid #334155;border-radius:4px;padding:3px;font-family:monospace;text-align:right;">
+          </div>
+          <div>
+            <span style="color:#64748b;font-size:10px;">Z Depth:</span>
+            <input type="number" id="grid-nz" min="2" max="8" value="3" style="width:100%;background:#090d16;color:#fff;border:1px solid #334155;border-radius:4px;padding:3px;font-family:monospace;text-align:right;">
+          </div>
+        </div>
+        <button type="button" id="btn-apply-grid" class="evo-hdr-btn secondary" style="width:100%;justify-content:center;margin-top:4px;">
+          Apply Grid &amp; Restart
+        </button>
+        <div style="display:flex;gap:4px;margin-top:4px;">
+          <button type="button" id="btn-grid-preset-branching" class="evo-hdr-btn secondary" style="flex:1;justify-content:center;font-size:10px;padding:4px 6px;color:#fb7185;border-color:#fb7185;">🌿 Branching Arch</button>
+          <button type="button" id="btn-grid-preset-3x3" class="evo-hdr-btn secondary" style="flex:1;justify-content:center;font-size:10px;padding:4px 6px;">
+            Preset: 3Ã—3Ã—3
+          </button>
+          <button type="button" id="btn-grid-preset-4x4" class="evo-hdr-btn secondary" style="flex:1;justify-content:center;font-size:10px;padding:4px 6px;">
+            Preset: 4Ã—4Ã—4
+          </button>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- CENTER PANEL: 3D Viewport & Interactive HUD -->
+    <section class="evo-center">
+
+      <div id="evo-viewport-container"></div>
+
+      <!-- Floating Real-Time HUD (Top-Left) -->
+      <div class="evo-hud">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155;padding-bottom:6px;">
+          <div>
+            <span style="font-size:10px;color:#94a3b8;font-weight:700;text-transform:uppercase;">Selected Assembly</span>
+            <div id="hud-tier-name" style="font-size:14px;font-weight:800;color:var(--tier-max);">🏆 1. Maximum Length</div>
+          </div>
+          <span id="hud-active-seed-pill" style="font-size:12px;font-family:monospace;padding:2px 8px;border-radius:6px;background:#1e293b;border:1px solid #475569;">Seed 104729</span>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;">
+          <span style="font-size:11px;color:#94a3b8;">Total Continuous Track:</span>
+          <span id="hud-total-len-val" style="font-family:monospace;font-size:18px;font-weight:800;color:#34d399;">0 mm</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;">
+          <span>Active Modules: <strong id="hud-mod-count" style="color:#e2e8f0;">0 pcs</strong></span>
+          <span>Envelope: <strong id="hud-bounds" style="color:#e2e8f0;">0 × 0 × 0 mm</strong></span>
+        </div>
+      </div>
+
+      <!-- Generational Length Chart (Bottom-Right) -->
+      <div class="evo-graph-container">
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:700;">
+          <span style="color:#94a3b8;">Total Length Over Generations</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="color:var(--tier-max);">● Max</span>
+            <span style="color:var(--tier-mid);">● Mid</span>
+            <span style="color:var(--tier-min);">● Min</span>
+          </div>
+        </div>
+        <canvas id="evo-chart" class="evo-graph-canvas" width="230" height="75"></canvas>
+      </div>
+
+      <!-- Bottom Playback Controls -->
+      <div class="evo-bottom-controls">
+        <button type="button" id="btn-toggle-training" class="evo-hdr-btn primary">
+          <span id="icon-train">▶</span>
+          <span id="label-train">Start Auto-Evolution</span>
+        </button>
+
+        <button type="button" id="btn-step-gen" class="evo-hdr-btn secondary" title="Run next 16 seeds (advance 1 generation)">
+          <span>⏭</span>
+          <span>Next 16 Seeds</span>
+        </button>
+
+        <button type="button" id="btn-reset-evo" class="evo-hdr-btn secondary" title="Reset to Generation 0">
+          <span>↺</span>
+          <span>Reset</span>
+        </button>
+
+        <span style="color:#334155;">|</span>
+
+        <button type="button" id="btn-fit-camera" class="evo-hdr-btn secondary" style="padding:6px 10px;" title="Center View">
+          <span>🎯</span>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANEL: 16 Outcomes Gallery with 3-Part Segregation Filter -->
+    <aside class="evo-sidebar right" aria-label="16 Outcomes Segregation">
+
+      <!-- Segregation Filter Toolbar -->
+      <div class="evo-card" style="padding:10px;">
+        <div class="evo-card-title">
+          <span>16 Outcomes Segregation</span>
+          <span id="seg-counter-badge" style="font-size:10px;color:#34d399;font-weight:700;">16 / 16 Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;margin:4px 0;">
+          <button type="button" id="btn-side-transfer-all16" class="evo-hdr-btn primary" style="flex:1;justify-content:center;font-size:11px;padding:6px 8px;border-radius:6px;box-shadow:0 2px 8px rgba(245,158,11,0.25);" title="Send these 16 outcomes to App 1 and run system">
+            🚀 Send 16 to App 1
+          </button>
+        </div>
+
+        <div class="filter-pills">
+          <button type="button" class="filter-pill active" data-filter="all">All (16)</button>
+          <button type="button" class="filter-pill" data-filter="max">🏆 Max Tier</button>
+          <button type="button" class="filter-pill" data-filter="mid">⚖️ Mid Tier</button>
+          <button type="button" class="filter-pill" data-filter="min">🎯 Min Tier</button>
+        </div>
+      </div>
+
+      <!-- 16 Outcomes Grid -->
+      <div id="outcomes-grid" class="outcomes-grid">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Past Champions Hall of Fame -->
+      <div class="evo-card">
+        <div class="evo-card-title">
+          <span>Lineage Champions (Max Length)</span>
+          <span id="hof-count-badge" style="font-size:10px;color:#f59e0b;font-weight:700;">0 Recorded</span>
+        </div>
+        <div id="hof-list" class="hof-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <script type="module" src="./src/wfc-evolution-app.js"></script>
+</body>
+</html>

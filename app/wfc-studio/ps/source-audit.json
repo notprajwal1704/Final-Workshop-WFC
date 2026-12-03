@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-16T19:17:55.800Z",
+  "correction": "Shared directional connection contract",
+  "originalPS3RootFilesUnchanged": 40,
+  "unchangedModules": [
+    {
+      "file": "physics.mjs",
+      "sha256": "83fb5d7b923cae040da54c2240f6fee464842c12a7fa93cf176577841c0024d7",
+      "identicalToPS3": true
+    },
+    {
+      "file": "equilibrium.mjs",
+      "sha256": "4f482fd9478b6528d4e51efd9a37b04b7e64ae6da92d729ca44224f1269d91db",
+      "identicalToPS3": true
+    },
+    {
+      "file": "ps-worker.mjs",
+      "sha256": "b3b043869baee3c5667475b079f447b00b3376fe278ac2b6888543b31f2e8a78",
+      "identicalToPS3": true
+    },
+    {
+      "file": "form-tests.mjs",
+      "sha256": "b6008994af436f1d76f4b663a9b7dc0436dd3fbbab2479352c36cf893af9aff6",
+      "identicalToPS3": true
+    },
+    {
+      "file": "ps-view.mjs",
+      "sha256": "444c8e09f471c81bd3f1e2e0fcc038236bd0ee6e3e9df08e5d0052b38c9ecf4f",
+      "identicalToPS3": true
+    },
+    {
+      "file": "profile.mjs",
+      "sha256": "8e90b61d8e1b1891ff9b0aa3bb4156597fdb2e7973aa4b59d6358bf1185178e9",
+      "identicalToPS3": true
+    },
+    {
+      "file": "stack-ui.mjs",
+      "sha256": "83668148ff0ceb654928e84329fa5c09696af297bef19003cff0496d7a5ba27e",
+      "identicalToPS3": true
+    },
+    {
+      "file": "style.css",
+      "sha256": "8bd627d99a9e2fce4e023fe1238ad9129aaa41534c34b9e560673561c535e175",
+      "identicalToPS3": true
+    }
+  ],
+  "callerChanges": "io.mjs and ps-controller.mjs pass the existing active-cell mask to canonical mesh validation; no recording, support or solver force laws changed.",
+  "geometry": "Original A/B/C source meshes/templates and compatibility tables preserved; cube optional-junction adjacency tightened."
+}

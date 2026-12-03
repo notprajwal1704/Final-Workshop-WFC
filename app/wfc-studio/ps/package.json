@@ -1,0 +1,11 @@
+{
+  "name": "schwarz-ps-system-4",
+  "version": "4.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node verify-connections.mjs && node verify-legacy.mjs && node verify-ps4.mjs",
+    "test:browser": "node server.mjs --verify"
+  }
+}

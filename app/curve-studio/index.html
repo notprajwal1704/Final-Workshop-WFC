@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Final Workshop WFC</title><script>window.initialCurveView=new URLSearchParams(location.search).get("view");</script>
+<style>
+:root{color-scheme:dark;--bg:#14191b;--panel:#1b2224;--line:#364144;--muted:#a6b3b4;--ink:#f1f4ef;--green:#cbff68;--blue:#73d9ef;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}header{min-height:78px;padding:16px clamp(16px,4vw,52px);display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}h1{font-size:1.45rem;letter-spacing:-.04em;margin:0}header p{margin:3px 0 0;color:var(--muted);font-size:.9rem}button,select,input{font:inherit;color:inherit}button,select,input[type=number]{border:1px solid #465154;background:#222a2d;border-radius:7px;padding:8px 10px}button{cursor:pointer}button:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}button:disabled{opacity:.4;cursor:default}#export{color:#151d0b;background:var(--green);border-color:var(--green);font-weight:700}main{display:grid;grid-template-columns:minmax(340px,1fr) 355px;min-height:calc(100vh - 79px)}.stage{position:relative;min-height:560px;overflow:hidden;background:radial-gradient(ellipse at 46% 45%,#283335 0,#191f21 65%);display:grid;grid-template-rows:auto 1fr auto}canvas{width:100%;height:100%;min-height:380px;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.stage-head,.stage-foot{padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.stage-head{border-bottom:1px solid var(--line)}.stage-foot{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}.legend{display:flex;gap:14px;flex-wrap:wrap}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.origin{background:var(--blue)}.branch{background:var(--green)}.junction{background:var(--ink)}aside{background:var(--panel);border-left:1px solid var(--line);padding:20px 22px}section+section{border-top:1px solid var(--line);margin-top:19px;padding-top:17px}h2{font-size:1rem;margin:0 0 11px}.field{display:grid;gap:5px;font-size:.88rem;color:var(--muted)}.fields{display:grid;gap:10px;grid-template-columns:1fr 1fr}.fields>*{min-width:0}.faces,.counts{display:grid;gap:6px;grid-template-columns:repeat(3,1fr)}.faces button,.counts button{min-width:0;padding:7px 4px;font-family:ui-monospace,monospace}.faces button[aria-pressed=true],.counts button[aria-pressed=true]{background:#354626;border-color:#a4da51;color:var(--green)}.faces button[data-source]{background:#213e45;border-color:#5898a3}.faces button[data-source]:disabled{opacity:1;color:var(--blue)}.variants{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:11px;text-align:center;font-size:.87rem}.hint,#export-status{font-size:.82rem;color:var(--muted);margin:8px 0 0;line-height:1.45}#export-status:empty{display:none}.mono{font-family:ui-monospace,monospace;font-size:.83rem;color:var(--muted)}@media(max-width:760px){main{grid-template-columns:1fr}.stage{min-height:480px}aside{border-left:0;border-top:1px solid var(--line)}.stage-head,.stage-foot{padding:12px 16px}}
+.view-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.view-tools label{display:flex;align-items:center;gap:6px;cursor:pointer}.view-tools input{accent-color:#ff9184}
+.counts{grid-template-columns:repeat(4,1fr)}.batch-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.batch-tools button{flex:1}.batch-index{max-width:8rem}
+.recommendation{border:1px solid var(--line);padding:10px;border-radius:7px;margin-top:9px}.recommendation button{width:100%;text-align:left}
+#export-panel .batch-tools a{border:1px solid #465154;border-radius:7px;padding:8px 10px;color:var(--green);text-decoration:none}
+#export-panel details{margin-top:10px}#export-text{width:100%;min-height:95px;margin-top:6px;background:var(--bg);color:var(--ink)}
+@media(min-width:761px){main{align-items:start}.stage{position:sticky;top:0;height:calc(100dvh - 79px);min-height:450px}}
+.valency-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px}.valency-tabs button{font-size:.8rem;padding:6px 3px}.valency-tabs [aria-selected=true]{border-color:var(--green);color:var(--green)}
+</style>
+<style>#inspection-layout main:has(#v4-selection-explanation:not([hidden])){position:static}#v4-selection-explanation{margin-top:12px}#v4-selection-explanation[hidden]{display:none}</style><style>#workflow-tabs{max-width:100%;box-sizing:border-box}#workflow-tabs>[role=tab]{min-width:0;flex:1 1 0;white-space:normal;overflow-wrap:anywhere}#gravity-workspace[hidden]{display:none!important}#gravity-workspace:not([hidden]){display:block;position:relative;z-index:1}#gravity-workspace iframe{display:block;width:100%;max-width:100%;background:#f3f6fa}</style></head>
+<body>
+<header><div><h1><i class="curve-studio-mark" aria-hidden="true"></i>Final Workshop WFC</h1><p>Centerline layouts for Rhino and Grasshopper</p></div><div><button id="export">Export lines</button></div></header>
+<main>
+<div class="stage"><div class="stage-head"><strong id="topology"></strong><span id="model-size" class="mono"></span></div>
+<canvas id="viewport" aria-label="3D preview of curves inside a voxel. Drag to orbit and scroll to zoom."></canvas>
+<div class="stage-foot"><div class="legend"><span><i class="origin"></i>Inlet</span><span><i class="branch"></i>Outlets</span><span><i class="junction"></i>Junction</span></div><div class="view-tools"><label><input id="center-planes" type="checkbox" checked> Center planes</label><label><input id="tetra-overlay" type="checkbox"> V4 tetrahedron</label><button id="why-v4" aria-pressed="false">Why this V4?</button><button id="reset">Reset view</button></div></div></div>
+<aside>
+<section><h2>Even branch distribution</h2>
+
+<div class="valency-tabs" role="tablist" aria-label="Valency">
+<button type="button" role="tab" id="valency-tab-2" aria-controls="recommendations" aria-selected="false" data-valency="2">Valency 2</button>
+<button type="button" role="tab" id="valency-tab-3" aria-controls="recommendations" aria-selected="false" data-valency="3">Valency 3</button>
+<button type="button" role="tab" id="valency-tab-4" aria-controls="recommendations" aria-selected="true" data-valency="4">Valency 4</button></div>
+<p class="hint">Shows only top-scoring angular layouts with an off-center guide connection. The best-tiles gallery includes all tied layouts.</p>
+<div id="recommendations" role="tabpanel" aria-labelledby="valency-tab-4"></div>
+<p id="load-result" class="hint" role="status"></p>
+<p class="hint">Ranks equal angular spacing around the centroid. 100% means ideal equal spacing for this valency; this is a geometric score, not a calculated force distribution.</p></section>
+
+<section id="export-panel" hidden><h2>Line export</h2><p id="export-status" class="hint" role="status"></p>
+<div class="batch-tools"><a id="download-dxf">Download DXF</a><a id="download-csv">Download CSV</a></div>
+<details><summary>Show line coordinates (mm)</summary><textarea id="export-text" readonly aria-label="Line coordinates CSV"></textarea></details></section>
+<section><h2>Voxel</h2><div class="fields"><label class="field">Size in mm<input type="number" id="pitch" min="1" max="10000" step="any" value="150"></label><label class="field">Inlet face<select id="source"></select></label></div></section>
+<section><h2>Outlet faces</h2><div id="counts" class="counts" aria-label="Outlet count"></div><p class="hint">Choose a count to browse layouts, or select outlet faces directly.</p><div id="faces" class="faces" aria-label="Outlet faces"></div><div class="variants"><button id="previous">Previous</button><span id="variant"></span><button id="next">Next</button></div></section>
+<section><h2>Face connections</h2><div class="fields"><label class="field">Inlet starts<select id="inlet"></select></label><label class="field">Outlet ends<select id="outlet"></select></label></div><p class="hint">All lines meet at the cube centroid. The limit is four lines, including the inlet.</p></section>
+<section><h2>All variations</h2>
+<label class="field">Variation <span id="batch-total"></span><input class="batch-index" id="batch-index" type="number" min="1" step="1"></label>
+<div class="batch-tools"><button id="batch-prev">Previous</button><button id="batch-play" aria-pressed="false">Play</button><button id="batch-next">Next</button></div>
+<div class="batch-tools"><button id="batch-export">Export all as DXF</button></div>
+<p class="hint">The export lays out the variants left to right in rows of 42.</p></section>
+</aside>
+</main>
+<script src="./generated-tile-catalog.js"></script>
+<script>
+'use strict';
+const { faceNames, faceCenters, center, makeNetwork, combinations, maxValency, connectionModes, valency, variations } = workshopGeneratedTiles;
+function distributionScore(lines){
+ const directions=lines.map(({a,b,inlet})=>{const p=inlet?a:b,n=Math.hypot(...p);return p.map(v=>v/n);});
+ if(directions.length<2)return {balance:0};
+ const ideal=-1/(directions.length-1);let error=0,pairs=0;
+ for(let i=0;i<directions.length;i++)for(let j=i+1;j<directions.length;j++){
+ const dot=directions[i].reduce((sum,v,k)=>sum+v*directions[j][k],0);error+=(dot-ideal)**2;pairs++;
+ }
+ return {balance:Math.max(0,1-error/(pairs*(1-ideal)**2))};
+}
+function makeDxf(lines,size){
+  const entities=lines.flatMap(({a,b,inlet})=>[
+    0,'LINE',100,'AcDbEntity',8,inlet?'Inlet':'Outlets',100,'AcDbLine',
+    10,a[0]*size,20,a[1]*size,30,a[2]*size,11,b[0]*size,21,b[1]*size,31,b[2]*size
+  ]);
+  return [0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,0,'ENDSEC',
+    0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,2,
+    0,'LAYER',100,'AcDbSymbolTableRecord',100,'AcDbLayerTableRecord',2,'Inlet',70,0,62,4,6,'CONTINUOUS',
+    0,'LAYER',100,'AcDbSymbolTableRecord',100,'AcDbLayerTableRecord',2,'Outlets',70,0,62,3,6,'CONTINUOUS',0,'ENDTAB',0,'ENDSEC',
+    0,'SECTION',2,'ENTITIES',...entities,0,'ENDSEC',0,'EOF',''].join('\r\n');
+}
+const $=id=>document.getElementById(id);
+const canvas=$('viewport'), ctx=canvas.getContext('2d');
+const state={source:5,outlets:[0,4],size:150,inlet:'center',outlet:'center'};
+const variantsPerRow=42;
+let playback=null;
+let selectedValency=4, ranked=[], rankByVariation=new Map();
+function rankVariations(){
+  ranked=variations.flatMap((v,index)=>{
+    const response=distributionScore(makeNetwork(v.source,v.outlets,v.inlet,v.outlet));
+    return response?[{index,...response}]:[];
+  }).sort((a,b)=>Math.round(b.balance*1e9)-Math.round(a.balance*1e9)||a.index-b.index);
+  rankByVariation=new Map(ranked.map((entry,i)=>[entry.index,i]));
+  renderRecommendations();
+}
+function connectorFaces(layout){
+  const connections=[[layout.source,layout.inlet],...layout.outlets.map(face=>[face,layout.outlet])];
+  return connections.filter(([,mode])=>mode!=='center'&&mode.length===1).map(([face,mode])=>({face,point:Number(mode)}));
+}
+function layoutKey(layout){
+  const endpoints=makeNetwork(layout.source,layout.outlets,layout.inlet,layout.outlet).map(line=>line.inlet?line.a:line.b);
+  const fixed=2;
+  const [a,b]=[0,1,2].filter(axis=>axis!==fixed);
+  const keys=[];
+  let points=endpoints.map(point=>point.map(value=>value*4));
+  for(let turn=0;turn<4;turn++){
+    keys.push(points.map(point=>point.join(',')).sort().join(';'));
+    points=points.map(point=>point.map((value,axis)=>axis===a?-point[b]:axis===b?point[a]:value));
+  }
+  return keys.sort()[0];
+}
+function recommendationEntries(count=selectedValency){
+  const bestScore=ranked.find(s=>{const v=variations[s.index];return valency(v.inlet,v.outlet,v.outlets.length)===count;})?.balance??0;
+  const seen=new Set();
+  const selected=[];
+  for(const score of ranked){
+    if(score.balance<bestScore-1e-10)continue;
+    const layout=variations[score.index];
+    if(valency(layout.inlet,layout.outlet,layout.outlets.length)!==count||!connectorFaces(layout).length)continue;
+    const key=layoutKey(layout);
+    if(seen.has(key))continue;
+    seen.add(key);selected.push(score);
+    if(selected.length===5)break;
+  }
+  return selected;
+}
+function renderRecommendations(){
+  const list=$('recommendations');
+  list.setAttribute('aria-labelledby','valency-tab-'+selectedValency);
+  list.replaceChildren();
+  for(const tab of document.querySelectorAll('[data-valency]'))tab.setAttribute('aria-selected',Number(tab.dataset.valency)===selectedValency);
+  for(const [i,score] of recommendationEntries().entries()){
+    const layout=variations[score.index];
+    const card=document.createElement('article');card.className='recommendation';
+    const button=document.createElement('button');button.textContent=(i+1)+'. Layout '+(score.index+1);
+    button.onclick=()=>{if(playback!==null)$('batch-play').click();selectVariation(score.index);};
+    const stats=document.createElement('p');stats.className='hint';
+    stats.textContent=(score.balance*100).toFixed(1)+'% equal-spacing score';
+    const details=document.createElement('p');details.className='hint';
+    const faces=connectorFaces(layout).map(({face,point})=>faceNames[face]+' guide '+point).join(', ');
+    details.textContent='Matching faces: '+faces+'.';
+    card.append(button,stats,details);list.append(card);
+  }
+}
+function showLoadResult(variation){
+  const rank=rankByVariation.get(variation);
+  const status=$('load-result');
+  if(rank===undefined){
+    status.textContent='No geometric score available.';
+  }else{
+    const score=ranked[rank];
+    status.textContent='Layout '+(variation+1)+' · '+(score.balance*100).toFixed(1)+'% equal-spacing score';
+  }
+}
+const defaultView={yaw:-.63,tilt:.47,zoom:1};
+const view={...defaultView};
+let lines=[];
+let customEditing=false;
+const vertices=Array.from({length:8},(_,i)=>[0,1,2].map(axis=>(i>>axis&1)-.5));
+const cubeEdges=vertices.flatMap((point,index)=>[1,2,4].filter(bit=>!(index&bit)).map(bit=>[point,vertices[index|bit]]));
+const planeOutlines=[0,1,2].map(normal=>{
+  const axes=[0,1,2].filter(axis=>axis!==normal);
+  return [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([u,v])=>{
+    const point=[0,0,0];
+    point[axes[0]]=u;point[axes[1]]=v;
+    return point;
+  });
+});
+const colors={inlet:'#a5cfff',outlet:'#d3c5af',junction:'#f3f0ed',wire:'#686571',grid:'#2d2e38',halo:'#18191e',label:'#e3eeea',muted:'#a6b3b4',plane:'#ff9184b8'};
+function paint(){
+  const {width,height}=canvas.getBoundingClientRect();
+  if(!width||!height)return;
+  const scale=window.devicePixelRatio||1;
+  const pixelW=Math.round(width*scale),pixelH=Math.round(height*scale);
+  if(canvas.width!==pixelW||canvas.height!==pixelH){canvas.width=pixelW;canvas.height=pixelH;}
+  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,width,height);
+  const extent=Math.min(width,height)*.53*view.zoom;
+  const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),ct=Math.cos(view.tilt),st=Math.sin(view.tilt);
+  function project([x,y,z]){
+    const horizontal=x*cy-y*sy, depth=x*sy+y*cy;
+    return [width*.5+horizontal*extent,height*.51-(z*ct-depth*st)*extent,depth*ct+z*st];
+  }
+  function segment(a,b,color,thickness){
+    const p=project(a),q=project(b);
+    ctx.strokeStyle=color;ctx.lineWidth=thickness;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+  }
+  function dot(point,color,radius){
+    const p=project(point);
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(p[0],p[1],radius,0,Math.PI*2);ctx.fill();
+  }
+  for(let step=-4;step<=4;step++){
+    const tick=step/4;
+    segment([tick,-1,-.5],[tick,1,-.5],colors.grid,.7);
+    segment([-1,tick,-.5],[1,tick,-.5],colors.grid,.7);
+  }
+  for(const [a,b] of cubeEdges)segment(a,b,colors.wire,1.2);
+  if($('center-planes').checked){
+    for(const outline of planeOutlines){
+      const points=outline.map(project);
+      ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+      for(const [x,y] of points.slice(1))ctx.lineTo(x,y);
+      ctx.closePath();ctx.strokeStyle=colors.plane;ctx.lineWidth=1.35;ctx.stroke();
+    }
+  }
+  for(const [face,point] of faceCenters.entries()){
+    const active=face===state.source||state.outlets.includes(face);
+    const p=project(point.map(coordinate=>coordinate*1.26));
+    ctx.fillStyle=active?colors.label:colors.muted;ctx.font='13px ui-monospace, monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(faceNames[face],p[0],p[1]);dot(point,'#7a888a',2.5);
+  }
+  const tetraPoints=[...new Map(lines.flatMap(line=>{const ac=line.a.every(v=>Math.abs(v)<1e-8),bc=line.b.every(v=>Math.abs(v)<1e-8);return ac!==bc?[ac?line.b:line.a]:[];}).map(p=>[p.join(','),p])).values()];
+  const tetraOn=$('tetra-overlay').checked;let tetraNote=$('tetra-note');if(!tetraNote){tetraNote=document.createElement('p');tetraNote.id='tetra-note';tetraNote.style.cssText='width:100%;font-size:12px;line-height:1.6;margin:6px 0 0';document.querySelector('.stage-foot').append(tetraNote);}tetraNote.hidden=!tetraOn;
+  if(tetraOn&&tetraPoints.length===4){
+    const faces=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]].sort((a,b)=>a.reduce((n,i)=>n+project(tetraPoints[i])[2],0)-b.reduce((n,i)=>n+project(tetraPoints[i])[2],0));
+    for(const face of faces){ctx.beginPath();face.forEach((i,k)=>{const p=project(tetraPoints[i]);k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();ctx.fillStyle='rgba(155,90,220,.09)';ctx.fill();}
+    ctx.setLineDash([6,4]);for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)segment(tetraPoints[i],tetraPoints[j],'#9851cb',1.8);ctx.setLineDash([]);
+    const measured=[];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=tetraPoints[i],b=tetraPoints[j],cos=a.reduce((sum,v,k)=>sum+v*b[k],0)/(Math.hypot(...a)*Math.hypot(...b));measured.push('ABCD'[i]+'O'+'ABCD'[j]+' '+(Math.acos(Math.max(-1,Math.min(1,cos)))*180/Math.PI).toFixed(2)+'°');}
+    tetraPoints.forEach((point,i)=>{const q=project(point);dot(point,'#9851cb',5);ctx.fillStyle='#9851cb';ctx.font='bold 15px system-ui';ctx.textAlign='left';ctx.fillText('ABCD'[i],q[0]+9,q[1]-9);});
+    const [a,b,c,d]=tetraPoints,u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),w=d.map((v,i)=>v-a[i]),volume=Math.abs(u[0]*(v[1]*w[2]-v[2]*w[1])-u[1]*(v[0]*w[2]-v[2]*w[0])+u[2]*(v[0]*w[1]-v[1]*w[0]))/6;
+    tetraNote.textContent=(volume<1e-9?'These endpoints are coplanar, so they do not form a 3D tetrahedron. ':'Purple faces connect this tile’s actual four endpoints. ')+ 'O = central junction. Actual branch angles: '+measured.join(' · ')+'. Ideal regular tetrahedron: 109.47° for every pair. This tile is an approximation.';
+  }else if(tetraOn)tetraNote.textContent='Select a V4 tile with four distinct centre branches to show its endpoint tetrahedron.';
+  let explanation=$('v4-selection-explanation');if(!explanation){explanation=document.createElement('div');explanation.id='v4-selection-explanation';explanation.style.cssText='width:100%;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:13px;line-height:1.6';document.querySelector('.stage').after(explanation);}
+  explanation.hidden=$('why-v4').getAttribute('aria-pressed')!=='true';if(!explanation.hidden){tetraNote.hidden=true;
+   if(tetraPoints.length!==4)explanation.textContent='Choose a V4 cube to explain its four branches and six measured angles.';
+   else{const pairs=[];let error=0;for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=tetraPoints[i],b=tetraPoints[j],cos=a.reduce((n,v,k)=>n+v*b[k],0)/(Math.hypot(...a)*Math.hypot(...b)),angle=Math.acos(Math.max(-1,Math.min(1,cos)))*180/Math.PI;error+=(cos+1/3)**2;pairs.push({pair:'ABCD'[i]+'–O–'+'ABCD'[j],angle});}
+    const score=Math.max(0,1-error/(6*(4/3)**2)),best=bestByValency.get(4),index=currentVariation(),all=ranked.filter(r=>{const v=variations[r.index];return valency(v.inlet,v.outlet,v.outlets.length)===4;}),rank=1+all.filter(r=>r.balance>score+1e-10).length,original=score>=best-1e-10,added=!customEditing&&expandedShortlistExtras.has(index),decision=customEditing?'Custom design: saved manually, rather than chosen by the generated shortlist.':original?'Original shortlist: this is tied for the best V4 spacing score. The four original layouts are rotations of one shape.':added?'Expanded shortlist: retained as an additional rotation-distinct V4 shape. Its score is below the best, but it gives WFC another connection pattern.':'This V4 design is outside the current shortlist.';
+    const content='<h2 style="margin:0 0 8px">Why this V4 tile?</h2><p><strong>1 · Four-way connection.</strong> Four branches meet at O. WFC can use this junction to split or reconnect paths.</p><p><strong>2 · Compare all six angles.</strong> An ideal regular tetrahedron has 109.47° between every pair. The score compares each pair’s direction cosine with −1/3, then normalizes the average squared error.</p><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th>Branch pair</th><th>This cube</th><th>Ideal</th></tr></thead><tbody>'+pairs.map(p=>'<tr><td>'+p.pair+'</td><td>'+p.angle.toFixed(2)+'°</td><td>109.47°</td></tr>').join('')+'</tbody></table><p><strong>Spacing score: '+(score*100).toFixed(2)+'%</strong> · Best available V4: '+(best*100).toFixed(2)+'%'+(customEditing?'':' · rank '+rank.toLocaleString()+' of '+all.length.toLocaleString()+' V4 layouts (ties share rank)')+'.</p><p><strong>3 · Selection decision.</strong> '+decision+'</p><p style="margin-bottom:0">Purple faces join the actual endpoints; the cube limits where those endpoints can be placed. This score measures geometric spacing, not strength or safety. Shared-face WFC join angles are a separate rule.</p>';
+    if(explanation.innerHTML!==content)explanation.innerHTML=content;
+   }
+  }
+  const ordered=[...lines].sort((a,b)=>project(a.a)[2]+project(a.b)[2]-project(b.a)[2]-project(b.b)[2]);
+  for(const line of ordered){
+    const color=line.inlet?colors.inlet:colors.outlet;
+    segment(line.a,line.b,colors.halo,7);
+    segment(line.a,line.b,color,3.1);
+  }
+  for(const line of lines){
+    const color=line.inlet?colors.inlet:colors.outlet;
+    for(const point of [line.a,line.b])if(point!==center)dot(point,color,4);
+  }
+  dot(center,colors.halo,8);dot(center,colors.junction,5);
+  if(tetraOn&&tetraPoints.length===4){ctx.fillStyle='#9851cb';ctx.font='bold 15px system-ui';ctx.textAlign='left';for(let i=0;i<4;i++){const q=project(tetraPoints[i]);ctx.fillText('ABCD'[i],q[0]+9,q[1]-9);}const q=project(center);ctx.fillText('O',q[0]+9,q[1]+17);}
+  if(window.drawEditorOverlay)window.drawEditorOverlay({project,dot,segment});
+}
+function available(){return faceNames.map((_,i)=>i).filter(i=>i!==state.source);}
+function layouts(){return combinations(available(),state.outlets.length);}
+function same(a,b){return a.length===b.length&&a.every((value,i)=>value===b[i]);}
+function currentVariation(){
+  return variations.findIndex(v=>v.source===state.source&&v.inlet===state.inlet&&v.outlet===state.outlet&&same(v.outlets,state.outlets));
+}
+function selectVariation(index){
+  if(customEditing){customEditing=false;if(window.exitCustomEditor)window.exitCustomEditor();}
+  const {source,outlets,inlet,outlet}=variations[index];
+  Object.assign(state,{source,outlets:[...outlets],inlet,outlet});
+  for(const field of ['source','inlet','outlet'])$(field).value=state[field];
+  update();
+}
+function stepVariation(delta){
+  selectVariation((currentVariation()+delta+variations.length)%variations.length);
+}
+function update(){
+  if(customEditing&&window.refreshCustomPreview){window.refreshCustomPreview();return;}
+  $('outlet').disabled=state.outlets.length===0;
+  if(state.outlets.length===0)state.outlet=$('outlet').value='center';
+  state.outlets.sort((a,b)=>a-b);
+  lines=makeNetwork(state.source,state.outlets,state.inlet,state.outlet);
+  const options=layouts(),current=options.findIndex(option=>same(option,state.outlets));
+  const variation=currentVariation();
+  $('batch-index').value=variation+1;
+  showLoadResult(variation);
+  $('variant').textContent=(current+1)+' of '+options.length;
+  $('previous').disabled=$('next').disabled=options.length<2;
+  $('topology').textContent='1 inlet / '+state.outlets.length+' '+(state.outlets.length===1?'outlet':'outlets');
+  $('model-size').textContent=state.size+' mm voxel · '+lines.length+' segments';
+  for(const button of $('counts').children){
+    const count=Number(button.dataset.count);
+    button.setAttribute('aria-pressed',count===state.outlets.length);
+    button.disabled=valency(state.inlet,state.outlet,count)>maxValency;
+  }
+  for(const role of ['inlet','outlet']){
+    for(const option of $(role).options){
+      const inlet=role==='inlet'?option.value:state.inlet;
+      const outlet=role==='outlet'?option.value:state.outlet;
+      option.disabled=valency(inlet,outlet,state.outlets.length)>maxValency;
+    }
+  }
+  for(const button of $('faces').children){
+    const face=Number(button.dataset.face),isSource=face===state.source;
+    button.disabled=isSource||(!state.outlets.includes(face)&&valency(state.inlet,state.outlet,state.outlets.length+1)>maxValency);
+    button.toggleAttribute('data-source',isSource);
+    button.setAttribute('aria-pressed',state.outlets.includes(face));
+    button.setAttribute('aria-label',faceNames[face]+(isSource?' inlet':' outlet'));
+  }
+  paint();
+}
+function stepLayout(delta){
+  const options=layouts(),current=options.findIndex(option=>same(option,state.outlets));
+  state.outlets=options[(current+delta+options.length)%options.length];
+  update();
+}
+for(const [i,face] of faceNames.entries()){
+  $('source').add(new Option(face,i));
+  const button=document.createElement('button');button.textContent=face;button.dataset.face=i;
+  button.onclick=()=>{
+    if(state.outlets.includes(i)){
+      state.outlets=state.outlets.filter(face=>face!==i);
+    }else state.outlets.push(i);
+    update();
+  };
+  $('faces').append(button);
+}
+for(let count=0;count<maxValency;count++){
+  const button=document.createElement('button');button.textContent=count;button.dataset.count=count;
+  button.setAttribute('aria-label',count+' '+(count===1?'outlet':'outlets'));
+  button.onclick=()=>{
+    if(count===state.outlets.length)return;
+    const preferred=available().sort((a,b)=>Number(state.outlets.includes(b))-Number(state.outlets.includes(a)));
+    state.outlets=preferred.slice(0,count);
+    update();
+  };
+  $('counts').append(button);
+}
+$('source').value=state.source;
+$('source').onchange=event=>{
+  const next=Number(event.target.value);
+  state.outlets=state.outlets.map(face=>face===next?state.source:face);
+  state.source=next;update();
+};
+$('pitch').oninput=event=>{
+  if(event.target.validity.valid&&event.target.value!==''){state.size=Number(event.target.value);update();}
+};
+$('pitch').onchange=event=>{event.target.value=state.size;};
+for(const role of ['inlet','outlet']){
+  $(role).add(new Option('Face center','center'));
+  for(const mode of connectionModes.slice(1)){
+    const label=(mode.length===1?'Guide point ':'Guide points ')+[...mode].join(' + ');
+    $(role).add(new Option(label,mode));
+  }
+  $(role).onchange=event=>{state[role]=event.target.value;update();};
+}
+$('previous').onclick=()=>stepLayout(-1);
+$('next').onclick=()=>stepLayout(1);
+$('center-planes').onchange=paint;$('tetra-overlay').onchange=paint;$('why-v4').onclick=()=>{const on=$('why-v4').getAttribute('aria-pressed')!=='true';$('why-v4').setAttribute('aria-pressed',String(on));if(on)$('tetra-overlay').checked=true;paint();};
+$('reset').onclick=()=>{Object.assign(view,defaultView);paint();};
+let exportUrls=[];
+function prepareExport(exportLines,filename){
+  for(const url of exportUrls)URL.revokeObjectURL(url);
+  const csv=['x1_mm,y1_mm,z1_mm,x2_mm,y2_mm,z2_mm',...exportLines.map(({a,b})=>[...a,...b].map(v=>v*state.size).join(','))].join('\r\n');
+  exportUrls=[new Blob([makeDxf(exportLines,state.size)],{type:'application/dxf'}),new Blob([csv],{type:'text/csv'})].map(blob=>URL.createObjectURL(blob));
+  for(const [i,format] of ['dxf','csv'].entries()){
+    const link=$('download-'+format);link.href=exportUrls[i];link.download=filename+'.'+format;
+  }
+  $('export-text').value=csv;
+  $('export-status').textContent=exportLines.length.toLocaleString('en')+' line segments in millimetres are ready. Choose a file to save.';
+  $('export-panel').hidden=false;
+  $('export-panel').scrollIntoView({block:'nearest'});
+}
+$('export').onclick=()=>prepareExport(lines,'voxel-'+state.size+'mm-layout-'+(currentVariation()+1));
+$('batch-total').textContent='of '+variations.length.toLocaleString('en');
+$('batch-index').max=variations.length;
+$('batch-index').onchange=event=>{
+  const value=event.target.valueAsNumber;
+  if(Number.isInteger(value)&&value>=1&&value<=variations.length)selectVariation(value-1);
+  else event.target.value=currentVariation()+1;
+};
+$('batch-prev').onclick=()=>stepVariation(-1);
+$('batch-next').onclick=()=>stepVariation(1);
+$('batch-play').onclick=()=>{
+  if(playback===null)playback=setInterval(()=>stepVariation(1),650);
+  else {clearInterval(playback);playback=null;}
+  $('batch-play').textContent=playback===null?'Play':'Pause';
+  $('batch-play').setAttribute('aria-pressed',playback!==null);
+};
+$('batch-export').onclick=()=>{
+  const allLines=variations.flatMap(({source,outlets,inlet,outlet},index)=>{
+    const x=(index%variantsPerRow)*1.5,y=-Math.floor(index/variantsPerRow)*1.5;
+    const place=point=>[point[0]+x,point[1]+y,point[2]];
+    return makeNetwork(source,outlets,inlet,outlet).map(line=>({...line,a:place(line.a),b:place(line.b)}));
+  });
+  prepareExport(allLines,'voxel-'+state.size+'mm-all-'+variations.length);
+};
+let drag;
+canvas.addEventListener('pointerdown',event=>{canvas.setPointerCapture(event.pointerId);drag=[event.clientX,event.clientY];});
+canvas.addEventListener('pointermove',event=>{
+  if(!drag||!canvas.hasPointerCapture(event.pointerId))return;
+  view.yaw+=(event.clientX-drag[0])*.008;view.tilt=Math.max(-1.45,Math.min(1.45,view.tilt+(event.clientY-drag[1])*.008));
+  drag=[event.clientX,event.clientY];paint();
+});
+canvas.addEventListener('lostpointercapture',()=>{drag=null;});
+canvas.addEventListener('wheel',event=>{event.preventDefault();view.zoom=Math.max(.5,Math.min(2.5,view.zoom*Math.exp(-event.deltaY*.001)));paint();},{passive:false});
+for(const tab of document.querySelectorAll('[data-valency]'))tab.onclick=()=>{
+  selectedValency=Number(tab.dataset.valency);
+  renderRecommendations();
+  const first=recommendationEntries()[0];
+  if(first){if(playback!==null)$('batch-play').click();selectVariation(first.index);}
+};
+rankVariations();
+new ResizeObserver(paint).observe(canvas);
+selectVariation(recommendationEntries()[0].index);
+</script>
+<style>
+#gallery{padding:24px;border-top:1px solid var(--line)}#gallery-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}#gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.layout-card{padding:10px;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 215px}.layout-card svg{display:block;width:100%;height:170px}.layout-card span{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+</style>
+<section id="gallery"><div id="gallery-controls"><h2 style="margin:0">All outcomes</h2><label>Valency <select id="gallery-filter"><option value="all">All (2–4)</option><option>2</option><option>3</option><option>4</option></select></label><span id="gallery-count" class="mono"></span><button id="gallery-more">Show more</button></div><div id="gallery-grid"></div></section>
+<script>
+const galleryView=new URLSearchParams(location.search).get('view');
+let perfectOnly=galleryView==='perfect',bestOnly=galleryView!=='all'&&galleryView!=='perfect';
+const bestByValency=new Map([2,3,4].map(n=>[n,Math.max(...ranked.filter(s=>{const v=variations[s.index];return valency(v.inlet,v.outlet,v.outlets.length)===n;}).map(s=>s.balance))]));
+const expandedShortlistExtras=new Set([17,949,4181,4189,34,944,4641,4646,4651,4696,4704,1430,3051,1522]);const compatibilityShortlistExtras=new Set([1060,2565,827,837]);let shortlistMode=localStorage.getItem('seamform-shortlist-mode')||'connectivity';
+function shortlistIncludes(index,balance){const v=variations[index];return balance>=bestByValency.get(valency(v.inlet,v.outlet,v.outlets.length))-1e-10||(shortlistMode!=='original'&&expandedShortlistExtras.has(index))||(shortlistMode==='connectivity'&&compatibilityShortlistExtras.has(index));}
+window.getShortlistMode=()=>shortlistMode;window.getShortlistCount=()=>shortlistMode==='connectivity'?64:shortlistMode==='expanded'?60:46;
+window.setShortlistMode=mode=>{shortlistMode=['original','expanded','connectivity'].includes(mode)?mode:'connectivity';localStorage.setItem('seamform-shortlist-mode',shortlistMode);if(document.getElementById('shortlist-mode'))document.getElementById('shortlist-mode').value=shortlistMode;if(bestOnly)filterGallery();const reason=document.getElementById('shortlist-connectivity-reason');if(reason)reason.hidden=shortlistMode!=='connectivity';const note=document.querySelector('#workflow-shortlist small');if(note)note.textContent=shortlistMode==='connectivity'?'64 layouts · 22 unique shapes':shortlistMode==='expanded'?'60 layouts · 18 unique shapes':'46 best by angular spacing';if(window.activeTileWorkspace==='shortlist')document.querySelector('#gallery h2').textContent=shortlistMode==='connectivity'?'Shortlisted tiles · Connection compatibility':shortlistMode==='expanded'?'Shortlisted tiles · Expanded shapes':'Shortlisted tiles · Best angular spacing';if(window.activeTileWorkspace==='shortlist')$('workspace-description').textContent=shortlistMode==='connectivity'?'Connection shortlist: 64 layouts / 22 shapes. Four added V3 designs have matching ports with all nine current V4 shapes at 120–180° and support vertical-through orientations. Originals and expanded choices are kept.':shortlistMode==='expanded'?'Expanded shortlist: the original 46 best-scoring layouts plus 14 additional rotation-distinct designs. 4 unique V2 shapes, 5 V3 shapes and 9 V4 shapes.':'Original shortlist: 46 highest-scoring layouts, grouped into 4 unique shapes.';window.renderPlacedCustomTiles?.();window.refreshOutputSequence?.();window.dispatchEvent(new Event('seamform:shortlist-changed'));};
+let galleryMatches=[],galleryShown=0;
+function thumbnail(layout){
+  return tileThumbnail(makeNetwork(layout.source,layout.outlets,layout.inlet,layout.outlet));
+}
+function tileThumbnail(lines, tint){
+  const project=([x,y,z])=>[100+(x*.808+y*.589)*108,85-(z*.892-(x*-.589+y*.808)*.453)*108];
+  const segment=(a,b,color,width)=>{const p=project(a),q=project(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;};
+  return '<svg viewBox="0 0 200 170" aria-hidden="true">'+cubeEdges.map(([a,b])=>segment(a,b,'#526164',1)).join('')+lines.map(l=>segment(l.a,l.b,tint||(l.inlet?colors.inlet:colors.outlet),3)).join('')+'<circle cx="100" cy="85" r="3" fill="#fff"/></svg>';
+}
+function moreGallery(){
+  const end=Math.min(galleryShown+((perfectOnly||bestOnly)?galleryMatches.length:120),galleryMatches.length),fragment=document.createDocumentFragment();
+  for(let pos=galleryShown;pos<end;pos++){
+    const {v,index,balance}=galleryMatches[pos],button=document.createElement('button');button.className='layout-card';button.innerHTML=thumbnail(v);
+    const title=document.createElement('strong');title.textContent='Layout '+(index+1);
+    const detail=document.createElement('span');detail.textContent=(compatibilityShortlistExtras.has(index)?'Connection selected · ':expandedShortlistExtras.has(index)?'Additional shape · ':'')+'Valency '+valency(v.inlet,v.outlet,v.outlets.length)+' · Inlet '+faceNames[v.source]+' · '+v.outlets.length+' outlets · '+(balance*100).toFixed(1)+'% equal spacing';
+    button.append(title,detail);button.onclick=()=>{if(playback!==null)$('batch-play').click();selectVariation(index);window.scrollTo({top:0,behavior:'smooth'});};fragment.append(button);
+  }
+  $('gallery-grid').append(fragment);galleryShown=end;
+  $('gallery-count').textContent=galleryShown.toLocaleString()+' shown / '+galleryMatches.length.toLocaleString()+' outcomes';$('gallery-more').hidden=galleryShown===galleryMatches.length;
+}
+function filterGallery(){
+  galleryMatches=ranked.map(score=>({v:variations[score.index],index:score.index,balance:score.balance})).filter(({v,index,balance})=>valency(v.inlet,v.outlet,v.outlets.length)>=2&&(!perfectOnly||balance>=1-1e-10)&&(!bestOnly||shortlistIncludes(index,balance))).filter(({v})=>$('gallery-filter').value==='all'||valency(v.inlet,v.outlet,v.outlets.length)===Number($('gallery-filter').value));if(bestOnly)galleryMatches.sort((a,b)=>valency(a.v.inlet,a.v.outlet,a.v.outlets.length)-valency(b.v.inlet,b.v.outlet,b.v.outlets.length)||a.index-b.index);galleryShown=0;$('gallery-grid').replaceChildren();moreGallery();
+}
+$('gallery-filter').onchange=filterGallery;$('gallery-more').onclick=moreGallery;
+const galleryLink=document.createElement('button');galleryLink.textContent='View all outcomes';galleryLink.onclick=()=>$('gallery').scrollIntoView({behavior:'smooth'});$('export').before(galleryLink);
+if(perfectOnly){document.querySelector('#gallery h2').textContent='Perfect equal-spacing layouts';document.querySelector('header p').textContent='Only layouts with 100% equal angular spacing';galleryLink.textContent='View perfect layouts';}
+if(bestOnly){document.querySelector('#gallery h2').textContent='Best layouts · Valencies 2, 3 and 4';document.querySelector('header p').textContent='Highest equal-spacing score within each valency · all ties included';galleryLink.textContent='View best layouts';}
+filterGallery();
+if(location.hash==='#gallery')requestAnimationFrame(()=>$('gallery').scrollIntoView());
+</script>
+
+<style>
+:root{--bg:var(--workshop-bg);--panel:var(--workshop-panel);--line:var(--workshop-line);--muted:var(--workshop-muted);--ink:var(--workshop-ink);--green:var(--workshop-active);--blue:#a5cfff;font-family:'Poppins',system-ui,sans-serif;color-scheme:dark}
+body{background-color:var(--bg);background-image:radial-gradient(circle,var(--workshop-dot) .8px,transparent .9px);background-size:18px 18px}
+header{background:#222229f7;padding:14px 26px;min-height:72px;backdrop-filter:blur(12px)}header h1{display:flex;align-items:center;font-size:16px;font-weight:600;gap:10px}header h1 span{color:var(--muted);font-weight:400}header p{font-size:11px;margin-left:30px;margin-top:6px}header>div:last-child{display:flex;gap:8px}
+.curve-studio-mark{display:inline-grid;width:20px;height:20px;border:1.5px solid #b8b8be;border-radius:5px 9px 5px 9px;transform:rotate(-14deg);place-items:center}.curve-studio-mark:after{content:'';width:10px;height:1px;background:#b8b8be;transform:rotate(-28deg)}
+button,select,input[type=number]{background:#30313a;border-color:var(--line);border-radius:8px;font-size:12px;padding:8px 11px}button:hover{background:#3d3e49;border-color:#777780}#export{background:#b8b8be;color:#18191e;border-color:#b8b8be}main{gap:16px;margin:16px;grid-template-columns:minmax(340px,1fr) 355px;min-height:0;align-items:start}.stage{background:radial-gradient(circle,#353643 .8px,transparent .9px),#18191e;background-size:18px 18px;border:1px solid var(--line);border-radius:13px;overflow:hidden}aside{border:1px solid var(--line);border-radius:13px;background:#222229f7;padding:20px}.stage-head,.stage-foot{font-size:12px}h2{font-size:13px;letter-spacing:-.02em}.field,.hint{font-size:12px}.recommendation{background:#282930;border-color:#464550}.valency-tabs [aria-selected=true],.faces button[aria-pressed=true],.counts button[aria-pressed=true]{background:#39393f;color:#f3f0ed;border-color:#777780}.faces button[data-source]{background:#232d3c;border-color:#50668b}.origin{background:#a5cfff}.branch{background:#d3c5af}.junction{background:#f3f0ed}
+#gallery{margin:16px;padding:22px;border:1px solid var(--line);border-radius:13px;background:#222229f5}.layout-card{background:#282930;border-radius:10px}.layout-card strong{font-size:12px}.layout-card span{line-height:1.7}
+#angle-guide{margin:16px;padding:22px;background:#222229f5;border:1px solid var(--line);border-radius:13px}#angle-guide>p{color:var(--muted);font-size:12px;max-width:850px;line-height:1.8}.angle-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.angle-card{padding:18px;border:1px solid var(--line);border-radius:10px;background:#282930}.angle-card h3{margin:0;font-size:14px}.angle-card svg{width:100%;height:200px}.angle-card p{font-size:12px;line-height:1.8;color:var(--muted);margin:6px 0}.angle-card strong{color:var(--ink)}.angle-badge{float:right;font-size:11px;border:1px solid #686571;border-radius:20px;padding:3px 8px}.angle-key{font-size:11px;fill:#bbb8c0}
+@media(min-width:761px){.stage{top:16px;height:calc(100dvh - 105px)}}@media(max-width:900px){.angle-cards{grid-template-columns:1fr}}@media(max-width:760px){main{grid-template-columns:1fr;margin:10px}#gallery,#angle-guide{margin:10px;padding:16px}header h1 span{font-size:12px}}
+</style>
+<section id="angle-guide"><h2>Why these layouts?</h2><p>The selection keeps the best angular spacing within each valency, including every tied orientation. Dashed lines show an ideal arrangement; solid lines show one selected layout. These are geometric comparisons, not force calculations.</p><div class="angle-cards"></div><p>Angles are measured in 3D between branches at the centroid. The diagrams are projected into 2D, so judge the labelled angles rather than measuring them on screen. Valency 3 is ideally planar; valency 4 spreads through three dimensions.</p></section>
+<script>
+{
+ const guide=$('angle-guide');$('gallery').before(guide);
+ const project=([x,y,z])=>[155+78*(x*.808+y*.589),96-78*(z*.892-(x*-.589+y*.808)*.453)];
+ const normal=p=>{const n=Math.hypot(...p);return p.map(v=>v/n);};
+ const ideals={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,Math.sqrt(3)/2,0],[-.5,-Math.sqrt(3)/2,0]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(normal)};
+ const descriptions={2:'Two branches line up in opposite directions. Exact 180° spacing is available.',3:'Three branches approach a flat, three-way junction. The allowed endpoints miss exact 120° spacing slightly.',4:'Four branches spread in a tetrahedral pattern. The allowed endpoints approximate the ideal 109.47° spacing.'};
+ for(const n of [2,3,4]){
+ const best=ranked.find(s=>{const v=variations[s.index];return valency(v.inlet,v.outlet,v.outlets.length)===n;});
+ const v=variations[best.index],points=makeNetwork(v.source,v.outlets,v.inlet,v.outlet).map(l=>normal(l.inlet?l.a:l.b));
+ const angles=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)angles.push(Math.acos(Math.max(-1,Math.min(1,points[i].reduce((sum,x,k)=>sum+x*points[j][k],0))))*180/Math.PI);
+ const unique=[...new Set(angles.map(a=>a.toFixed(2)))].sort((a,b)=>a-b);
+ const rays=(ps,dashed)=>ps.map(p=>{const [x,y]=project(p);return '<line x1="155" y1="96" x2="'+x+'" y2="'+y+'" stroke="'+(dashed?'#989aa8':'#d3c5af')+'" stroke-width="'+(dashed?1.5:3)+'" '+(dashed?'stroke-dasharray="5 5"':'')+'/>'+(!dashed?'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#d3c5af"/>':'');}).join('');
+ const card=document.createElement('article');card.className='angle-card';
+ card.innerHTML='<span class="angle-badge">'+(best.balance*100).toFixed(2)+'%</span><h3>Valency '+n+'</h3><svg role="img" aria-label="Ideal and selected branch arrangement for valency '+n+'" viewBox="0 0 310 200">'+rays(ideals[n],true)+rays(points,false)+'<circle cx="155" cy="96" r="5" fill="#f3f0ed"/><text x="12" y="188" class="angle-key">Dashed: ideal · Solid: selected</text></svg><p>'+descriptions[n]+'</p><p><strong>Ideal angle:</strong> '+(Math.acos(-1/(n-1))*180/Math.PI).toFixed(2)+'°<br><strong>Selected angles:</strong> '+unique.join('°, ')+'°<br><strong>Example:</strong> Layout '+(best.index+1)+'</p>';
+ const button=document.createElement('button');button.textContent='Inspect valency '+n;button.onclick=()=>{selectVariation(best.index);selectedValency=n;renderRecommendations();window.scrollTo({top:0,behavior:'smooth'});};card.append(button);guide.querySelector('.angle-cards').append(card);
+ }
+ const explain=document.createElement('button');explain.textContent='Why these layouts?';explain.onclick=()=>guide.scrollIntoView({behavior:'smooth'});$('export').before(explain);
+ if(location.hash==='#angle-guide')requestAnimationFrame(()=>guide.scrollIntoView());
+}
+</script>
+
+
+<style>
+#v4-families{margin:16px;padding:22px;background:#222229f5;border:1px solid var(--line);border-radius:13px}#v4-families p{font-size:12px;line-height:1.8;color:var(--muted)}.family-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.family-tabs [aria-pressed=true]{background:#55555e;border-color:#b8b8be;color:#fff}.family-summary{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:20px}.family-summary svg{width:100%;height:220px;background:#18191e;border:1px solid var(--line);border-radius:10px}#family-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:16px}#family-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}#family-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#family-controls input{accent-color:#d3c5af}
+@media(max-width:760px){#v4-families{margin:10px;padding:16px}.family-summary{grid-template-columns:1fr}}
+</style>
+<section id="v4-families"><h2>Valency 4 · Compare junction families</h2><p>Your original 46-layout selection stays below, unchanged. Explore these additional valency 4 criteria separately. A layout can belong to more than one family.</p>
+<div class="family-tabs" role="group" aria-label="Valency 4 family"><button data-family="spatial" aria-pressed="true">Spatial branching</button><button data-family="cross" aria-pressed="false">Planar cross</button><button data-family="paths" aria-pressed="false">Two continuous paths</button></div>
+<div class="family-summary"><div id="family-diagram"></div><div><h3 id="family-title"></h3><p id="family-description"></p><div id="family-controls"><label id="crossing-label" hidden>Crossing angle <input id="crossing-angle" type="range" min="30" max="150" value="75" step="1"><output id="crossing-value">75°</output></label></div><p id="family-count"></p><p id="family-note"></p></div></div><div id="family-grid"></div><button id="family-more">Show more layouts</button></section>
+<script>
+{
+const unit=p=>{const length=Math.hypot(...p);return p.map(x=>x/length);};
+const dot=(a,b)=>a.reduce((s,x,k)=>s+x*b[k],0);
+function pairedDirections(v){
+ const ps=makeNetwork(v.source,v.outlets,v.inlet,v.outlet).map(l=>unit(l.inlet?l.a:l.b));
+ for(const [a,b,c,d] of [[0,1,2,3],[0,2,1,3],[0,3,1,2]]){
+  if(dot(ps[a],ps[b])<=-1+1e-9&&dot(ps[c],ps[d])<=-1+1e-9)return {angle:Math.acos(Math.min(1,Math.abs(dot(ps[a],ps[c]))))*180/Math.PI};
+ }
+ return null;
+}
+const v4=ranked.filter(s=>{const v=variations[s.index];return valency(v.inlet,v.outlet,v.outlets.length)===4;});
+const pathLayouts=v4.filter(s=>{const pair=pairedDirections(variations[s.index]);return pair&&pair.angle>1e-6;});
+const crossLayouts=pathLayouts.filter(s=>Math.abs(pairedDirections(variations[s.index]).angle-90)<1e-6);
+const spatialLayouts=v4.filter(s=>s.balance>=bestByValency.get(4)-1e-10);
+const families={
+ spatial:{title:'Spatial branching',description:'Four branches spread through space. Keeps all layouts tied for the best tetrahedral angular-spacing score.',note:'These are the same four spatial layouts from your existing best selection.',items:spatialLayouts},
+ cross:{title:'Planar cross',description:'Two opposite pairs meet at 90°. Each path continues straight through the centroid, and all four branches lie in one plane.',note:'Selected by two exact opposite pairs and a right-angle crossing. This family uses a different criterion from tetrahedral spacing.',items:crossLayouts},
+ paths:{title:'Two continuous paths',description:'Two opposite pairs form two continuous routes. The angle between routes can vary. The diagram shows a curved concept with matching tangent directions at the junction.',note:'Thumbnails below are existing straight layouts with two opposite pairs. The curved diagram is a design concept; changing its angle does not change or export the existing layouts.',items:pathLayouts}
+};
+let activeFamily='spatial',shown=0;
+function diagram(){
+ const family=activeFamily,angle=Number($('crossing-angle').value);
+ $('crossing-value').textContent=angle+'°';
+ let body='';
+ if(family==='spatial'){
+ const ps=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+ body=ps.map(([x,y,z],i)=>{const px=160+56*(x*.81+y*.59),py=110-56*(z*.89-(x*-.59+y*.81)*.45);return '<path d="M160 110 L'+px+' '+py+'" stroke="'+(i<2?'#a5cfff':'#d3c5af')+'"/><circle cx="'+px+'" cy="'+py+'" r="4" fill="#f3f0ed"/>';}).join('')+'<text x="12" y="205">Ideal: 109.47° between every pair</text>';
+ }else if(family==='cross'){
+ body='<path d="M60 110 H260" stroke="#a5cfff"/><path d="M160 25 V195" stroke="#d3c5af"/><path d="M160 94 H176 V110" stroke="#bbb8c0" stroke-width="1"/><text x="184" y="92">90°</text><text x="12" y="205">Two straight paths · One plane</text>';
+ }else{
+ const t=angle*Math.PI/180,dx=85*Math.cos(t),dy=85*Math.sin(t);
+ body='<path d="M35 150 C90 170 115 110 160 110 C205 110 230 50 285 70" stroke="#a5cfff"/><path d="M'+(160-dx-25)+' '+(110+dy)+' C'+(160-dx+25)+' '+(110+dy)+' '+(160-dx*.5)+' '+(110+dy*.5)+' 160 110 C'+(160+dx*.5)+' '+(110-dy*.5)+' '+(160+dx-25)+' '+(110-dy)+' '+(160+dx+25)+' '+(110-dy)+'" stroke="#d3c5af"/><text x="12" y="205">Opposite tangents · Crossing '+angle+'°</text>';
+ }
+ $('family-diagram').innerHTML='<svg viewBox="0 0 320 220" role="img" aria-label="'+families[family].title+' diagram"><g fill="none" stroke-width="3" stroke-linecap="round">'+body+'</g><circle cx="160" cy="110" r="5" fill="#f3f0ed"/><style>text{fill:#bbb8c0;font:11px system-ui;stroke:none}</style></svg>';
+}
+function appendFamily(){
+ const items=families[activeFamily].items,end=Math.min(shown+60,items.length);
+ for(let i=shown;i<end;i++){
+ const score=items[i],v=variations[score.index],card=document.createElement('button');card.className='layout-card';card.innerHTML=thumbnail(v);
+ const title=document.createElement('strong');title.textContent='Layout '+(score.index+1);const detail=document.createElement('span');
+ detail.textContent=activeFamily==='spatial'?(score.balance*100).toFixed(2)+'% equal spacing':'Opposite pairs · Crossing '+pairedDirections(v).angle.toFixed(2)+'°';
+ card.append(title,detail);card.onclick=()=>{if(playback!==null)$('batch-play').click();selectVariation(score.index);selectedValency=4;renderRecommendations();window.scrollTo({top:0,behavior:'smooth'});};$('family-grid').append(card);
+ }
+ shown=end;$('family-count').textContent=items.length+' matching layouts · '+shown+' shown (orientations and inlet assignments included)';$('family-more').hidden=shown===items.length;
+}
+function chooseFamily(name){
+ activeFamily=name;const f=families[name];$('family-title').textContent=f.title;$('family-description').textContent=f.description;$('family-note').textContent=f.note;$('crossing-label').hidden=name!=='paths';
+ for(const b of document.querySelectorAll('[data-family]'))b.setAttribute('aria-pressed',b.dataset.family===name);
+ $('family-grid').replaceChildren();shown=0;diagram();appendFamily();
+}
+$('angle-guide').after($('v4-families'));
+for(const b of document.querySelectorAll('[data-family]'))b.onclick=()=>chooseFamily(b.dataset.family);
+$('crossing-angle').oninput=diagram;$('family-more').onclick=appendFamily;
+const familyButton=document.createElement('button');familyButton.textContent='Valency 4 options';familyButton.onclick=()=>$('v4-families').scrollIntoView({behavior:'smooth'});$('export').before(familyButton);
+chooseFamily('spatial');
+if(galleryView!=='families'){$('v4-families').hidden=true;familyButton.hidden=true;}else if(location.hash==='#v4-families')requestAnimationFrame(()=>$('v4-families').scrollIntoView());
+}
+</script>
+
+
+<style>
+[hidden]{display:none!important}
+main{grid-template-columns:1fr;margin-right:385px}.stage{min-height:480px}
+#studio-controls{position:fixed;z-index:40;right:16px;top:88px;width:355px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 110px);padding:0;overflow:hidden;box-shadow:0 14px 38px #0005;display:flex;flex-direction:column}
+.panel-grip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#282930;cursor:move;touch-action:none;border-bottom:1px solid var(--line);font-size:12px}.panel-grip button{cursor:pointer;padding:4px 9px}.panel-body{overflow-y:auto;overflow-x:hidden;padding:18px 20px;min-width:0}.panel-body input,.panel-body select{min-width:0;max-width:100%;box-sizing:border-box}.panel-body .valency-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.panel-body .valency-tabs button{min-width:0;padding:6px 2px;font-size:10px}main:has(#studio-controls.minimised){margin-right:16px}.panel-body>section:first-child{margin-top:0;padding-top:0;border-top:0}#studio-controls.minimised .panel-body{display:none}#studio-controls.minimised{width:245px;resize:none}
+#custom-editor input[type=text]{width:100%;padding:8px;background:#30313a;border:1px solid var(--line);border-radius:7px;color:var(--ink)}.editor-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.editor-actions button{flex:1}.editor-actions button[aria-pressed=true]{background:#55555e;border-color:#b8b8be}.editor-field{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;margin:10px 0}.editor-field input[type=number]{width:80px}#custom-line-list{max-height:150px;overflow:auto;font-size:11px}.custom-line{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #464550;padding:5px 0}.custom-line button{padding:3px 6px}#custom-library{display:grid;gap:6px;margin-top:10px}#custom-status{color:#a5cfff}#editor-banner{position:absolute;left:16px;bottom:65px;padding:9px 12px;background:#222229ed;border:1px solid #686571;border-radius:8px;font-size:12px;pointer-events:none;max-width:calc(100% - 32px)}
+@media(max-width:760px){main{margin:10px}.stage{height:70dvh;min-height:440px}#studio-controls{top:140px;right:12px;width:310px;max-height:65dvh}header>div:last-child{flex-wrap:wrap}.panel-body{padding:14px}}
+</style>
+<script>
+{
+const aside=document.querySelector('aside');aside.id='studio-controls';
+const body=document.createElement('div');body.className='panel-body';while(aside.firstChild)body.append(aside.firstChild);
+const grip=document.createElement('div');grip.className='panel-grip';grip.innerHTML='<strong>Tile studio</strong><button id="panel-minimise" aria-label="Minimise tile controls" aria-expanded="true">−</button>';
+aside.append(grip,body);
+$('panel-minimise').onclick=()=>{const small=aside.classList.toggle('minimised');$('panel-minimise').textContent=small?'+':'−';$('panel-minimise').setAttribute('aria-expanded',!small);$('panel-minimise').setAttribute('aria-label',small?'Expand tile controls':'Minimise tile controls');};
+let panelDrag=null;
+grip.onpointerdown=e=>{if(e.target.closest('button'))return;const r=aside.getBoundingClientRect();panelDrag={x:e.clientX-r.left,y:e.clientY-r.top};grip.setPointerCapture(e.pointerId);};
+grip.onpointermove=e=>{if(!panelDrag)return;aside.style.left=Math.max(0,Math.min(innerWidth-aside.offsetWidth,e.clientX-panelDrag.x))+'px';aside.style.top=Math.max(0,Math.min(innerHeight-grip.offsetHeight,e.clientY-panelDrag.y))+'px';aside.style.right='auto';};
+grip.onpointerup=grip.onlostpointercapture=()=>panelDrag=null;
+const editor=document.createElement('section');editor.id='custom-editor';editor.innerHTML='<h2>Make your own tile</h2><p class="hint">Draw in 3D: use only the five marked points on each face: face centre and four half-arm points, plus the voxel centre. Hold Shift and drag to orbit while drawing; scroll to zoom. Every new endpoint must use one of these 31 allowed points.</p><input id="custom-name" type="text" aria-label="Custom tile name" value="My tile" maxlength="100"><label class="editor-field">Tile valency <select id="custom-valency"><option value="2">Valency 2</option><option value="3">Valency 3</option><option value="4" selected>Valency 4</option></select></label><label class="editor-field">Save to <select id="custom-destination"><option value="gallery">Shortlisted tiles tab</option><option value="library">My library only</option></select></label><label class="editor-field">Group <select id="custom-group"><option value="personal">My designs</option><option value="spatial">Spatial branching</option><option value="cross">Planar cross</option><option value="paths">Two continuous paths</option></select></label><label class="editor-field">Position <select id="custom-position"><option value="after">After generated tiles</option><option value="before">Before generated tiles</option></select></label><p id="custom-valency-status" class="hint"></p><div class="editor-actions"><button id="custom-new">New tile</button><button id="custom-copy">Copy current</button></div><div class="editor-actions"><button id="custom-draw" aria-pressed="false">Draw lines</button><button id="custom-orbit">Orbit / inspect</button></div><label class="editor-field">Drawing mode <select id="custom-plane"><option value="3d">3D · point picking</option><option value="xy">XY · top</option><option value="xz">XZ · front</option><option value="yz">YZ · side</option></select></label><label class="editor-field">Slice depth (mm) <input id="custom-depth" type="number" value="0" step="any"></label><label class="editor-field">Snap (mm) <input id="custom-snap" type="number" value="15" min="0.01" step="any"></label><label class="editor-field">Line role <select id="custom-role"><option value="outlet">Outlet</option><option value="inlet">Inlet</option></select></label><p class="hint" id="custom-status" role="status">Custom tiles are saved separately from the generated shortlist.</p><div id="custom-line-list"></div><div class="editor-actions"><button id="custom-undo">Undo line</button><button id="custom-save">Save tile</button></div><div class="editor-actions"><button id="custom-json">Download my tiles</button><button id="custom-import">Import tiles</button></div><input id="custom-file" type="file" accept=".json,application/json" hidden><h2>My saved tiles <span id="custom-total">0</span></h2><div id="custom-library"></div><button id="custom-restore" hidden>Undo remove tile</button>';
+body.prepend(editor);
+const banner=document.createElement('div');banner.id='editor-banner';banner.hidden=true;document.querySelector('.stage').append(banner);
+const storageKey='seamform-custom-tiles-v1',draftKey='seamform-custom-draft-v1';
+let saved=[],draft=[],pending=null,drawing=false,activeId=null,removedTile=null;
+let movingLines=false,moveDrag=null,moveBefore=null;
+try{saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(saved))saved=[];}catch{}
+const clone=x=>JSON.parse(JSON.stringify(x));
+const status=t=>$('custom-status').textContent=t;
+function persistDraft(){try{localStorage.setItem(draftKey,JSON.stringify({name:$('custom-name').value,lines:draft,size:state.size,valency:Number($('custom-valency').value),destination:$('custom-destination').value,group:$('custom-group').value,position:$('custom-position').value,id:activeId}));}catch{status('Draft could not be saved in this browser. Download your tiles to keep a copy.');}}
+function validLine(l){return l&&[l.a,l.b].every(p=>Array.isArray(p)&&p.length===3&&p.every(x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=.500001))&&Math.hypot(...l.a.map((x,k)=>x-l.b[k]))>1e-8&&typeof l.inlet==='boolean';}
+function preview(){lines=clone(draft);$('topology').textContent=$('custom-name').value||'Custom tile';$('model-size').textContent=state.size+' mm voxel · '+draft.length+' custom lines';paint();}
+window.refreshCustomPreview=preview;
+window.pauseTileDrawing=()=>{movingLines=false;if($('custom-move')){$('custom-move').setAttribute('aria-pressed','false');$('move-controls').hidden=true;}setDrawing(false);};
+window.resumeTileDraft=()=>{customEditing=true;setDrawing(false);preview();};
+function listLines(){
+ if(document.getElementById('move-line')){const select=$('move-line'),value=select.value;select.replaceChildren(...draft.map((l,i)=>{const option=document.createElement('option');option.value=i;option.textContent='Line '+(i+1);return option;}));if(draft[Number(value)])select.value=value;}
+
+ $('custom-line-list').replaceChildren();
+ draft.forEach((l,i)=>{const row=document.createElement('div');row.className='custom-line';const label=document.createElement('span');label.textContent=(i+1)+'. '+(l.inlet?'Inlet':'Outlet')+' · '+Math.hypot(...l.a.map((x,k)=>(x-l.b[k])*state.size)).toFixed(1)+' mm';const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label','Remove custom line '+(i+1));remove.onclick=()=>{draft.splice(i,1);changed();};row.append(label,remove);$('custom-line-list').append(row);});
+}
+function changed(){persistDraft();listLines();placementStatus();if(customEditing)preview();}
+function setDrawing(on){
+ if(on){movingLines=false;if($('custom-move')){$('custom-move').setAttribute('aria-pressed','false');$('move-controls').hidden=true;}}
+ drawing=on;pending=null;banner.hidden=!on;$('custom-draw').setAttribute('aria-pressed',on);canvas.style.cursor=on?'crosshair':'grab';
+ if(on){const p=$('custom-plane').value;$('custom-depth').disabled=p==='3d';if(p!=='3d')Object.assign(view,p==='xy'?{yaw:0,tilt:Math.PI/2,zoom:1}:p==='xz'?{yaw:0,tilt:0,zoom:1}:{yaw:-Math.PI/2,tilt:0,zoom:1});banner.textContent=p==='3d'?'Snap to red face centre lines · Shift + drag to orbit':'Click the first endpoint · '+p.toUpperCase()+' plane';paint();}
+}
+window.exitCustomEditor=()=>{setDrawing(false);status('Viewing a generated tile. Your custom draft is kept.');};
+function begin(copy){
+ if(playback!==null)$('batch-play').click();
+ if(copy){draft=clone(lines);activeId=null;}else{draft=[];activeId=null;$('custom-name').value='My tile';}
+ customEditing=true;changed();setDrawing(true);status('Click two points inside the voxel to add a line. Escape cancels the first point.');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+$('custom-new').onclick=()=>begin(false);$('custom-copy').onclick=()=>begin(true);
+$('custom-draw').onclick=()=>{customEditing=true;preview();setDrawing(!drawing);};
+$('custom-orbit').onclick=()=>{movingLines=false;$('custom-move').setAttribute('aria-pressed','false');setDrawing(false);Object.assign(view,defaultView);if(customEditing)preview();else paint();};
+$('custom-plane').onchange=()=>{if(drawing)setDrawing(true);};$('custom-depth').onchange=()=>{const v=Number($('custom-depth').value);$('custom-depth').value=Math.max(-state.size/2,Math.min(state.size/2,Number.isFinite(v)?v:0));pending=null;};
+$('custom-name').oninput=()=>{persistDraft();if(customEditing)preview();};
+$('custom-undo').onclick=()=>{if(pending){pending=null;banner.textContent='Click the first endpoint';}else{draft.pop();changed();}};
+canvas.addEventListener('pointerdown',e=>{
+ if(!drawing||e.button!==0)return;if($('custom-plane').value==='3d'&&e.shiftKey)return;e.preventDefault();e.stopImmediatePropagation();
+ const r=canvas.getBoundingClientRect(),extent=Math.min(r.width,r.height)*.53*view.zoom;
+ const u=(e.clientX-r.left-r.width*.5)/extent,w=-(e.clientY-r.top-r.height*.51)/extent;
+ const snap=Number($('custom-snap').value)/state.size,depth=Number($('custom-depth').value)/state.size;
+ if(!(snap>0)||!Number.isFinite(depth)){status('Enter a positive snap and a finite slice depth.');return;}
+ const round=x=>Math.round(x/snap)*snap,p=$('custom-plane').value;
+ const point=p==='3d'?pick3D(e):p==='xy'?[round(u),round(w),depth]:p==='xz'?[round(u),depth,round(w)]:[depth,round(u),round(w)];
+ if(!point){status('Click a snap point on a red face centre line, or the voxel centre. Shift + drag to orbit.');return;}
+ if(point.some(x=>Math.abs(x)>.500001)){status('Choose a point inside the voxel, or reduce the slice depth.');return;}
+ if(!pending){pending=point;paint();banner.textContent='First: '+point.map(x=>(x*state.size).toFixed(1)).join(', ')+' mm · Click the second endpoint';}
+ else{const l={a:pending,b:point,inlet:$('custom-role').value==='inlet'};if(!validLine(l)||!allowedTilePoint(l.a)||!allowedTilePoint(l.b)){status('Choose two different allowed points: a marked face point or the voxel centre.');return;}draft.push(l);pending=null;changed();banner.textContent='Line added · Click the first endpoint of another line';status(draft.length+' lines in your draft. Save tile to add it to your library.');}
+},true);
+canvas.addEventListener('pointermove',e=>{if(drawing&&!(e.shiftKey&&$('custom-plane').value==='3d'))e.stopImmediatePropagation();},true);
+canvas.addEventListener('wheel',e=>{if(drawing&&$('custom-plane').value!=='3d'){e.preventDefault();e.stopImmediatePropagation();}}, {capture:true,passive:false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawing){pending=null;banner.textContent='Click the first endpoint';}});
+function storeLibrary(){try{localStorage.setItem(storageKey,JSON.stringify(saved));return true;}catch{status('Could not save locally. Download my tiles to keep a copy.');return false;}}
+function library(){
+ renderPlacedTiles();window.refreshOutputSequence?.();
+ $('custom-total').textContent=saved.length;$('custom-library').replaceChildren();
+ for(const tile of saved){const button=document.createElement('button');button.textContent=tile.name+' · Valency '+(tile.valency||'unassigned')+' · '+tile.lines.length+' lines';button.onclick=()=>{if(playback!==null)$('batch-play').click();draft=clone(tile.lines);activeId=tile.id;state.size=tile.size;$('pitch').value=state.size;$('custom-name').value=tile.name;restorePlacement(tile);customEditing=true;setDrawing(false);Object.assign(view,defaultView);changed();status('Loaded saved custom tile. Save tile updates this tile.');window.scrollTo({top:0,behavior:'smooth'});};const row=document.createElement('div');row.className='editor-actions';const remove=document.createElement('button');remove.textContent='Remove';remove.setAttribute('aria-label','Remove saved tile '+tile.name);remove.onclick=()=>{removedTile=tile;saved=saved.filter(t=>t.id!==tile.id);if(activeId===tile.id)activeId=null;storeLibrary();library();$('custom-restore').hidden=false;status('Tile removed. Use Undo remove tile to restore it.');};const link=document.createElement('button');link.textContent=tile.destination==='gallery'?'View in shortlist':'Add to shortlist';link.setAttribute('aria-label',link.textContent+' '+tile.name);link.onclick=()=>linkSavedTile(tile);row.append(button,link,remove);$('custom-library').append(row);}
+}
+$('custom-restore').onclick=()=>{if(removedTile){saved.push(removedTile);removedTile=null;storeLibrary();library();$('custom-restore').hidden=true;status('Tile restored.');}};
+$('reset').addEventListener('click',()=>{if(drawing)setDrawing(false);});
+const generatedExport=$('export').onclick;$('export').onclick=()=>{if(customEditing)prepareExport(lines,'curve-studio-custom-tile');else generatedExport();};
+$('custom-save').onclick=()=>{
+ if(!draft.length){status('Draw at least one line before saving.');return;}
+ const chosen=Number($('custom-valency').value),branches=centreBranchCount(draft);
+ if($('custom-destination').value==='gallery'&&branches!==chosen){status('Valency '+chosen+' needs '+chosen+' distinct branches meeting at the voxel centre. This draft has '+branches+'. Add the remaining branches, or save to My library only.');return;}
+ const tile={id:activeId||crypto.randomUUID(),name:$('custom-name').value.trim()||'My tile',size:state.size,lines:clone(draft),valency:chosen,destination:$('custom-destination').value,group:$('custom-group').value,position:$('custom-position').value};
+ const i=saved.findIndex(t=>t.id===tile.id);if(i<0)saved.push(tile);else saved[i]=tile;activeId=tile.id;
+ const stored=storeLibrary();library();if(stored){persistDraft();status('Saved '+tile.name+' under Valency '+tile.valency+' · '+(tile.destination==='gallery'?'Shortlisted tiles tab':'My library only')+'.');return tile;}
+};
+$('custom-json').onclick=()=>{
+ const data={version:1,tiles:saved,draft:{name:$('custom-name').value,size:state.size,lines:draft,valency:Number($('custom-valency').value),destination:$('custom-destination').value,group:$('custom-group').value,position:$('custom-position').value}};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='curve-studio-my-tiles.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('custom-import').onclick=()=>$('custom-file').click();
+$('custom-file').onchange=async e=>{try{
+ const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());
+ if(data.version!==1||!Array.isArray(data.tiles)||!data.tiles.every(t=>typeof t.name==='string'&&Number.isFinite(t.size)&&t.size>0&&Array.isArray(t.lines)&&t.lines.length>0&&t.lines.every(validLine)))throw Error();
+ const added=data.tiles.map(t=>({...t,id:crypto.randomUUID()}));saved.push(...added);const stored=storeLibrary();library();if(stored)status('Imported '+added.length+' tiles. Existing tiles were kept.');
+ }catch{status('Could not import: use a valid Final Workshop WFC tile JSON file.');}finally{e.target.value='';}};
+
+$('custom-snap').closest('label').hidden=true;$('custom-depth').closest('label').hidden=true;
+for(const option of [...$('custom-plane').options])if(option.value!=='3d')option.remove();
+const exact=document.createElement('div');exact.innerHTML='<details><summary style="font-size:12px;cursor:pointer">Exact 3D endpoints (mm)</summary><p class="hint">Enter coordinates for an allowed face point or the voxel centre. At 150 mm: face coordinate ±75 mm, arm offset ±37.5 mm.</p><div class="editor-field">Start <input id="start-x" aria-label="Start X" type="number" value="0" step="any"><input id="start-y" aria-label="Start Y" type="number" value="0" step="any"><input id="start-z" aria-label="Start Z" type="number" value="0" step="any"></div><div class="editor-field">End <input id="end-x" aria-label="End X" type="number" value="75" step="any"><input id="end-y" aria-label="End Y" type="number" value="75" step="any"><input id="end-z" aria-label="End Z" type="number" value="75" step="any"></div><button id="add-xyz">Add 3D line</button></details>';
+$('custom-line-list').before(exact);
+$('add-xyz').onclick=()=>{
+ const read=prefix=>['x','y','z'].map(axis=>Number($(prefix+'-'+axis).value)/state.size);
+ const l={a:read('start'),b:read('end'),inlet:$('custom-role').value==='inlet'};
+ if(!validLine(l)||!allowedTilePoint(l.a)||!allowedTilePoint(l.b)){status('Use only a marked face point or the voxel centre. Face: ±'+state.size/2+' mm; half-arm: ±'+state.size/4+' mm.');return;}
+ customEditing=true;draft.push(l);pending=null;changed();status('3D line added. Save tile to keep it.');
+};
+function allowedTilePoint(p){
+ const eps=1e-8;
+ if(p.every(x=>Math.abs(x)<eps))return true;
+ return p.some((v,normal)=>Math.abs(Math.abs(v)-.5)<eps&&p.filter((_,i)=>i!==normal).filter(x=>Math.abs(x)>eps).length<=1&&p.filter((_,i)=>i!==normal).every(x=>Math.abs(x)<eps||Math.abs(Math.abs(x)-.25)<eps));
+}
+function snapPoints3D(){
+ const points=[[0,0,0]];
+ for(const normal of [0,1,2])for(const side of [-.5,.5]){
+  const c=[0,0,0];c[normal]=side;points.push(c);
+  for(const axis of [0,1,2].filter(a=>a!==normal))for(const offset of [-.25,.25]){
+   const p=[...c];p[axis]=offset;points.push(p);
+  }
+ }
+ return points;
+}
+function screenPoint(p){
+ const r=canvas.getBoundingClientRect(),extent=Math.min(r.width,r.height)*.53*view.zoom;
+ const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),ct=Math.cos(view.tilt),st=Math.sin(view.tilt),[x,y,z]=p;
+ const horizontal=x*cy-y*sy,depth=x*sy+y*cy;
+ return [r.width*.5+horizontal*extent,r.height*.51-(z*ct-depth*st)*extent,depth*ct+z*st];
+}
+function pick3D(e){
+ const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ const candidates=snapPoints3D().map(p=>({p,q:screenPoint(p)})).map(c=>({...c,d:Math.hypot(c.q[0]-x,c.q[1]-y)})).filter(c=>c.d<=12).sort((a,b)=>a.d-b.d||b.q[2]-a.q[2]);
+ return candidates[0]?.p||null;
+}
+window.drawEditorOverlay=({dot,segment})=>{
+ if((!drawing&&!movingLines)||$('custom-plane').value!=='3d')return;
+ for(const normal of [0,1,2])for(const side of [-.5,.5])for(const axis of [0,1,2].filter(a=>a!==normal)){const a=[0,0,0],b=[0,0,0];a[normal]=b[normal]=side;a[axis]=-.5;b[axis]=.5;segment(a,b,colors.plane,1.5);}
+ for(const p of snapPoints3D())dot(p,colors.inlet,3);
+ if(pending)dot(p,'#ffcf7a',7);
+};
+
+
+
+const moveTools=document.createElement('div');moveTools.innerHTML='<div class="editor-actions"><button id="custom-move" aria-pressed="false">Move line endpoints</button><button id="custom-move-undo" disabled>Undo move</button></div><div id="move-controls" hidden><label class="editor-field">Line <select id="move-line" aria-label="Line to move"></select></label><label class="editor-field">Endpoint <select id="move-endpoint" aria-label="Endpoint to move"><option value="b">End B</option><option value="a">Start A</option></select></label><label class="field">Move to snap point<select id="move-target" aria-label="Move endpoint to snap point"></select></label><button id="move-apply">Move endpoint</button><p class="hint">Drag an endpoint onto a marked point, or select a line and click its new point. Shift + drag orbits. Endpoints snap to the 31 shared tile points so connections stay exact. Save as an edited copy; regenerate WFC to use it.</p></div>';
+$('custom-line-list').before(moveTools);
+function syncMoveSelection(){[...$('move-target').options].forEach((option,i)=>{const point=snapPoints3D()[i];option.textContent=i===0?'Centre':point.map(v=>Math.round(v*state.size*1000)/1000).join(', ')+' mm';});const line=draft[Number($('move-line').value)];if(line){const index=snapPoints3D().findIndex(p=>p.every((v,k)=>Math.abs(v-line[$('move-endpoint').value][k])<1e-8));$('move-target').value=String(index);}paint();}
+snapPoints3D().forEach((point,i)=>{const option=document.createElement('option');option.value=i;option.textContent=(i===0?'Centre':point.map(v=>v*state.size).join(', ')+' mm');$('move-target').append(option);});
+function moveEndpoint(point){const line=draft[Number($('move-line').value)];if(!line||!point)return;const next=clone(draft),key=$('move-endpoint').value;next[Number($('move-line').value)][key]=[...point];if(!validLine(next[Number($('move-line').value)])){status('Choose a different point: a line cannot have zero length.');return;}moveBefore=clone(draft);draft=next;$('custom-move-undo').disabled=false;changed();syncMoveSelection();status('Endpoint moved. Save & add to shortlist to use this edited tile in WFC.');}
+$('custom-move').onclick=()=>{setDrawing(false);movingLines=!movingLines;customEditing=true;$('custom-move').setAttribute('aria-pressed',movingLines);$('move-controls').hidden=!movingLines;banner.hidden=!movingLines;banner.textContent='Move endpoints · select a line, then click a marked point · Shift + drag to orbit';listLines();preview();syncMoveSelection();};
+$('move-line').onchange=$('move-endpoint').onchange=syncMoveSelection;
+$('move-apply').onclick=()=>moveEndpoint(snapPoints3D()[Number($('move-target').value)]);
+$('custom-move-undo').onclick=()=>{if(!moveBefore)return;draft=moveBefore;moveBefore=null;$('custom-move-undo').disabled=true;changed();syncMoveSelection();status('Endpoint move undone.');};
+canvas.addEventListener('pointerdown',e=>{if(!movingLines||e.shiftKey||e.button!==0)return;e.preventDefault();e.stopImmediatePropagation();const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let nearest=null;draft.forEach((l,i)=>['a','b'].forEach(key=>{const p=l[key];if(p.every(v=>Math.abs(v)<1e-8))return;const q=screenPoint(p),distance=Math.hypot(q[0]-x,q[1]-y);if(distance<14&&(!nearest||distance<nearest.distance))nearest={i,key,distance};}));if(nearest){$('move-line').value=nearest.i;$('move-endpoint').value=nearest.key;moveDrag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);syncMoveSelection();}else moveEndpoint(pick3D(e));},true);
+canvas.addEventListener('pointermove',e=>{if(movingLines&&!e.shiftKey)e.stopImmediatePropagation();},true);
+canvas.addEventListener('pointerup',e=>{if(!moveDrag)return;e.stopImmediatePropagation();const distance=Math.hypot(e.clientX-moveDrag.x,e.clientY-moveDrag.y);moveDrag=null;if(distance>4)moveEndpoint(pick3D(e));if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);},true);
+window.editTileLines=tile=>{if(playback!==null)$('batch-play').click();$('workflow-create').click();draft=clone(tile.lines);activeId=null;moveBefore=null;$('custom-move-undo').disabled=true;$('custom-name').value=tile.name+' · edited';$('custom-valency').value=String(centreBranchCount(draft));$('custom-destination').value='gallery';customEditing=true;setDrawing(false);movingLines=false;Object.assign(view,defaultView);changed();$('custom-move').click();status('Editing a copy of '+tile.name+'. Move an endpoint, then Save & add to shortlist. The original stays in your library.');};
+
+function visitShortlist(tile){
+ window.switchTileWorkspace?.('shortlist');
+ $('gallery-filter').value=String(tile.valency);$('gallery-filter').dispatchEvent(new Event('change'));
+ requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#custom-placed-before button,#custom-placed-after button')].find(b=>b.querySelector('strong')?.textContent===tile.name);card?.scrollIntoView({behavior:'smooth',block:'center'});});
+}
+function linkSavedTile(tile){
+ const branches=centreBranchCount(tile.lines);
+ if(![2,3,4].includes(branches)){status('This saved tile has '+branches+' distinct centre branches. Open it and draw 2, 3 or 4 centre branches before adding it to the shortlist.');$('custom-status').scrollIntoView({behavior:'smooth',block:'center'});return;}
+ tile.valency=branches;tile.destination='gallery';tile.group=branches===4&&groupNames[tile.group]?tile.group:'personal';tile.position=tile.position==='before'?'before':'after';
+ if(!storeLibrary())return;library();if(activeId===tile.id){restorePlacement(tile);persistDraft();}visitShortlist(tile);
+}
+const saveShortlist=document.createElement('button');saveShortlist.id='custom-save-shortlist';saveShortlist.textContent='Save & add to shortlist';saveShortlist.onclick=()=>{
+ $('custom-destination').value='gallery';placementStatus();const tile=$('custom-save').onclick();if(tile)visitShortlist(tile);else $('custom-status').scrollIntoView({behavior:'smooth',block:'center'});
+};
+$('custom-save').parentElement.after(saveShortlist);
+
+const placedBefore=document.createElement('div'),placedAfter=document.createElement('div');placedBefore.id='custom-placed-before';placedAfter.id='custom-placed-after';$('gallery-grid').before(placedBefore);$('gallery-grid').after(placedAfter);
+const groupNames={personal:'My designs',spatial:'Spatial branching',cross:'Planar cross',paths:'Two continuous paths'};
+function centreBranchCount(ls){
+ const directions=new Set();
+ for(const l of ls){
+  const ac=l.a.every(x=>Math.abs(x)<1e-8),bc=l.b.every(x=>Math.abs(x)<1e-8);
+  if(ac===bc)continue;
+  const p=ac?l.b:l.a,n=Math.hypot(...p);directions.add(p.map(x=>(x/n).toFixed(7)).join(','));
+ }
+ return directions.size;
+}
+function placementStatus(){
+ const n=Number($('custom-valency').value),actual=centreBranchCount(draft);
+ $('custom-valency-status').textContent='Valency '+n+' selected · '+actual+' distinct centre branches drawn'+(actual===n?' · Ready to place in gallery':'. Gallery placement needs '+n+' branches.');
+ for(const o of $('custom-group').options)o.disabled=n!==4&&o.value!=='personal';
+ if(n!==4)$('custom-group').value='personal';
+ $('custom-position').disabled=$('custom-destination').value!=='gallery';
+}
+function restorePlacement(tile){
+ $('custom-valency').value=[2,3,4].includes(tile.valency)?tile.valency:4;
+ $('custom-destination').value=tile.destination==='gallery'?'gallery':'library';
+ $('custom-group').value=groupNames[tile.group]?tile.group:'personal';
+ $('custom-position').value=tile.position==='before'?'before':'after';
+ placementStatus();
+}
+window.getPlacedCustomOutputs=()=>clone(saved.filter(t=>t.destination==='gallery'));
+window.renderPlacedCustomTiles=renderPlacedTiles;
+function renderPlacedTiles(){
+ placedBefore.replaceChildren();placedAfter.replaceChildren();
+ const filter=$('gallery-filter').value;
+ for(const position of ['before','after']){
+ const target=position==='before'?placedBefore:placedAfter;
+ for(const n of [2,3,4])for(const group of Object.keys(groupNames)){
+ const items=saved.filter(t=>t.destination==='gallery'&&t.valency===n&&(t.position||'after')===position&&(t.group||'personal')===group&&(filter==='all'||Number(filter)===n));
+ if(!items.length)continue;
+ const section=document.createElement('section'),heading=document.createElement('h3'),grid=document.createElement('div');
+ heading.textContent='Valency '+n+' · '+groupNames[group]+' · '+items.length+' custom tiles';heading.style.fontSize='13px';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:14px 0';
+ for(const tile of items){
+ const button=document.createElement('button');button.className='layout-card';
+ const project=([x,y,z])=>[100+(x*.808+y*.589)*108,85-(z*.892-(x*-.589+y*.808)*.453)*108];
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 200 170');svg.setAttribute('aria-hidden','true');
+ for(const l of [...cubeEdges.map(([a,b])=>({a,b,wire:true})),...tile.lines]){
+ const a=project(l.a),b=project(l.b),line=document.createElementNS('http://www.w3.org/2000/svg','line');
+ for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:l.wire?'#526164':l.inlet?colors.inlet:colors.outlet,'stroke-width':l.wire?1:3}))line.setAttribute(key,value);
+ svg.append(line);
+ }
+ const name=document.createElement('strong');name.textContent=tile.name;const label=document.createElement('span');label.textContent='Custom · Valency '+n+' · '+tile.lines.length+' lines';
+ button.append(svg,name,label);button.onclick=()=>{if(playback!==null)$('batch-play').click();draft=clone(tile.lines);activeId=tile.id;state.size=tile.size;$('pitch').value=state.size;$('custom-name').value=tile.name;restorePlacement(tile);customEditing=true;setDrawing(false);Object.assign(view,defaultView);changed();status('Editing '+tile.name+'. Save tile updates its geometry and placement.');window.scrollTo({top:0,behavior:'smooth'});};grid.append(button);
+ }
+ section.append(heading,grid);target.append(section);
+ }
+ }
+ let total=$('selected-custom-total');if(!total){total=document.createElement('p');total.id='selected-custom-total';total.className='hint';$('gallery-controls').after(total);}
+ total.textContent=window.getShortlistCount()+' shortlisted generated layouts + '+saved.filter(t=>t.destination==='gallery').length+' placed custom tiles. Custom designs are labelled separately.';
+}
+for(const id of ['custom-valency','custom-destination','custom-group','custom-position'])$(id).onchange=()=>{placementStatus();persistDraft();};
+$('gallery-filter').addEventListener('change',renderPlacedTiles);
+placementStatus();
+
+library();
+try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');if(d&&Array.isArray(d.lines)&&d.lines.every(validLine)){draft=d.lines;activeId=saved.some(t=>t.id===d.id)?d.id:null;restorePlacement(d);if(Number.isFinite(d.size)&&d.size>0){state.size=d.size;$('pitch').value=state.size;}$('custom-name').value=d.name||'My tile';listLines();status('Previous custom draft restored. Click Draw lines to continue.');}}catch{}
+const openEditor=document.createElement('button');openEditor.textContent='Make a tile';openEditor.onclick=()=>{aside.classList.remove('minimised');$('panel-minimise').textContent='−';$('panel-minimise').setAttribute('aria-expanded','true');aside.style.top='88px';aside.style.left='';aside.style.right='16px';body.scrollTop=0;$('custom-name').focus();};$('export').before(openEditor);
+}
+</script>
+
+
+<style>
+#workflow-tabs{display:flex;gap:12px;padding:16px 26px;position:sticky;top:0;z-index:35;background:#18191ef5;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}#workflow-tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:170px;padding:12px 16px;background:#222229;color:#bbb8c0;border:1px solid #464550;border-radius:9px}#workflow-tabs button[aria-selected=true]{background:#39393f;border-color:#a5a5ad;color:#f3f0ed;box-shadow:inset 0 -2px #b8b8be}#workflow-tabs strong{font-size:12px;font-weight:600}#workflow-tabs small{font-size:10px;color:#bbb8c0}#workspace-intro{margin:22px 26px 10px}#workspace-intro h2{font-size:18px;margin-bottom:8px}#workspace-intro p{font-size:12px;line-height:1.8;color:var(--muted);margin:0}#close-inspector{margin-left:12px;font-size:11px}body[data-workspace="create"] #studio-controls{top:170px;max-height:calc(100dvh - 190px)}body:not([data-workspace="create"]) #studio-controls{display:none}body:not([data-workspace="create"]) main{margin-right:16px}body[data-workspace="create"] .panel-body>section:not(#custom-editor){display:none}body[data-workspace="create"] .panel-body>#export-panel:not([hidden]){display:block}body[data-workspace="create"] main{margin-top:14px}#angle-guide{scroll-margin-top:110px}#gallery{scroll-margin-top:110px}
+@media(max-width:760px){#workflow-tabs{padding:10px;gap:6px}#workflow-tabs button{min-width:0;flex:1;padding:10px 8px}#workflow-tabs strong{font-size:11px}#workflow-tabs small{font-size:9px}#workspace-intro{margin:18px 16px 10px}body[data-workspace="create"] #studio-controls{top:190px;max-height:calc(100dvh - 210px)}}
+</style>
+<nav id="workflow-tabs" role="tablist" aria-label="Tile workflow">
+<button id="workflow-generated" role="tab" aria-controls="gallery" aria-selected="false"><strong>01 · Generated tiles</strong><small>9,696 layouts · Valency 2–4</small></button>
+<button id="workflow-shortlist" role="tab" aria-controls="gallery" aria-selected="true"><strong>02 · Shortlisted tiles</strong><small>46 best by angular spacing</small></button>
+<button id="workflow-create" role="tab" aria-controls="tile-workspace" aria-selected="false"><strong>03 · Create tile</strong><small>Draw, classify and save</small></button>
+</nav>
+<div id="workspace-intro"><h2 id="workspace-title"></h2><p id="workspace-description"></p></div>
+<script>
+{
+ const nav=$('workflow-tabs'),intro=$('workspace-intro'),main=document.querySelector('main'),gallery=$('gallery');
+ document.querySelector('header').after(nav);nav.after(intro);main.id='tile-workspace';
+ const descriptions={
+ generated:['All generated tiles','9,696 generated layouts across valencies 2, 3 and 4. Browse the complete set here; the angle-based shortlist is in its own tab. Click a tile to inspect it in 3D.'],
+ shortlist:['Shortlisted tiles',shortlistMode==='connectivity'?'Connection shortlist: four additional V3 designs chosen for compatible endpoints, 120–180° joins, V4 partner coverage and vertical-through orientations. 64 layouts / 22 shapes; custom designs remain separate.':'Shortlisted generated layouts, including original top scores and optional distinct shapes. Custom designs remain separate.'],
+ create:['Create your own tile','Draw between the 31 allowed points, choose a valency and destination, then save. Your draft stays here when you switch tabs.']
+ };
+ const close=document.createElement('button');close.id='close-inspector';close.textContent='Close preview';close.onclick=()=>{main.hidden=true;$('export').hidden=true;gallery.scrollIntoView({behavior:'smooth'});};document.querySelector('.stage-head').append(close);
+ const originalHeaderButtons=[...document.querySelector('header>div:last-child').children].filter(b=>b.id!=='export');
+ for(const b of originalHeaderButtons)b.hidden=true;
+ const shortlistChoice=document.createElement('label');shortlistChoice.className='field';shortlistChoice.innerHTML='Shortlist set<select id="shortlist-mode"><option value="connectivity">Connection compatibility · 64 layouts / 22 shapes</option><option value="expanded">Expanded · 60 layouts / 18 shapes</option><option value="original">Original · 46 layouts / 4 shapes</option></select>';$('gallery-controls').append(shortlistChoice);$('shortlist-mode').value=shortlistMode;$('shortlist-mode').onchange=()=>window.setShortlistMode($('shortlist-mode').value);
+ const connectionReason=document.createElement('div');connectionReason.id='shortlist-connectivity-reason';connectionReason.hidden=shortlistMode!=='connectivity';connectionReason.innerHTML='<h2>Next criterion: connection compatibility</h2><p>Layouts 828, 838, 1061 and 2566 are additional V3 shapes from the generated library. Each of their three ports has matching V4 partners under the 120–180° shared-face rule. The candidate has matches with nine distinct V4 shapes and eight vertical-through orientations.</p><p>We first reject rotations of shapes already in the expanded set. We then rank remaining V3 shapes by V4 partner coverage, vertical-through orientations, compatible orientation-pair count, and finally angular-spacing score. These four score 94.81–97.19% for angular spacing.</p><p>These are local compatibility checks, not a guarantee that every tile fits every cell. WFC still enforces the complete grid, hierarchy, grounding and link rules. Unused means optional and not chosen in that result.</p>';$('angle-guide').prepend(connectionReason);
+ const moreInfo=document.createElement('button');moreInfo.textContent='Why these were selected';moreInfo.onclick=()=>{$('angle-guide').hidden=!$('angle-guide').hidden;if(!$('angle-guide').hidden)$('angle-guide').scrollIntoView({behavior:'smooth'});};$('gallery-controls').append(moreInfo);
+ window.showTileInspector=()=>{if(window.activeTileWorkspace==='create')return;main.hidden=false;$('export').hidden=false;close.hidden=true;requestAnimationFrame(paint);};
+ gallery.addEventListener('click',e=>{if(e.target.closest('.layout-card'))window.showTileInspector();});
+ function workspace(name){
+  if(!descriptions[name])name='shortlist';
+  window.stopOutputPlayback?.();window.pauseTileDrawing?.();
+  window.activeTileWorkspace=name;document.body.dataset.workspace=name;
+  for(const key of Object.keys(descriptions))$('workflow-'+key).setAttribute('aria-selected',key===name);
+  $('workspace-title').textContent=descriptions[name][0];$('workspace-description').textContent=descriptions[name][1];
+  document.querySelector('header p').textContent='Tile library / Junction design';
+  main.hidden=false;gallery.hidden=name==='create';$('angle-guide').hidden=true;$('v4-families').hidden=true;moreInfo.hidden=name!=='shortlist';shortlistChoice.hidden=name!=='shortlist';
+  $('export').hidden=false;close.hidden=true;
+  if(name==='create'){
+   $('custom-editor').hidden=false;
+   window.resumeTileDraft?.();const panel=$('studio-controls');panel.classList.remove('minimised');$('panel-minimise').textContent='−';$('panel-minimise').setAttribute('aria-expanded','true');panel.style.left='';panel.style.right='16px';panel.style.top='';document.querySelector('.panel-body').scrollTop=0;
+  }else{
+   customEditing=false;perfectOnly=false;bestOnly=name==='shortlist';$('gallery-filter').value='all';filterGallery();
+   document.querySelector('#gallery h2').textContent=name==='generated'?'Generated tiles · Complete set':shortlistMode==='expanded'?'Shortlisted tiles · Expanded shapes':'Shortlisted tiles · Best angular spacing';
+   window.renderPlacedCustomTiles?.();
+  }
+  for(const id of ['custom-placed-before','custom-placed-after','selected-custom-total'])$(id).hidden=name!=='shortlist';
+  const url=new URL(location.href);url.searchParams.set('view',name==='generated'?'all':name==='create'?'create':'best');url.hash='';history.replaceState(null,'',url);
+  window.refreshOutputSequence?.();window.scrollTo({top:0});requestAnimationFrame(paint);
+ }
+ window.switchTileWorkspace=workspace;window.setShortlistMode(shortlistMode);
+ for(const name of Object.keys(descriptions))$('workflow-'+name).onclick=()=>workspace(name);
+ nav.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const keys=Object.keys(descriptions),at=keys.indexOf(window.activeTileWorkspace);const i=e.key==='Home'?0:e.key==='End'?2:(at+(e.key==='ArrowRight'?1:2))%3;workspace(keys[i]);$('workflow-'+keys[i]).focus();});
+ for(const b of originalHeaderButtons)if(b.textContent==='Make a tile')b.onclick=()=>workspace('create');
+ workspace(galleryView==='all'?'generated':galleryView==='create'?'create':'shortlist');
+}
+</script>
+
+
+<style>
+#inspection-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(360px,1fr);gap:16px;margin:16px;align-items:start}#inspection-layout main{margin:0!important;display:block;min-width:0;position:sticky;top:105px}#inspection-layout #gallery{margin:0;min-width:0;padding:16px}#inspection-layout .stage{height:calc(100dvh - 135px);min-height:490px;top:0}#inspection-layout .stage canvas{min-height:280px}#inspection-layout #gallery-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}#output-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:#222229}#output-toolbar label,#output-progress{font-size:11px;color:var(--muted)}#output-toolbar input{width:76px}#output-toolbar select{padding:6px}#output-progress{flex-basis:100%;line-height:1.6}.stage{grid-template-rows:auto auto minmax(0,1fr) auto}.layout-card[aria-current=true]{border-color:#a5cfff;box-shadow:0 0 0 1px #a5cfff}body[data-workspace="create"] #inspection-layout{display:block;margin:0}body[data-workspace="create"] #inspection-layout main{margin:16px 385px 16px 16px!important;position:static}body[data-workspace="create"] #inspection-layout .stage{height:calc(100dvh - 230px)}body[data-workspace="create"] .stage{grid-template-rows:auto minmax(0,1fr) auto}
+@media(max-width:1000px){#inspection-layout{grid-template-columns:1fr;margin:10px}#inspection-layout main{top:85px;z-index:5;position:static}#inspection-layout .stage{height:56dvh;min-height:420px}#inspection-layout .stage canvas{min-height:180px}#inspection-layout #gallery-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}body[data-workspace="create"] #inspection-layout main{margin:10px!important}body[data-workspace="create"] #inspection-layout .stage{height:70dvh;min-height:480px}}
+</style>
+<script>
+{
+const main=$('tile-workspace'),gallery=$('gallery'),layout=document.createElement('div');layout.id='inspection-layout';$('workspace-intro').after(layout);layout.append(main,gallery);main.append($('export-panel'));
+const toolbar=document.createElement('div');toolbar.id='output-toolbar';toolbar.innerHTML='<button id="output-prev" aria-label="Previous output">← Previous</button><button id="output-play" aria-pressed="false">Run all outputs</button><button id="output-next" aria-label="Next output">Next →</button><label>Output <input id="output-index" aria-label="Output number" type="number" min="1" value="1" step="1"></label><button id="output-go">Go</button><label>Speed <select id="output-speed"><option value="2000">Slow · 2 s</option><option value="1000" selected>Normal · 1 s</option><option value="500">Fast · 0.5 s</option></select></label><span id="output-progress" role="status"></span>';
+document.querySelector('.stage-head').after(toolbar);
+let outputs=[],position=0,timer=null;
+function stop(){if(timer!==null)clearInterval(timer);timer=null;$('output-play').textContent='Run all outputs';$('output-play').setAttribute('aria-pressed','false');}
+window.stopOutputPlayback=stop;
+function markCurrent(){
+ for(const card of document.querySelectorAll('#gallery-grid .layout-card')){const title=card.querySelector('strong')?.textContent;card.setAttribute('aria-current',!!outputs[position]&&outputs[position].index!==undefined&&title==='Layout '+(outputs[position].index+1));}
+}
+function show(pos){
+ if(!outputs.length){$('output-progress').textContent='No outputs match this filter.';return;}
+ position=Math.max(0,Math.min(outputs.length-1,pos));const item=outputs[position];
+ if(item.index!==undefined){selectVariation(item.index);}
+ else{window.pauseTileDrawing?.();customEditing=false;state.size=item.tile.size;$('pitch').value=state.size;lines=JSON.parse(JSON.stringify(item.tile.lines));$('topology').textContent=item.tile.name+' · Custom valency '+item.tile.valency;$('model-size').textContent=state.size+' mm voxel · '+lines.length+' segments';paint();}
+ $('output-index').value=position+1;
+ $('output-progress').textContent=(position+1).toLocaleString()+' / '+outputs.length.toLocaleString()+' outputs · '+(item.index!==undefined?'Layout '+(item.index+1)+' · Valency '+valency(variations[item.index].inlet,variations[item.index].outlet,variations[item.index].outlets.length):item.tile.name+' · Custom')+' · '+(window.activeTileWorkspace==='generated'?'Generated tiles':'Shortlisted tiles')+(position===outputs.length-1?' · Last output':'');
+ markCurrent();
+}
+function refresh(){
+ stop();toolbar.hidden=window.activeTileWorkspace==='create';if(toolbar.hidden)return;
+ const generated=galleryMatches.map(x=>({index:x.index}));
+ const filter=$('gallery-filter').value,custom=window.activeTileWorkspace==='shortlist'?(window.getPlacedCustomOutputs?.()||[]).filter(t=>filter==='all'||t.valency===Number(filter)):[];
+ outputs=[...custom.filter(t=>t.position==='before').map(tile=>({tile})),...generated,...custom.filter(t=>t.position!=='before').map(tile=>({tile}))];
+ $('output-index').max=outputs.length;
+ for(const id of ['output-prev','output-play','output-next','output-index'])$(id).disabled=!outputs.length;
+ show(0);
+}
+window.refreshOutputSequence=refresh;
+$('output-play').onclick=()=>{
+ if(timer!==null){stop();return;}if(!outputs.length)return;
+ if(position===outputs.length-1)show(0);
+ $('output-play').textContent='Pause';$('output-play').setAttribute('aria-pressed','true');
+ timer=setInterval(()=>{if(position>=outputs.length-1){stop();return;}show(position+1);if(position===outputs.length-1)stop();},Number($('output-speed').value));
+};
+$('output-prev').onclick=()=>{stop();show((position-1+outputs.length)%outputs.length);};$('output-next').onclick=()=>{stop();show((position+1)%outputs.length);};
+$('output-index').onchange=()=>{const value=$('output-index').valueAsNumber;stop();if(Number.isInteger(value)&&value>=1&&value<=outputs.length)show(value-1);else $('output-index').value=position+1;};
+$('output-go').onclick=()=>$('output-index').onchange();$('output-index').addEventListener('keydown',e=>{if(e.key==='Enter')$('output-index').onchange();});
+$('output-speed').onchange=()=>{if(timer!==null){stop();$('output-play').click();}};
+$('gallery-filter').addEventListener('change',refresh);
+gallery.addEventListener('click',e=>{
+ const card=e.target.closest('.layout-card');if(!card)return;stop();
+ const title=card.querySelector('strong')?.textContent,index=outputs.findIndex(item=>item.index!==undefined?title==='Layout '+(item.index+1):item.tile.name===title);
+ if(index>=0){position=index;$('output-index').value=index+1;$('output-progress').textContent=(index+1)+' / '+outputs.length+' outputs · '+title;markCurrent();}
+});
+$('gallery-more').addEventListener('click',markCurrent);
+window.addEventListener('pagehide',stop);
+refresh();
+}
+</script>
+
+
+<style>
+#theme-toggle{min-width:90px}#custom-save-shortlist{width:100%;margin:0 0 12px;background:var(--green);color:var(--bg);font-weight:600}
+:root[data-theme="light"]{color-scheme:light;--bg:var(--workshop-bg);--panel:var(--workshop-panel);--line:var(--workshop-line);--muted:var(--workshop-muted);--ink:var(--workshop-ink);--green:var(--workshop-active);--blue:#0369a1}
+:root[data-theme="light"] body{background-color:#f1f5f9;background-image:radial-gradient(circle,#cbd5e1 .8px,transparent .9px)}
+:root[data-theme="light"] :is(header,#workflow-tabs){background:#ffffffed}
+:root[data-theme="light"] :is(aside,#studio-controls,#gallery,#angle-guide,#v4-families){background:#fffffff5;color:var(--ink);box-shadow:0 12px 28px -8px #0f172a16}
+:root[data-theme="light"] :is(button,select,input[type=number],#custom-editor input[type=text],textarea){background:#f8fafc;color:#0f172a;border-color:#cbd5e1}
+:root[data-theme="light"] button:hover{background:#e2e8f0;border-color:#94a3b8}
+:root[data-theme="light"] :is(.panel-grip,#output-toolbar,.recommendation,.angle-card,.layout-card){background:#f8fafc;color:#0f172a;border-color:#cbd5e1}
+:root[data-theme="light"] .stage{background:radial-gradient(circle,#cbd5e1 .8px,transparent .9px),#fff;background-size:18px 18px}
+:root[data-theme="light"] :is(#family-diagram svg,.family-summary svg){background:#fff;border-color:#cbd5e1}
+:root[data-theme="light"] #workflow-tabs button{background:#f8fafc;color:#475569;border-color:#cbd5e1}
+:root[data-theme="light"] #workflow-tabs button[aria-selected=true]{background:#ededf0;color:#0f172a;border-color:#85858e;box-shadow:inset 0 -2px #55555e}
+:root[data-theme="light"] #workflow-tabs small{color:#475569}
+:root[data-theme="light"] :is(.valency-tabs [aria-selected=true],.family-tabs [aria-pressed=true],.editor-actions button[aria-pressed=true]){background:#ededf0;color:#0f172a;border-color:#85858e}
+:root[data-theme="light"] :is(#export,#custom-save-shortlist){background:#55555e;color:#fff;border-color:#55555e}
+:root[data-theme="light"] #editor-banner{background:#fffffff2;color:#0f172a;border-color:#94a3b8}
+:root[data-theme="light"] #custom-status{color:#0369a1}
+:root[data-theme="light"] .angle-key{fill:#475569}
+:root[data-theme="light"] svg line[stroke="#a5cfff"]{stroke:#0369a1}
+:root[data-theme="light"] svg line[stroke="#d3c5af"]{stroke:#8a5c22}
+:root[data-theme="light"] svg line[stroke="#526164"]{stroke:#94a3b8}
+:root[data-theme="light"] svg circle[fill="#fff"],:root[data-theme="light"] svg circle[fill="#f3f0ed"]{fill:#0f172a}
+:root[data-theme="light"] .origin{background:#0369a1}
+:root[data-theme="light"] .branch{background:#8a5c22}
+:root[data-theme="light"] .junction{background:#0f172a}
+:root[data-theme="light"] #export-text{background:#fff;color:#0f172a}
+</style>
+<script>
+{
+const button=document.createElement('button');button.id='theme-toggle';document.querySelector('header>div:last-child').prepend(button);
+const dark={inlet:'#a5cfff',outlet:'#d3c5af',junction:'#f3f0ed',wire:'#686571',grid:'#2d2e38',halo:'#18191e',label:'#e3eeea',muted:'#a6b3b4',plane:'#ff9184b8'};
+const light={inlet:'#0369a1',outlet:'#8a5c22',junction:'#0f172a',wire:'#94a3b8',grid:'#e2e8f0',halo:'#fff',label:'#0f172a',muted:'#475569',plane:'#c75b50'};
+function applyTheme(theme){
+ document.documentElement.dataset.theme=theme;Object.assign(colors,theme==='light'?light:dark);
+ button.textContent=theme==='light'?'Dark mode':'Light mode';button.setAttribute('aria-label',theme==='light'?'Switch to dark mode':'Switch to light mode');
+ try{localStorage.setItem('seamform_theme',theme);}catch{}
+ paint();
+}
+button.onclick=()=>applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+let theme='dark';try{theme=localStorage.getItem('seamform_theme')==='light'?'light':'dark';}catch{}
+applyTheme(theme);
+}
+</script>
+
+<style>
+:root[data-theme="light"] #workflow-tabs button[aria-selected=true]{background:#e2e8f0!important;color:#0f172a!important;border-color:#64748b!important}
+:root[data-theme="light"] :is(#export,#custom-save-shortlist){background:#55555e!important;color:#fff!important}
+:root[data-theme="light"] .curve-studio-mark{border-color:#55555e}
+:root[data-theme="light"] .curve-studio-mark:after{background:#55555e}
+:root[data-theme="light"] svg text{fill:#475569!important}
+:root[data-theme="light"] svg path[stroke="#a5cfff"]{stroke:#0369a1}
+:root[data-theme="light"] svg path[stroke="#d3c5af"]{stroke:#8a5c22}
+:root:not([data-theme="light"]) .layout-card svg line[stroke="#0369a1"]{stroke:#a5cfff}
+:root:not([data-theme="light"]) .layout-card svg line[stroke="#8a5c22"]{stroke:#d3c5af}
+</style>
+<script src="./wfc-workspace.js"></script>
+<script src="./guide-content.js"></script>
+<script src="./how-it-works.js"></script>
+
+<script src="./gravity-workspace.js"></script>
+<script src="./wfc-save-controls.js"></script>
+<script src="./wfc-gravity-pipeline.js"></script>
+<script src="./wfc-rules-panel.js"></script>
+<script src="./tile-design-workspace.js"></script>
+<script src="./seed-compare-workspace.js"></script>
+<script src="./render-studio-workspace.js"></script>
+<link rel="stylesheet" href="./wfc-studio/src/workshop-theme.css">
+<script src="./workshop-workflow.js"></script>
+<script src="./wfc-exploration-workspace.js"></script>
+</body>
+</html>

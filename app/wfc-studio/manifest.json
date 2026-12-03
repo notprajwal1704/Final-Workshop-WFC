@@ -1,0 +1,10 @@
+{
+  "name": "Connected Cubes Studio & Form Finding PS4",
+  "short_name": "Cubes & PS4",
+  "description": "3D Connected Cubes WFC Studio & Dynamic Relaxation Form Finding Suite",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#d97706",
+  "orientation": "any"
+}

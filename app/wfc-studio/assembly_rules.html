@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WFC Assembly Rules — Pictorial Architecture Diagram</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #059669;
+      --green-light: #ecfdf5;
+      --green-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --rose: #e11d48;
+      --rose-light: #ffe4e6;
+      --blue: #2563eb;
+      --blue-light: #eff6ff;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      padding: 18px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--green-light);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+    .badge.amber {
+      background: var(--amber-light);
+      color: var(--amber);
+      border-color: #fde68a;
+    }
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+      margin-top: 4px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .btn.primary {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
+    .btn.primary:hover {
+      background: #047857;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 2px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: -2px;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .tab-btn:hover {
+      color: var(--text);
+    }
+    .tab-btn.active {
+      color: var(--green);
+      border-bottom-color: var(--green);
+      font-weight: 700;
+    }
+
+    /* Panes */
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    /* Module Chips Bar */
+    .module-chips-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .mod-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .mod-chip:hover {
+      border-color: #94a3b8;
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+    .mod-chip.active {
+      background: #ecfdf5;
+      border-color: var(--green);
+      color: #065f46;
+      box-shadow: 0 2px 5px rgba(5, 150, 105, 0.15);
+    }
+    .mod-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(0,0,0,0.15);
+      flex-shrink: 0;
+    }
+
+    /* 6-Face Inspector Layout */
+    .face-inspector-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .face-inspector-grid { grid-template-columns: 1fr; }
+    }
+
+    .cube-stage {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .cube-stage svg {
+      width: 100%;
+      max-width: 280px;
+      height: 240px;
+    }
+
+    .face-panels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .face-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .face-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 6px;
+    }
+    .face-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+    .face-tag.wall {
+      background: #f1f5f9;
+      color: #64748b;
+      border-color: #cbd5e1;
+    }
+    .face-tag.any {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+    .face-allowed-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .neighbor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .neighbor-pill.blocked {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #be123c;
+    }
+
+    /* 3-Axis Networks */
+    .axis-selector {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .axis-btn {
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .axis-btn.active {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
+    .network-canvas-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 16px;
+      min-height: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .network-svg {
+      width: 100%;
+      height: 360px;
+    }
+
+    /* Adjacency Matrix */
+    .matrix-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      text-align: center;
+    }
+    table.matrix-table th, table.matrix-table td {
+      border: 1px solid #f1f5f9;
+      padding: 8px 6px;
+      vertical-align: middle;
+    }
+    table.matrix-table th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #475569;
+    }
+    .matrix-cell-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .matrix-cell-chip.conn { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .matrix-cell-chip.blocked { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .matrix-cell-chip.none { background: #f1f5f9; color: #94a3b8; }
+
+    /* Print media */
+    @media print {
+      body { padding: 0; background: #fff; }
+      .container { box-shadow: none; border: 0; }
+      .header-actions, .tabs-bar { display: none; }
+      .pane { display: block !important; margin-bottom: 24px; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge">WFC ARCHITECTURE</span>
+          <span id="proj-grid-badge" class="badge amber">8×8×8 Grid · 25 mm Pitch</span>
+          <span id="proj-modules-badge" class="badge">6 Modules</span>
+        </div>
+        <h1 class="title">Visual Connection Rules &amp; Pictorial Adjacency</h1>
+        <p class="subtitle">Complete pictorial diagram showing which module connects to where across all 6 faces (+X, -X, +Y, -Y, +Z, -Z).</p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-sync-studio" class="btn primary" title="Sync live with changes in main Studio window">🔄 Sync with Studio</button>
+        <button type="button" id="btn-print" class="btn" title="Print or save as PDF">🖨 Print / PDF</button>
+      </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs-bar">
+      <button type="button" class="tab-btn active" data-tab="inspector">📦 6-Face Module Inspector</button>
+      <button type="button" class="tab-btn" data-tab="networks">🧭 3-Axis Directional Networks (Y, X, Z)</button>
+      <button type="button" class="tab-btn" data-tab="matrix">▦ Adjacency Heatmap Matrix</button>
+      <button type="button" class="tab-btn" data-tab="summary">📋 Architectural Summary &amp; Sockets</button>
+    </nav>
+
+    <!-- TAB 1: 6-Face Module Inspector -->
+    <section id="pane-inspector" class="pane active">
+      <div style="margin-bottom:10px;">
+        <span style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.5px;">SELECT MODULE TO INSPECT:</span>
+      </div>
+      <div id="inspector-mod-chips" class="module-chips-bar"></div>
+
+      <div class="face-inspector-grid">
+        <!-- 3D Isometric Cube Graphic -->
+        <div class="cube-stage">
+          <svg id="cube-inspector-svg" viewBox="0 0 280 240"></svg>
+          <div style="margin-top:12px;text-align:center;">
+            <strong id="cube-mod-name" style="font-size:15px;color:#0f172a;display:block;">Module 1.1</strong>
+            <span id="cube-mod-desc" style="font-size:11px;color:var(--muted);display:block;">Default Module</span>
+          </div>
+        </div>
+
+        <!-- 6 Face Allowed Neighbor Cards -->
+        <div class="face-panels-grid">
+          <!-- +Y (Top) -->
+          <div class="face-card" style="border-top:3px solid #10b981;">
+            <div class="face-card-header">
+              <strong style="font-size:12px;color:#065f46;">+Y Face (Top / Above)</strong>
+              <span id="socket-tag-py" class="face-tag">Socket A</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">Allowed modules stacked on top:</div>
+            <div id="list-allowed-py" class="face-allowed-list"></div>
+          </div>
+
+          <!-- -Y (Bottom) -->
+          <div class="face-card" style="border-top:3px solid #10b981;">
+            <div class="face-card-header">
+              <strong style="font-size:12px;color:#065f46;">-Y Face (Bottom / Foundation)</strong>
+              <span id="socket-tag-ny" class="face-tag">Socket A</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">Allowed modules stacked below:</div>
+            <div id="list-allowed-ny" class="face-allowed-list"></div>
+          </div>
+
+          <!-- +X (East) -->
+          <div class="face-card" style="border-top:3px solid #3b82f6;">
+            <div class="face-card-header">
+              <strong style="font-size:12px;color:#1e40af;">+X Face (East / Right)</strong>
+              <span id="socket-tag-px" class="face-tag">Socket A</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">Allowed lateral neighbors to the East:</div>
+            <div id="list-allowed-px" class="face-allowed-list"></div>
+          </div>
+
+          <!-- -X (West) -->
+          <div class="face-card" style="border-top:3px solid #3b82f6;">
+            <div class="face-card-header">
+              <strong style="font-size:12px;color:#1e40af;">-X Face (West / Left)</strong>
+              <span id="socket-tag-nx" class="face-tag">Socket A</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">Allowed lateral neighbors to the West:</div>
+            <div id="list-allowed-nx" class="face-allowed-list"></div>
+          </div>
+
+          <!-- +Z (South) -->
+          <div class="face-card" style="border-top:3px solid #f59e0b;">
+            <div class="face-card-header">
+              <strong style="font-size:12px;color:#92400e;">+Z Face (South / Front)</strong>
+              <span id="socket-tag-pz" class="face-tag">Socket A</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">Allowed longitudinal neighbors to the South:</div>
+            <div id="list-allowed-pz" class="face-allowed-list"></div>
+          </div>
+
+          <!-- -Z (North) -->
+          <div class="face-card" style="border-top:3px solid #f59e0b;">
+            <div class="face-card-header">
+              <strong style="font-size:12px;color:#92400e;">-Z Face (North / Back)</strong>
+              <span id="socket-tag-nz" class="face-tag">Socket A</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">Allowed longitudinal neighbors to the North:</div>
+            <div id="list-allowed-nz" class="face-allowed-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 3-Axis Directional Networks -->
+    <section id="pane-networks" class="pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div class="axis-selector">
+          <button type="button" class="axis-btn active" data-axis="y">↕ Vertical Stacking (Y Axis: Top ↔ Bottom)</button>
+          <button type="button" class="axis-btn" data-axis="x">↔ Lateral Stacking (X Axis: East ↔ West)</button>
+          <button type="button" class="axis-btn" data-axis="z">⤢ Longitudinal Stacking (Z Axis: South ↔ North)</button>
+        </div>
+        <span id="network-axis-desc" style="font-size:12px;font-weight:600;color:var(--muted);">Vertical Stacking: Shows which modules can stack on top of each other.</span>
+      </div>
+
+      <div class="network-canvas-wrap">
+        <svg id="network-svg" class="network-svg" viewBox="0 0 900 360"></svg>
+      </div>
+
+      <div id="network-legend" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:12px;margin-top:14px;"></div>
+    </section>
+
+    <!-- TAB 3: Adjacency Heatmap Matrix -->
+    <section id="pane-matrix" class="pane">
+      <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="font-size:14px;font-weight:700;">Full Pairwise Connectivity Heatmap</h3>
+          <p style="font-size:12px;color:var(--muted);">Click any cell to inspect connectivity along X (Lateral), Y (Vertical), and Z (Longitudinal).</p>
+        </div>
+        <div style="display:flex;gap:10px;font-size:11px;font-weight:700;">
+          <span style="color:#166534;">🟢 Allowed Axis</span>
+          <span style="color:#991b1b;">🔴 Blocked Restriction</span>
+          <span style="color:#94a3b8;">⚪ Incompatible Sockets</span>
+        </div>
+      </div>
+
+      <div class="matrix-wrap">
+        <table class="matrix-table" id="matrix-table">
+          <!-- Dynamically populated -->
+        </table>
+      </div>
+
+      <div id="matrix-pair-detail" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="detail-pair-name" style="font-size:14px;color:#0f172a;">1.1 ↔ 2.1</strong>
+          <span id="detail-pair-badge" class="badge">Connected</span>
+        </div>
+        <p id="detail-pair-desc" style="font-size:12px;color:var(--muted);margin-top:4px;">Connectivity breakdown across 3 dimensions.</p>
+        <div style="display:flex;gap:12px;margin-top:10px;font-size:12px;">
+          <div id="pair-x-status" class="badge">X: Allowed</div>
+          <div id="pair-y-status" class="badge">Y: Allowed</div>
+          <div id="pair-z-status" class="badge">Z: Blocked</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Architectural Summary & Sockets -->
+    <section id="pane-summary" class="pane">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:16px;">
+        <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#fff;">
+          <h3 style="font-size:14px;font-weight:700;margin-bottom:8px;color:#065f46;">📏 Grid Configuration</h3>
+          <div id="grid-summary-content" style="font-size:12px;line-height:1.8;color:#334155;"></div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#fff;">
+          <h3 style="font-size:14px;font-weight:700;margin-bottom:8px;color:#1e40af;">🔗 Socket Matching Rules</h3>
+          <div id="socket-rules-content" style="font-size:12px;line-height:1.8;color:#334155;"></div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#fff;">
+          <h3 style="font-size:14px;font-weight:700;margin-bottom:8px;color:#991b1b;">🚫 Blocked Neighbor Restrictions</h3>
+          <div id="blocked-rules-content" style="font-size:12px;line-height:1.8;color:#334155;"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Direction & opposite lookup
+    // 0:+X, 1:-X, 2:+Y, 3:-Y, 4:+Z, 5:-Z
+    const OPP = [1, 0, 3, 2, 5, 4];
+    const DIR_NAMES = ['+X (East)', '-X (West)', '+Y (Top)', '-Y (Bottom)', '+Z (South)', '-Z (North)'];
+
+    let project = null;
+    let allowedByFace = {};
+    let pairMatrix = {};
+    let selectedModId = null;
+
+    // Load Live Project from localStorage
+    function loadProject() {
+      try {
+        const raw = localStorage.getItem('wfc_pictorial_project') || localStorage.getItem('wfc_project');
+        if (raw) {
+          project = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.warn('Could not read project from localStorage:', e);
+      }
+
+      if (!project || !project.modules || !project.modules.length) {
+        // Fallback default modules
+        project = {
+          name: 'Modular Assembly',
+          grid: { nx: 8, ny: 8, nz: 8, size: 0.025 },
+          modules: [
+            { id: '1.1', name: '1.1', color: '#fed7aa', sockets: ['A','A','A','A','A','A'], weight: 0.5 },
+            { id: '1.2', name: '1.2', color: '#fed7aa', sockets: ['A','A','B','B','A','A'], weight: 0.5 },
+            { id: '1.3', name: '1.3', color: '#fed7aa', sockets: ['B','B','B','B','A','A'], weight: 0.5 },
+            { id: '2.1', name: '2.1', color: '#f8b878', sockets: ['A','A','A','A','B','B'], weight: 0.5 },
+            { id: '2.2', name: '2.2', color: '#f8b878', sockets: ['B','B','B','B','B','B'], weight: 0.5 },
+            { id: '2.3', name: '2.3', color: '#f8b878', sockets: ['B','B','A','A','A','A'], weight: 0.5 }
+          ],
+          socketPairs: [],
+          blocked: []
+        };
+      }
+
+      computeRules();
+      renderAll();
+    }
+
+    // Socket match logic
+    function matchSockets(sA, sB, pairs) {
+      if (!sA || !sB || sA === '0' || sB === '0') return false;
+      if (sA === '*' || sB === '*') return true;
+      if (sA === sB) return true;
+      return (pairs || []).some(p => (p.a === sA && p.b === sB) || (p.a === sB && p.b === sA));
+    }
+
+    // Compute Face-by-Face and Pairwise Compatibility
+    function computeRules() {
+      const mods = project.modules;
+      const pairs = project.socketPairs || [];
+      const blocked = project.blocked || [];
+
+      allowedByFace = {};
+      mods.forEach(m => {
+        allowedByFace[m.id] = { px: [], nx: [], py: [], ny: [], pz: [], nz: [] };
+        const keys = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
+
+        for (let d = 0; d < 6; d++) {
+          const opp = OPP[d];
+          const sA = m.sockets[d] || '0';
+          if (sA === '0') continue;
+
+          mods.forEach(other => {
+            const sB = other.sockets[opp] || '0';
+            if (sB === '0') return;
+            if (!matchSockets(sA, sB, pairs)) return;
+
+            const isBlk = blocked.some(r =>
+              (r.a === m.id && r.b === other.id && (r.dir === -1 || r.dir === d)) ||
+              (r.a === other.id && r.b === m.id && (r.dir === -1 || r.dir === opp))
+            );
+
+            if (!isBlk) {
+              allowedByFace[m.id][keys[d]].push({
+                module: other,
+                socketA: sA,
+                socketB: sB
+              });
+            }
+          });
+        }
+      });
+
+      // Pairwise compatibility along axes X, Y, Z
+      pairMatrix = {};
+      mods.forEach(a => {
+        pairMatrix[a.id] = {};
+        mods.forEach(b => {
+          const aFace = allowedByFace[a.id];
+          const bFace = allowedByFace[b.id];
+
+          const connX = aFace.px.some(item => item.module.id === b.id) || aFace.nx.some(item => item.module.id === b.id);
+          const connY = aFace.py.some(item => item.module.id === b.id) || aFace.ny.some(item => item.module.id === b.id);
+          const connZ = aFace.pz.some(item => item.module.id === b.id) || aFace.nz.some(item => item.module.id === b.id);
+
+          pairMatrix[a.id][b.id] = { x: connX, y: connY, z: connZ };
+        });
+      });
+    }
+
+    function renderAll() {
+      // Header Badges
+      const g = project.grid || { nx: 8, ny: 8, nz: 8, size: 0.025 };
+      const sizeMm = Math.round((g.size ?? 0.025) * 1000);
+      document.getElementById('proj-grid-badge').textContent = `${g.nx}×${g.ny}×${g.nz} Grid · ${sizeMm} mm Pitch`;
+      document.getElementById('proj-modules-badge').textContent = `${project.modules.length} Modules`;
+
+      if (!selectedModId || !project.modules.some(m => m.id === selectedModId)) {
+        selectedModId = project.modules[0]?.id;
+      }
+
+      renderInspectorChips();
+      renderModuleInspector(selectedModId);
+      renderNetwork('y');
+      renderMatrix();
+      renderSummary();
+    }
+
+    // 1. INSPECTOR TAB
+    function renderInspectorChips() {
+      const container = document.getElementById('inspector-mod-chips');
+      container.innerHTML = project.modules.map(m => `
+        <button type="button" class="mod-chip ${m.id === selectedModId ? 'active' : ''}" data-mod-id="${m.id}">
+          <span class="mod-swatch" style="background:${m.color || '#3b82f6'};"></span>
+          <span>${escapeHtml(m.name)}</span>
+          <span style="font-size:10px;color:var(--muted);font-weight:500;">(${Math.round((m.weight ?? 0.5) * 100)}%)</span>
+        </button>
+      `).join('');
+
+      container.querySelectorAll('.mod-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedModId = btn.dataset.modId;
+          renderInspectorChips();
+          renderModuleInspector(selectedModId);
+        });
+      });
+    }
+
+    function renderModuleInspector(modId) {
+      const mod = project.modules.find(m => m.id === modId);
+      if (!mod) return;
+
+      document.getElementById('cube-mod-name').textContent = mod.name;
+      document.getElementById('cube-mod-desc').textContent = `${mod.kind === 'void' ? 'Void Module' : 'Solid / Shell Module'} · Weight ${Math.round((mod.weight??0.5)*100)}%`;
+
+      // Render 3D SVG Isometric Cube
+      const svg = document.getElementById('cube-inspector-svg');
+      const col = mod.color || '#3b82f6';
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="grad-top" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${col}" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="${col}" stop-opacity="0.8"/>
+          </linearGradient>
+          <linearGradient id="grad-left" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${col}" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="${col}" stop-opacity="0.6"/>
+          </linearGradient>
+          <linearGradient id="grad-right" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${col}" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="${col}" stop-opacity="0.7"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Top Face (+Y) -->
+        <polygon points="140,30 220,75 140,120 60,75" fill="url(#grad-top)" stroke="#1e293b" stroke-width="2"/>
+        <text x="140" y="80" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">+Y (Top) [${mod.sockets[2]||'0'}]</text>
+
+        <!-- Left Face (-X / West) -->
+        <polygon points="60,75 140,120 140,205 60,160" fill="url(#grad-left)" stroke="#1e293b" stroke-width="2"/>
+        <text x="100" y="145" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">-X [${mod.sockets[1]||'0'}]</text>
+
+        <!-- Right Face (+Z / South) -->
+        <polygon points="140,120 220,75 220,160 140,205" fill="url(#grad-right)" stroke="#1e293b" stroke-width="2"/>
+        <text x="180" y="145" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">+Z [${mod.sockets[4]||'0'}]</text>
+
+        <!-- Central Badge -->
+        <circle cx="140" cy="120" r="16" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+        <text x="140" y="124" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">${mod.name.slice(0, 4)}</text>
+      `;
+
+      // Sockets & Allowed Neighbors for all 6 faces
+      const faces = [
+        { key: 'py', dir: 2, label: '+Y', listId: 'list-allowed-py', tagId: 'socket-tag-py' },
+        { key: 'ny', dir: 3, label: '-Y', listId: 'list-allowed-ny', tagId: 'socket-tag-ny' },
+        { key: 'px', dir: 0, label: '+X', listId: 'list-allowed-px', tagId: 'socket-tag-px' },
+        { key: 'nx', dir: 1, label: '-X', listId: 'list-allowed-nx', tagId: 'socket-tag-nx' },
+        { key: 'pz', dir: 4, label: '+Z', listId: 'list-allowed-pz', tagId: 'socket-tag-pz' },
+        { key: 'nz', dir: 5, label: '-Z', listId: 'list-allowed-nz', tagId: 'socket-tag-nz' }
+      ];
+
+      const allowed = allowedByFace[modId] || {};
+
+      faces.forEach(f => {
+        const socket = mod.sockets[f.dir] || '0';
+        const tagEl = document.getElementById(f.tagId);
+        if (tagEl) {
+          tagEl.textContent = socket === '0' ? '⚪ Wall (0)' : socket === '*' ? '* Any' : `Socket ${socket}`;
+          tagEl.className = 'face-tag ' + (socket === '0' ? 'wall' : socket === '*' ? 'any' : '');
+        }
+
+        const listEl = document.getElementById(f.listId);
+        if (listEl) {
+          const items = allowed[f.key] || [];
+          if (!items.length) {
+            listEl.innerHTML = `<span style="font-size:11px;color:#94a3b8;font-style:italic;">None (Closed wall)</span>`;
+          } else {
+            listEl.innerHTML = items.map(item => `
+              <span class="neighbor-pill" title="Connects with ${escapeHtml(item.module.name)}">
+                <span class="mod-swatch" style="background:${item.module.color||'#3b82f6'};"></span>
+                <span>${escapeHtml(item.module.name)}</span>
+                <span style="font-size:9px;color:var(--muted);font-family:var(--mono);">(${item.socketA}↔${item.socketB})</span>
+              </span>
+            `).join('');
+          }
+        }
+      });
+    }
+
+    // 2. NETWORKS TAB
+    let currentAxis = 'y';
+    function renderNetwork(axis) {
+      currentAxis = axis;
+      document.querySelectorAll('.axis-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.axis === axis);
+      });
+
+      const descMap = {
+        y: 'Vertical Stacking (Y): Stacking towers and columns along the vertical dimension.',
+        x: 'Lateral Axis (X): Side-by-side connectivity along East-West corridors.',
+        z: 'Longitudinal Axis (Z): Front-to-back connectivity along North-South corridors.'
+      };
+      document.getElementById('network-axis-desc').textContent = descMap[axis];
+
+      const svg = document.getElementById('network-svg');
+      svg.innerHTML = '';
+
+      const mods = project.modules;
+      if (!mods.length) return;
+
+      // Layout nodes in a circle or clusters
+      const cx = 450, cy = 180, radius = 130;
+      const positions = {};
+
+      mods.forEach((m, idx) => {
+        const angle = (idx / mods.length) * 2 * Math.PI - Math.PI / 2;
+        positions[m.id] = {
+          x: cx + radius * Math.cos(angle),
+          y: cy + radius * Math.sin(angle)
+        };
+      });
+
+      // Draw Connections
+      let linesHtml = '';
+      const renderedPairs = new Set();
+
+      mods.forEach(a => {
+        mods.forEach(b => {
+          const key = [a.id, b.id].sort().join('--');
+          if (renderedPairs.has(key)) return;
+          renderedPairs.add(key);
+
+          const canConnect = pairMatrix[a.id]?.[b.id]?.[axis];
+          if (canConnect) {
+            const p1 = positions[a.id];
+            const p2 = positions[b.id];
+            const isSelf = a.id === b.id;
+
+            if (isSelf) {
+              // Self loop
+              linesHtml += `<circle cx="${p1.x}" cy="${p1.y - 28}" r="14" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="3 3"/>`;
+            } else {
+              linesHtml += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>`;
+            }
+          }
+        });
+      });
+
+      // Draw Nodes
+      let nodesHtml = '';
+      mods.forEach(m => {
+        const p = positions[m.id];
+        const col = m.color || '#3b82f6';
+        nodesHtml += `
+          <g transform="translate(${p.x}, ${p.y})" style="cursor:pointer;" onclick="selectAndGoInspector('${m.id}')">
+            <circle r="22" fill="#ffffff" stroke="${col}" stroke-width="4" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.1))"/>
+            <circle r="18" fill="${col}" fill-opacity="0.3"/>
+            <text text-anchor="middle" dy="4" font-weight="800" font-size="11" fill="#0f172a">${escapeHtml(m.name)}</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = linesHtml + nodesHtml;
+
+      // Legend
+      const legend = document.getElementById('network-legend');
+      legend.innerHTML = `
+        <div style="padding:12px;border:1px solid #d1fae5;background:#f0fdf4;border-radius:10px;">
+          <strong style="font-size:12px;color:#065f46;display:block;margin-bottom:4px;">🟢 Connected Nodes</strong>
+          <span style="font-size:11px;color:#1e293b;">Connected by active socket rules and allowed along the ${axis.toUpperCase()}-axis. Click any node to open its 6-face inspector.</span>
+        </div>
+      `;
+    }
+
+    function selectAndGoInspector(modId) {
+      selectedModId = modId;
+      document.querySelector('[data-tab="inspector"]').click();
+    }
+
+    // 3. MATRIX TAB
+    function renderMatrix() {
+      const mods = project.modules;
+      const table = document.getElementById('matrix-table');
+      if (!table) return;
+
+      let html = `<thead><tr><th>A \\ B</th>`;
+      mods.forEach(m => {
+        html += `<th><span class="mod-swatch" style="background:${m.color||'#3b82f6'};"></span> ${escapeHtml(m.name)}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+
+      mods.forEach(a => {
+        html += `<tr><th><span class="mod-swatch" style="background:${a.color||'#3b82f6'};"></span> ${escapeHtml(a.name)}</th>`;
+        mods.forEach(b => {
+          const res = pairMatrix[a.id]?.[b.id] || { x: false, y: false, z: false };
+          const anyConn = res.x || res.y || res.z;
+          html += `
+            <td>
+              <div class="matrix-cell-chip ${anyConn ? 'conn' : 'none'}" onclick="showPairDetail('${a.id}', '${b.id}')" title="${a.name} ↔ ${b.name}: X:${res.x?'Yes':'No'}, Y:${res.y?'Yes':'No'}, Z:${res.z?'Yes':'No'}">
+                <span style="color:${res.x?'#047857':'#cbd5e1'};">X</span>
+                <span style="color:${res.y?'#047857':'#cbd5e1'};">Y</span>
+                <span style="color:${res.z?'#047857':'#cbd5e1'};">Z</span>
+              </div>
+            </td>
+          `;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody>`;
+      table.innerHTML = html;
+    }
+
+    function showPairDetail(idA, idB) {
+      const a = project.modules.find(m => m.id === idA);
+      const b = project.modules.find(m => m.id === idB);
+      if (!a || !b) return;
+
+      const detail = document.getElementById('matrix-pair-detail');
+      detail.style.display = 'block';
+
+      document.getElementById('detail-pair-name').textContent = `${a.name} ↔ ${b.name}`;
+      const res = pairMatrix[a.id]?.[b.id] || { x: false, y: false, z: false };
+
+      const badge = document.getElementById('detail-pair-badge');
+      const any = res.x || res.y || res.z;
+      badge.textContent = any ? 'Connected' : 'Completely Blocked';
+      badge.className = 'badge ' + (any ? '' : 'amber');
+
+      document.getElementById('pair-x-status').textContent = `X Axis (Lateral): ${res.x ? 'ALLOWED ✓' : 'BLOCKED ✗'}`;
+      document.getElementById('pair-x-status').className = 'badge ' + (res.x ? '' : 'amber');
+
+      document.getElementById('pair-y-status').textContent = `Y Axis (Vertical): ${res.y ? 'ALLOWED ✓' : 'BLOCKED ✗'}`;
+      document.getElementById('pair-y-status').className = 'badge ' + (res.y ? '' : 'amber');
+
+      document.getElementById('pair-z-status').textContent = `Z Axis (Longitudinal): ${res.z ? 'ALLOWED ✓' : 'BLOCKED ✗'}`;
+      document.getElementById('pair-z-status').className = 'badge ' + (res.z ? '' : 'amber');
+    }
+
+    // 4. SUMMARY TAB
+    function renderSummary() {
+      const g = project.grid || { nx: 8, ny: 8, nz: 8, size: 0.025 };
+      const sizeMm = Math.round((g.size ?? 0.025) * 1000);
+      document.getElementById('grid-summary-content').innerHTML = `
+        <p><strong>Voxel Lattice:</strong> ${g.nx} × ${g.ny} × ${g.nz} (${g.nx * g.ny * g.nz} cells)</p>
+        <p><strong>Cell Dimension / Pitch:</strong> ${sizeMm} mm (${g.size} m)</p>
+        <p><strong>First Cell Seed Origin:</strong> ${project.firstCell ? `Module ${project.firstCell.module} @ (${project.firstCell.x}, ${project.firstCell.y}, ${project.firstCell.z})` : 'Automatic solver selection'}</p>
+        <p><strong>Pinned Cells:</strong> ${(project.pins || []).length} fixed pins</p>
+      `;
+
+      const pairs = project.socketPairs || [];
+      document.getElementById('socket-rules-content').innerHTML = pairs.length
+        ? pairs.map(p => `<div>• Socket <strong>${p.a}</strong> ↔ <strong>${p.b}</strong></div>`).join('')
+        : '<p>Standard matching (Identical socket labels connect: A ↔ A, B ↔ B, * connects to Any).</p>';
+
+      const blk = project.blocked || [];
+      document.getElementById('blocked-rules-content').innerHTML = blk.length
+        ? blk.map(b => `<div>• Module <strong>${b.a}</strong> / <strong>${b.b}</strong> (${b.dir === -1 ? 'All faces' : DIR_NAMES[b.dir]})</div>`).join('')
+        : '<p>No custom blocked exclusions defined.</p>';
+    }
+
+    // Tab switching event
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const pane = document.getElementById('pane-' + btn.dataset.tab);
+        if (pane) pane.classList.add('active');
+      });
+    });
+
+    // Axis buttons
+    document.querySelectorAll('.axis-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        renderNetwork(btn.dataset.axis);
+      });
+    });
+
+    // Sync button
+    document.getElementById('btn-sync-studio').addEventListener('click', () => {
+      loadProject();
+      alert('Rules synchronized with current Studio project.');
+    });
+
+    // Print button
+    document.getElementById('btn-print').addEventListener('click', () => {
+      window.print();
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Initial load
+    loadProject();
+  </script>
+</body>
+</html>

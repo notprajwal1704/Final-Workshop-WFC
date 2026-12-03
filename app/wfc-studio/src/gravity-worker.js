@@ -1,0 +1,11 @@
+import {frameFromOutcome,buildFrame,transient} from './frame-physics.js';
+let frame,simulation,timer,time=0,pushUntil=0,push=0,gravityOn=true;
+const send=(type,data={})=>self.postMessage({type,...data});
+function step(){try{const force=Float64Array.from(frame.gravity,v=>gravityOn?v:0);if(time<pushUntil){const lateral=frame.lateralForce(push);for(let i=0;i<force.length;i++)force[i]+=lateral[i];}const u=simulation.step(force);time+=1/60;const positions=frame.positions(u),max=Math.max(...positions.map((p,i)=>Math.hypot(...p.map((v,d)=>v-frame.nodes[i][d]))));send('frame',{positions,time,max});if(max>.05*Math.max(...frame.nodes.map(p=>p[1]))){clearInterval(timer);send('limit',{message:'Movement exceeded 5% of height. Small-deformation beam assumptions no longer apply; playback stopped.'});}}catch(error){clearInterval(timer);send('error',{message:error.message});}}
+self.onmessage=({data})=>{try{
+ if(data.type==='build'){clearInterval(timer);frame=buildFrame(frameFromOutcome(data.snapshot),data.parameters);if(frame.mass.length>1800)throw Error('Use a smaller grid for dynamic simulation (up to 1,800 free degrees of freedom).');const gravity=frame.solve(frame.gravity),lateral=frame.solve(frame.lateralForce(data.parameters.push));if(!gravity.converged||!lateral.converged)throw Error('The beam model has an unsupported mechanism or could not converge. Check ground contacts and support type.');simulation=transient(frame,{damping:data.parameters.damping});time=0;pushUntil=0;push=data.parameters.push;gravityOn=true;const displacement=u=>Math.max(...frame.positions(u).map((p,i)=>Math.hypot(...p.map((v,d)=>v-frame.nodes[i][d]))));send('ready',{nodes:frame.nodes,gravityPositions:frame.positions(gravity.u),members:frame.members,memberValencies:frame.memberValencies,memberLayers:frame.memberLayers,mass:frame.totalMass,supports:frame.supports,gravityDeflection:displacement(gravity.u),pushDeflection:displacement(lateral.u),residual:Math.max(gravity.error,lateral.error)});}
+ if(data.type==='start'){if(!frame)return;clearInterval(timer);timer=setInterval(step,1000/60);}
+ if(data.type==='pause')clearInterval(timer);
+ if(data.type==='push'){push=Number(data.force);pushUntil=time+.25;}
+ if(data.type==='gravity')gravityOn=data.enabled;
+ }catch(error){clearInterval(timer);send('error',{message:error.message});}};

@@ -1,0 +1,8 @@
+node_modules/
+app/curve-studio/backups/
+*.log
+.DS_Store
+Thumbs.db
+
+# Optional portable Node.js executable
+/runtime/

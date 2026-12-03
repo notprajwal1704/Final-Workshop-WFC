@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="WFC Connected Studio · Dual Section Edition: Connected Cubes & Connected Octa Space-Frame Lattices.">
+  <title>WFC Studio · Connected Cubes &amp; Octa Edition — Dual Spatial Lattice</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+  <style>
+    /* Two-Section Switcher Banner */
+    .section-selector-bar {
+      display: flex;
+      background: #0f172a;
+      border-bottom: 2px solid #1e293b;
+      padding: 6px 16px;
+      gap: 10px;
+      align-items: center;
+    }
+    .section-tab-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+    .section-tab-btn:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+    .section-tab-btn.active#btn-sec-cubes {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #ffffff;
+      border-color: #60a5fa;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+    .section-tab-btn.active#btn-sec-octa {
+      background: linear-gradient(135deg, #b45309, #d97706);
+      color: #ffffff;
+      border-color: #fcd34d;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.35);
+    }
+
+    /* Sub-Banner */
+    .connected-subbanner {
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+      border-bottom: 1.5px solid #cbd5e1;
+      background: #eff6ff;
+    }
+
+    /* Main Workspace Customizations */
+    .workspace-wrapper {
+      display: grid;
+      grid-template-columns: 330px 1fr 340px;
+      height: calc(100vh - 105px);
+      overflow: hidden;
+    }
+    .viewport-panel {
+      position: relative;
+      background: #f8fafc;
+      overflow: hidden;
+      width: 100%;
+      height: 100%;
+    }
+    #viewport {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Floating Viewport HUD */
+    .viewport-hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: flex;
+      gap: 16px;
+      font-size: 11px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .viewport-hud-item {
+      display: flex;
+      flex-direction: column;
+    }
+    .viewport-hud-item span:first-child {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+    .viewport-hud-item span:last-child {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    /* Controls Bar inside Viewport */
+    .viewport-toolbar {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid #cbd5e1;
+      border-radius: 30px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+      z-index: 10;
+    }
+  </style>
+  <script>
+    if (window.location.protocol === 'file:') {
+      window.addEventListener('DOMContentLoaded', () => {
+        document.body.innerHTML = `
+          <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:80px auto;padding:32px;background:#ffffff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.12);border:1px solid #cbd5e1;text-align:center;">
+            <div style="font-size:42px;margin-bottom:12px;">⚠️</div>
+            <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin-bottom:8px;">Browser Security Notice (file:/// protocol)</h2>
+            <p style="color:#64748b;font-size:13px;line-height:1.6;margin-bottom:20px;">
+              Modern web browsers block 3D WebGL modules when opened directly by double-clicking the HTML file (CORS policy).
+            </p>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;text-align:left;font-size:13px;color:#334155;line-height:1.7;">
+              <strong style="color:#047857;display:block;margin-bottom:6px;">🚀 How to open Connected Studio:</strong>
+              1. In this folder, double-click:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <b style="background:#ecfdf5;color:#065f46;padding:2px 8px;border-radius:4px;border:1px solid #a7f3d0;">START_CUBE_OCTA.bat</b><br>
+              2. Or run: <code style="background:#f1f5f9;padding:2px 6px;">node scripts/serve.mjs</code><br>
+              3. The app will launch immediately at:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <a href="http://localhost:8767/cube-octet-connected.html" style="color:#10b981;font-weight:700;">http://localhost:8767/cube-octet-connected.html</a>
+            </div>
+          </div>
+        `;
+      });
+    }
+  </script>
+</head>
+<body>
+  <!-- Top App Header -->
+  <header class="app-header">
+    <a class="brand" href="./cube-octet-connected.html" aria-label="WFC Connected Studio home">
+      <span class="brand-symbol" aria-hidden="true" style="color:#2563eb;">🔗</span>
+      <span>WFC<span class="brand-light" style="color:#1d4ed8;font-weight:800;">CONNECTED</span><span style="font-size:11px;font-weight:600;color:#64748b;margin-left:4px;">CUBE &amp; OCTA</span></span>
+    </a>
+    <span class="header-divider"></span>
+    <span class="tagline">Dual Continuous Spatial Lattice: Attached Cubes &amp; Natural Octet Space-Frames</span>
+    <div class="header-actions">
+      <a href="./cube-connected.html" class="small" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;padding:6px 14px;border-radius:6px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;" title="Switch to Connected Cube Studio">🔗 Connected Cubes</a>
+      <a href="./cube-octet-connected.html" class="small primary" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;padding:6px 14px;border-radius:6px;background:linear-gradient(135deg,#d97706,#b45309);color:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.08);" title="Active: Connected Cube &amp; Octa Edition">🔺 Cubes &amp; Octa Edition ★</a>
+      <button id="export-obj" class="small primary" style="font-weight:700;background:#0d9488;border-color:#0d9488;color:#fff;margin-left:8px;">💾 Export OBJ</button>
+    </div>
+  </header>
+
+  <!-- TWO-SECTION SELECTION BANNER -->
+  <div class="section-selector-bar">
+    <button type="button" id="btn-sec-cubes" class="section-tab-btn active">
+      <span style="font-size:16px;">🧊</span>
+      <span>SECTION 1: CONNECTED CUBES (6-FACE ORTHOGONAL LATTICE)</span>
+    </button>
+    <button type="button" id="btn-sec-octa" class="section-tab-btn">
+      <span style="font-size:16px;">🔺</span>
+      <span>SECTION 2: CONNECTED OCTA / OCTET (NATURAL FACE-TO-FACE TRIANGULAR)</span>
+    </button>
+  </div>
+
+  <!-- Dynamic Sub-Banner -->
+  <div class="connected-subbanner">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px;">🔗</span>
+      <div>
+        <strong id="banner-section-badge" style="color:#1d4ed8;font-size:12px;">CONNECTED CUBES MODE ACTIVE:</strong>
+        <span id="banner-section-text" style="color:#1e40af;">Each face of every placed cube is attached to its next one with 0 gap across ±X, ±Y, ±Z. Preconfigured with exact modular library (Void 0%, Linear 200%, Elbow 150%, T-junction 100%, Cross 60%, Column 40%) &amp; 25 mm parametric cell sizing.</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span id="banner-feature-badge" style="background:#dcfce7;color:#15803d;font-weight:800;padding:3px 10px;border-radius:12px;font-size:11px;border:1px solid #86efac;white-space:nowrap;">🔄 Closed Loops (No Loose Ends)</span>
+      <span style="background:#dbeafe;color:#1e40af;font-weight:800;padding:3px 10px;border-radius:12px;font-size:11px;border:1px solid #93c5fd;white-space:nowrap;">100% Face Interconnected</span>
+    </div>
+  </div>
+
+  <!-- Main 3-Column Studio Workspace -->
+  <div class="workspace-wrapper">
+
+    <!-- LEFT PANEL: Setup & Controls -->
+    <aside class="setup panel" style="overflow-y:auto;padding:16px;background:#ffffff;border-right:1px solid #e2e8f0;">
+      <div class="panel-heading"><span class="eyebrow">WORKSPACE</span><span class="pill">WFC ENGINE</span></div>
+      <nav class="tabs" aria-label="Setup sections">
+        <button data-tab="grid" class="active" aria-pressed="true">Grid / Space</button>
+        <button data-tab="rules" aria-pressed="false">Rules</button>
+        <button data-tab="alignment" aria-pressed="false">Alignment</button>
+      </nav>
+
+      <!-- Pane: Grid & Geometry -->
+      <section data-pane="grid">
+        <!-- SECTION 1 (CUBES) SETUP CONTROLS -->
+        <div id="pane-cubes-setup">
+          <div class="section-title">
+            <h1 style="font-size:15px;margin:0 0 4px;color:#0f172a;">Cubic Assembly Space</h1>
+            <p style="font-size:11px;color:#64748b;margin:0 0 10px;">Continuous 6-face face-to-face attached aggregation.</p>
+          </div>
+
+          <!-- Master Cube Cell Controller -->
+          <div class="cube-cell-master-panel" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:12px;color:#166534;display:flex;align-items:center;gap:6px;">
+                <span style="font-size:16px;">📐</span> CUBE CELL SIZE CONTROLLER
+              </strong>
+              <span id="cell-pitch-badge" style="font-size:13px;font-weight:800;color:#15803d;background:#dcfce7;padding:3px 10px;border-radius:14px;border:1px solid #86efac;font-family:var(--mono);">25 mm</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input id="cell-size-slider" type="range" min="10" max="100" step="5" value="25" style="flex:1;accent-color:#16a34a;height:6px;cursor:pointer;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input id="cell-size-mm" type="number" min="10" max="500" step="5" value="25" style="width:65px;padding:4px 6px;text-align:center;font-weight:700;font-size:12px;border:1.5px solid #86efac;border-radius:6px;background:#ffffff;">
+                <span style="font-size:11px;font-weight:700;color:#166534;">mm</span>
+              </div>
+            </div>
+          </div>
+
+          <label class="field">Grid Dimensions (X × Y × Z)
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px;">
+              <input type="number" id="grid-x" min="2" max="10" value="5" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center;">
+              <input type="number" id="grid-y" min="2" max="10" value="5" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center;">
+              <input type="number" id="grid-z" min="2" max="10" value="5" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center;">
+            </div>
+          </label>
+        </div>
+
+        <!-- SECTION 2 (OCTA) SETUP CONTROLS -->
+        <div id="pane-octa-setup" hidden>
+          <div class="section-title">
+            <h1 style="font-size:15px;margin:0 0 4px;color:#0f172a;">Octet Space-Frame Lattice</h1>
+            <p style="font-size:11px;color:#64748b;margin:0 0 10px;">Alternating regular tetrahedra and octahedra with flush triangular face contact.</p>
+          </div>
+
+          <div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+            <strong style="font-size:12px;color:#92400e;display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+              <span style="font-size:16px;">🔺</span> OCTET HONEYCOMB CONTROLLER
+            </strong>
+            <p style="font-size:11px;color:#78350f;margin:0 0 10px;line-height:1.4;">
+              Generates an FCC close-packing lattice where 4-face tetrahedra share equilateral triangular faces with 8-face octahedra.
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label class="field" style="margin:0;">Columns (X/Z)
+                <input type="number" id="inp-octet-cols" min="2" max="6" value="3" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center;">
+              </label>
+              <label class="field" style="margin:0;">Layers (Vertical Y)
+                <input type="number" id="inp-octet-layers" min="1" max="4" value="2" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center;">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Contact Mode -->
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+          <label class="field">Face Contact Tolerance
+            <select id="sel-contact-mode" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
+              <option value="0.0" selected>0 Gap (100% Flush Continuous Surface)</option>
+              <option value="0.025">2.5% Bevel (Subtle Architectural Joint Chamfer)</option>
+              <option value="0.06">6.0% Detached (Exploded View for Inspection)</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Pane: Rules -->
+      <section data-pane="rules" hidden>
+        <div class="section-title">
+          <h1 style="font-size:15px;margin:0 0 4px;color:#0f172a;">Connection Rules</h1>
+          <p style="font-size:11px;color:#64748b;margin:0 0 10px;">Face matching constraint propagation system.</p>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:11px;color:#334155;line-height:1.5;">
+          <p style="margin:0 0 8px 0;"><strong>Cubes Mode:</strong> Socket types across 6 orthogonal faces (±X, ±Y, ±Z). Matching sockets connect face-to-face.</p>
+          <p style="margin:0;"><strong>Octa / Octet Mode:</strong> Triangular socket types across 4 tetrahedral faces and 8 octahedral faces. Compatible sockets connect across flush shared triangular planes.</p>
+        </div>
+      </section>
+
+      <!-- Pane: Alignment Logic -->
+      <section data-pane="alignment" hidden>
+        <div class="section-title">
+          <h1 style="font-size:15px;margin:0 0 4px;color:#0f172a;">Natural Alignment Logic</h1>
+        </div>
+        <div style="font-size:11px;color:#334155;line-height:1.6;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <p style="margin:0 0 10px 0;"><strong style="color:#1d4ed8;">🧊 Cube Face to Cube Face:</strong> Square faces are 100% coincident and flush with 0 gap across all 6 Cartesian axes (±X, ±Y, ±Z).</p>
+          <p style="margin:0;"><strong style="color:#b45309;">🔺 Tetrahedron to Octahedron:</strong> In nature, regular tetrahedra space-fill by mating their 4 triangular faces with the 8 triangular faces of regular octahedra, sharing all 3 vertices flush with zero gap.</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER VIEWPORT: 3D Scene & Controls -->
+    <main class="viewport-panel">
+      <!-- HUD Overlay -->
+      <div class="viewport-hud">
+        <div class="viewport-hud-item">
+          <span>Active Lattice</span>
+          <span id="simulation-status" style="color:#2563eb;">READY</span>
+        </div>
+        <div class="viewport-hud-item">
+          <span>Total Cells</span>
+          <span id="stat-total-cells">125</span>
+        </div>
+        <div class="viewport-hud-item">
+          <span>Collapsed</span>
+          <span id="stat-collapsed-cells">1</span>
+        </div>
+      </div>
+
+      <div id="viewport"></div>
+
+      <!-- Bottom Floating Simulation Controls -->
+      <div class="viewport-toolbar">
+        <button id="play" class="primary" style="padding:6px 16px;border-radius:20px;font-weight:700;display:inline-flex;align-items:center;gap:6px;">
+          ▶ Play
+        </button>
+        <button id="step" class="small" style="padding:6px 12px;border-radius:16px;font-weight:600;">
+          ⏭ Step
+        </button>
+        <button id="fast-run" class="small primary" style="background:#059669;border-color:#059669;padding:6px 14px;border-radius:16px;font-weight:700;">
+          ⚡ Fast Solve
+        </button>
+        <button id="restart" class="small" style="padding:6px 12px;border-radius:16px;font-weight:600;">
+          ↺ Restart
+        </button>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: Module Library & Properties -->
+    <aside class="library panel" style="overflow-y:auto;padding:16px;background:#ffffff;border-left:1px solid #e2e8f0;">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">MODULE LIBRARY</span>
+          <span id="module-count" class="quiet">6 modules</span>
+        </div>
+      </div>
+
+      <!-- Module List Cards -->
+      <div id="module-list" style="margin-top:8px;"></div>
+
+      <div class="separator" style="margin:14px 0;border-top:1px solid #e2e8f0;"></div>
+
+      <!-- Module Editor & Probability Slider -->
+      <div id="module-editor">
+        <div class="editor-heading" style="margin-bottom:8px;">
+          <span class="section-label" style="font-size:10px;font-weight:800;color:#64748b;letter-spacing:0.5px;">SELECTED MODULE PROPERTIES</span>
+        </div>
+
+        <label class="field" style="margin-bottom:10px;">Name
+          <input id="module-name" maxlength="80" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;margin-top:4px;">
+        </label>
+
+        <!-- Probability Factor Card (exact as cube-connected.html) -->
+        <div class="module-probability-card" style="border:1px solid #c9ded0;background:#fcfefc;border-radius:8px;padding:10px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:11px;color:#1e293b;">PROBABILITY FACTOR</strong>
+            <span id="module-prob-display" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;background:#e8f4eb;color:#1e623b;">50%</span>
+          </div>
+          <p class="hint" style="margin:0 0 8px;font-size:10px;color:#64748b;">Spawn likelihood relative to other modules.</p>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input id="module-prob-slider" type="range" min="0" max="100" step="1" value="50" style="flex:1;accent-color:#16a34a;cursor:pointer;">
+            <div style="display:flex;align-items:center;gap:2px;min-width:62px;">
+              <input id="module-prob-input" type="number" min="0" max="100" step="1" value="50" style="width:48px;padding:4px 6px;font-size:11px;font-weight:700;text-align:right;border:1px solid #cbd5e1;border-radius:4px;">
+              <span style="font-size:11px;font-weight:600;color:#1e293b;">%</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <script type="module" src="./src/cube-octet-app.js"></script>
+</body>
+</html>

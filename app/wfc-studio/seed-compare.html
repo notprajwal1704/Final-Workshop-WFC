@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" class="workshop-frame">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Seed comparison · Gravity &amp; Wobble</title>
+  <link rel="stylesheet" href="./src/seed-compare.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<link rel="stylesheet" href="./src/workshop-theme.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="toolbar">
+      <strong>Seed comparison</strong>
+      <button id="save-current" class="primary">+ Save current WFC seed</button>
+      <button id="save-batch">+ Save all current WFC batch</button>
+      <button id="reanalyze-all">Re-analyse all</button>
+      <label>
+        Sort
+        <select id="sort-by">
+          <option value="worst-asc">Least deformation (stiffest)</option>
+          <option value="worst-desc">Most deformation (most flexible)</option>
+          <option value="gravity-asc">Least gravity sag</option>
+          <option value="gravity-desc">Most gravity sag</option>
+          <option value="wobble-asc">Least wobble (X/Z push)</option>
+          <option value="wobble-desc">Most wobble (X/Z push)</option>
+          <option value="mass-asc">Lightest mass</option>
+          <option value="newest">Newest saved</option>
+        </select>
+      </label>
+      <label>
+        Display
+        <select id="display-mode">
+          <option value="subd-heat" selected>Modules · heatmap</option>
+          <option value="subd-green">Modules · Rhino green</option>
+          <option value="subd-clay">Modules · White clay</option>
+          <option value="lines">Centerlines · heatmap</option>
+        </select>
+      </label>
+      <label>
+        Preview
+        <select id="preview-mode">
+          <option value="wobble">Peak wobble (gravity + push)</option>
+          <option value="gravity">Static gravity sag</option>
+        </select>
+      </label>
+      <label>Scale × <input id="deform-scale" type="number" min="1" max="500" step="1" value="5"></label>
+      <label><input id="shared-scale" type="checkbox" checked> Shared colour scale</label>
+      <button id="save-app-json" title="Save all saved seeds into app/curve-studio/saved-seeds.json so they travel inside the ZIP">Save to app JSON</button>
+      <button id="export-json">Export JSON</button>
+      <button id="import-json">Import JSON</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+      <button id="clear-all" class="danger">Clear all</button>
+    </div>
+    <div class="meta-bar">
+      <span id="status" role="status">Save generated WFC seeds here to compare their gravity deformation and wobble side-by-side.</span>
+      <span id="legend"></span>
+    </div>
+  </header>
+
+  <main class="content">
+    <div id="empty" class="empty-state">
+      <h2>No saved seeds yet</h2>
+      <p>Generate outcomes in <strong>04 · WFC</strong>, then click <strong>+ Save current WFC seed</strong> or <strong>+ Save all current WFC batch</strong> above to compare their gravity sag and wobble side-by-side.</p>
+    </div>
+    <section id="summary-wrap" class="summary-wrap" hidden>
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Seed</th>
+            <th>Grid · Tiles</th>
+            <th>Mass</th>
+            <th>Gravity sag</th>
+            <th>Wobble peak (X / Z)</th>
+            <th>Worst movement</th>
+            <th>Relative deformation</th>
+          </tr>
+        </thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+    </section>
+    <section id="cards" class="cards" aria-label="Saved seed comparison cards"></section>
+
+    <!-- INDIVIDUAL SEED INSPECTOR -->
+    <section id="solo-view" class="solo-view" hidden aria-label="Individual saved seed inspector">
+      <div class="solo-stage">
+        <div class="solo-toolbar">
+          <button id="solo-back" type="button">← All seeds</button>
+          <button id="solo-prev" type="button" title="Previous saved seed">◀ Prev</button>
+          <select id="solo-select" aria-label="Choose saved seed to inspect"></select>
+          <button id="solo-next" type="button" title="Next saved seed">Next ▶</button>
+          <label><input id="solo-boxes" type="checkbox"> Voxel boxes</label>
+          <label><input id="solo-supports" type="checkbox" checked> Ground supports</label>
+          <button id="solo-fit" type="button">Fit</button>
+        </div>
+        <div class="solo-canvas-wrap">
+          <canvas id="solo-canvas" aria-label="Large interactive 3D preview of selected saved seed"></canvas>
+          <span class="orbit-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</span>
+        </div>
+      </div>
+      <aside class="solo-side">
+        <h2>
+          <span id="solo-title">Seed</span>
+          <span id="solo-badge" class="badge good">#1</span>
+        </h2>
+        <button id="solo-finalist" type="button" class="finalist-btn">☆ Mark as finalist</button>
+        <div id="solo-metrics" class="metric-grid"></div>
+        <p id="solo-reason" class="reason" hidden></p>
+        <div class="solo-section-title">Form &amp; layer breakdown</div>
+        <div id="solo-layers" class="solo-layers"></div>
+        <div class="solo-section-title">Decision notes</div>
+        <input id="solo-note" class="note-input" type="text" placeholder="Add notes to compare this seed…" maxlength="100">
+        <div class="solo-actions">
+          <button id="solo-open-wfc" type="button" class="primary">Open in WFC</button>
+          <button id="solo-open-gravity" type="button">Open in Gravity &amp; wobble</button>
+          <button id="solo-open-tile" type="button">Open in Tile design (SubD)</button>
+          <button id="solo-export-3dm" type="button">Export Rhino (.3dm)</button>
+          <button id="solo-remove" type="button" class="danger">Remove saved seed</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="./src/seed-compare-app.js"></script>
+</body>
+</html>

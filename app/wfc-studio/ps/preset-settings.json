@@ -1,0 +1,1303 @@
+{
+  "version": 3,
+  "passed": 0,
+  "total": 20,
+  "presets": [
+    {
+      "id": 1,
+      "name": "1 · Regular · 3 × 3 × 1",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          3,
+          3,
+          1
+        ],
+        "seed": "1",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 140,
+          "damping": 0.08,
+          "slack": 1.12,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[3,3,1],\"seed\":\"1\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":3,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":140,\"damping\":0.08,\"slack\":1.12,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 2,
+      "name": "2 · Regular · 4 × 3 × 1",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          4,
+          3,
+          1
+        ],
+        "seed": "2",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 4,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[4,3,1],\"seed\":\"2\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":4,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 3,
+      "name": "3 · Regular · 3 × 3 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          3,
+          3,
+          2
+        ],
+        "seed": "3",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[3,3,2],\"seed\":\"3\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":3,\"depth\":3,\"x\":0,\"y\":0},{\"z\":1,\"width\":3,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 4,
+      "name": "4 · Regular · 4 × 3 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          4,
+          3,
+          2
+        ],
+        "seed": "4",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 4,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 4,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.12,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[4,3,2],\"seed\":\"4\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":4,\"depth\":3,\"x\":0,\"y\":0},{\"z\":1,\"width\":4,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.12,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 5,
+      "name": "5 · Regular · 3 × 4 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          3,
+          4,
+          3
+        ],
+        "seed": "5",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 2,
+            "width": 3,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 140,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[3,4,3],\"seed\":\"5\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":3,\"depth\":4,\"x\":0,\"y\":0},{\"z\":1,\"width\":3,\"depth\":4,\"x\":0,\"y\":0},{\"z\":2,\"width\":3,\"depth\":4,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":140,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 6,
+      "name": "6 · Regular · 3 × 3 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          3,
+          3,
+          3
+        ],
+        "seed": "6",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 2,
+            "width": 3,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[3,3,3],\"seed\":\"6\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":3,\"depth\":3,\"x\":0,\"y\":0},{\"z\":1,\"width\":3,\"depth\":3,\"x\":0,\"y\":0},{\"z\":2,\"width\":3,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 7,
+      "name": "7 · Regular · 4 × 4 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          4,
+          4,
+          2
+        ],
+        "seed": "7",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 4,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 4,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.12,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[4,4,2],\"seed\":\"7\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":4,\"depth\":4,\"x\":0,\"y\":0},{\"z\":1,\"width\":4,\"depth\":4,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.12,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 8,
+      "name": "8 · Regular · 5 × 3 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          5,
+          3,
+          3
+        ],
+        "seed": "8",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 5,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 5,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 2,
+            "width": 5,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[5,3,3],\"seed\":\"8\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":5,\"depth\":3,\"x\":0,\"y\":0},{\"z\":1,\"width\":5,\"depth\":3,\"x\":0,\"y\":0},{\"z\":2,\"width\":5,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 9,
+      "name": "9 · Regular · 3 × 5 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          3,
+          5,
+          2
+        ],
+        "seed": "9",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 5,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 5,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 140,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[3,5,2],\"seed\":\"9\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":3,\"depth\":5,\"x\":0,\"y\":0},{\"z\":1,\"width\":3,\"depth\":5,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":140,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 10,
+      "name": "10 · Regular · 4 × 4 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          4,
+          4,
+          3
+        ],
+        "seed": "10",
+        "mode": "regular",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 4,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 1,
+            "width": 4,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "z": 2,
+            "width": 4,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.12,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[4,4,3],\"seed\":\"10\",\"mode\":\"regular\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":4,\"depth\":4,\"x\":0,\"y\":0},{\"z\":1,\"width\":4,\"depth\":4,\"x\":0,\"y\":0},{\"z\":2,\"width\":4,\"depth\":4,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.12,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 11,
+      "name": "11 · Inverted pyramid · 3 × 3 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          3,
+          3,
+          2
+        ],
+        "seed": "11",
+        "mode": "inverted",
+        "removeX": 1,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 1,
+            "depth": 1,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[3,3,2],\"seed\":\"11\",\"mode\":\"inverted\",\"removeX\":1,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":1,\"depth\":1,\"x\":1,\"y\":1},{\"z\":1,\"width\":3,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 12,
+      "name": "12 · Inverted pyramid · 5 × 3 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          5,
+          3,
+          2
+        ],
+        "seed": "12",
+        "mode": "inverted",
+        "removeX": 1,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 1,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 1,
+            "width": 5,
+            "depth": 3,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[5,3,2],\"seed\":\"12\",\"mode\":\"inverted\",\"removeX\":1,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":3,\"depth\":1,\"x\":1,\"y\":1},{\"z\":1,\"width\":5,\"depth\":3,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 13,
+      "name": "13 · Inverted pyramid · 5 × 5 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          5,
+          5,
+          3
+        ],
+        "seed": "13",
+        "mode": "inverted",
+        "removeX": 1,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 1,
+            "depth": 1,
+            "x": 2,
+            "y": 2
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 3,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 2,
+            "width": 5,
+            "depth": 5,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 140,
+          "damping": 0.08,
+          "slack": 1.12,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[5,5,3],\"seed\":\"13\",\"mode\":\"inverted\",\"removeX\":1,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":1,\"depth\":1,\"x\":2,\"y\":2},{\"z\":1,\"width\":3,\"depth\":3,\"x\":1,\"y\":1},{\"z\":2,\"width\":5,\"depth\":5,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":140,\"damping\":0.08,\"slack\":1.12,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 14,
+      "name": "14 · Inverted pyramid · 6 × 4 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          6,
+          4,
+          2
+        ],
+        "seed": "14",
+        "mode": "inverted",
+        "removeX": 1,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 4,
+            "depth": 2,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 1,
+            "width": 6,
+            "depth": 4,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[6,4,2],\"seed\":\"14\",\"mode\":\"inverted\",\"removeX\":1,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":4,\"depth\":2,\"x\":1,\"y\":1},{\"z\":1,\"width\":6,\"depth\":4,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 15,
+      "name": "15 · Inverted pyramid · 5 × 5 × 2",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          5,
+          5,
+          2
+        ],
+        "seed": "15",
+        "mode": "inverted",
+        "removeX": 2,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 1,
+            "depth": 3,
+            "x": 2,
+            "y": 1
+          },
+          {
+            "z": 1,
+            "width": 5,
+            "depth": 5,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[5,5,2],\"seed\":\"15\",\"mode\":\"inverted\",\"removeX\":2,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":1,\"depth\":3,\"x\":2,\"y\":1},{\"z\":1,\"width\":5,\"depth\":5,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 16,
+      "name": "16 · Inverted pyramid · 7 × 5 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          7,
+          5,
+          3
+        ],
+        "seed": "16",
+        "mode": "inverted",
+        "removeX": 1,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 1,
+            "x": 2,
+            "y": 2
+          },
+          {
+            "z": 1,
+            "width": 5,
+            "depth": 3,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 2,
+            "width": 7,
+            "depth": 5,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.12,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[7,5,3],\"seed\":\"16\",\"mode\":\"inverted\",\"removeX\":1,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":3,\"depth\":1,\"x\":2,\"y\":2},{\"z\":1,\"width\":5,\"depth\":3,\"x\":1,\"y\":1},{\"z\":2,\"width\":7,\"depth\":5,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.12,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 17,
+      "name": "17 · Inverted pyramid · 5 × 7 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          5,
+          7,
+          3
+        ],
+        "seed": "17",
+        "mode": "inverted",
+        "removeX": 1,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 1,
+            "depth": 3,
+            "x": 2,
+            "y": 2
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 5,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 2,
+            "width": 5,
+            "depth": 7,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 140,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[5,7,3],\"seed\":\"17\",\"mode\":\"inverted\",\"removeX\":1,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":1,\"depth\":3,\"x\":2,\"y\":2},{\"z\":1,\"width\":3,\"depth\":5,\"x\":1,\"y\":1},{\"z\":2,\"width\":5,\"depth\":7,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":140,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 18,
+      "name": "18 · Inverted pyramid · 6 × 6 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          6,
+          6,
+          3
+        ],
+        "seed": "18",
+        "mode": "inverted",
+        "removeX": 1,
+        "removeY": 1,
+        "layers": [
+          {
+            "z": 0,
+            "width": 2,
+            "depth": 2,
+            "x": 2,
+            "y": 2
+          },
+          {
+            "z": 1,
+            "width": 4,
+            "depth": 4,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 2,
+            "width": 6,
+            "depth": 6,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[6,6,3],\"seed\":\"18\",\"mode\":\"inverted\",\"removeX\":1,\"removeY\":1,\"layers\":[{\"z\":0,\"width\":2,\"depth\":2,\"x\":2,\"y\":2},{\"z\":1,\"width\":4,\"depth\":4,\"x\":1,\"y\":1},{\"z\":2,\"width\":6,\"depth\":6,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 19,
+      "name": "19 · Custom stack · 5 × 5 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          5,
+          5,
+          3
+        ],
+        "seed": "19",
+        "mode": "custom",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 3,
+            "depth": 3,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 1,
+            "width": 3,
+            "depth": 5,
+            "x": 1,
+            "y": 0
+          },
+          {
+            "z": 2,
+            "width": 5,
+            "depth": 5,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.12,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[5,5,3],\"seed\":\"19\",\"mode\":\"custom\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":3,\"depth\":3,\"x\":1,\"y\":1},{\"z\":1,\"width\":3,\"depth\":5,\"x\":1,\"y\":0},{\"z\":2,\"width\":5,\"depth\":5,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.12,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    },
+    {
+      "id": 20,
+      "name": "20 · Custom stack · 4 × 5 × 3",
+      "settings": {
+        "tileFamily": "B",
+        "preferences": {
+          "density": 1.5,
+          "maxRun": 3,
+          "branching": 0.5,
+          "symmetry": "none",
+          "seedMode": "central",
+          "seedCell": [
+            0,
+            0,
+            0
+          ]
+        },
+        "dims": [
+          4,
+          5,
+          3
+        ],
+        "seed": "20",
+        "mode": "custom",
+        "removeX": 0,
+        "removeY": 0,
+        "layers": [
+          {
+            "z": 0,
+            "width": 2,
+            "depth": 3,
+            "x": 1,
+            "y": 1
+          },
+          {
+            "z": 1,
+            "width": 4,
+            "depth": 3,
+            "x": 0,
+            "y": 1
+          },
+          {
+            "z": 2,
+            "width": 4,
+            "depth": 5,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "supportMode": "degree12",
+        "manualOverrides": {},
+        "params": {
+          "gravity": -9.81,
+          "stiffness": 100,
+          "damping": 0.08,
+          "slack": 1.08,
+          "density": 0.05,
+          "targetMm": 10,
+          "subdivision": "segments",
+          "segments": 8,
+          "forceTolerance": 0.001,
+          "zeroRest": false
+        }
+      },
+      "key": "{\"tileFamily\":\"B\",\"preferences\":{\"density\":1.5,\"maxRun\":3,\"branching\":0.5,\"symmetry\":\"none\",\"seedMode\":\"central\",\"seedCell\":[0,0,0]},\"dims\":[4,5,3],\"seed\":\"20\",\"mode\":\"custom\",\"removeX\":0,\"removeY\":0,\"layers\":[{\"z\":0,\"width\":2,\"depth\":3,\"x\":1,\"y\":1},{\"z\":1,\"width\":4,\"depth\":3,\"x\":0,\"y\":1},{\"z\":2,\"width\":4,\"depth\":5,\"x\":0,\"y\":0}],\"supportMode\":\"degree12\",\"manualOverrides\":{},\"params\":{\"gravity\":-9.81,\"stiffness\":100,\"damping\":0.08,\"slack\":1.08,\"density\":0.05,\"targetMm\":10,\"subdivision\":\"segments\",\"segments\":8,\"forceTolerance\":0.001,\"zeroRest\":false}}",
+      "successful": false,
+      "status": "Needs revalidation",
+      "note": "Reference settings only. New Rhino families and Dynamic Relaxation require fresh tests."
+    }
+  ]
+}

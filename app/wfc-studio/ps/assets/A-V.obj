@@ -1,0 +1,10 @@
+# Schwarz WFC | millimetres | Rhino Z-up
+mtllib schwarz.mtl
+v 100 0 0
+v 100 0 100
+v 0 100 0
+v 0 100 100
+s 1
+usemtl V
+f 1 3 4
+f 1 4 2

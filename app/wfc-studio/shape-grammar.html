@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2D Shape Grammar Studio</title>
+  <style>
+    :root {
+      --bg: #0f141c;
+      --panel-bg: rgba(20, 27, 40, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --card-bg: rgba(30, 41, 59, 0.7);
+      --highlight: #f43f5e;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar: Controls & Rules */
+    #sidebar {
+      width: 420px;
+      min-width: 360px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border-right: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.4);
+    }
+
+    .header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+    }
+
+    .header h1 span.badge {
+      font-size: 0.7rem;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-content::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.15);
+      border-radius: 4px;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    select, button, input {
+      font-family: inherit;
+      outline: none;
+    }
+
+    .select-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .select-input:hover {
+      border-color: var(--accent);
+    }
+
+    .preset-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 8px;
+    }
+
+    /* Actions Row */
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-group-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #04101c;
+      font-weight: 600;
+      border: none;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      color: #000;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.25);
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+
+    /* Rules Inspector */
+    .rules-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      transition: all 0.2s;
+    }
+    .rule-item:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.8);
+    }
+    .rule-item.active {
+      border-left: 3px solid var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .rule-tag {
+      font-family: monospace;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .rule-math {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+    .rule-math span.state {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-family: monospace;
+      font-size: 0.75rem;
+    }
+
+    /* Sliders & Parameters */
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+    .control-row label {
+      color: var(--text-muted);
+    }
+    .control-row span.val {
+      font-family: monospace;
+      color: var(--accent);
+      font-size: 0.82rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 6px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Main Canvas Area */
+    #main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: radial-gradient(circle at 50% 50%, #151d2a 0%, #0a0d14 100%);
+    }
+
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating Canvas Toolbar / Status */
+    .canvas-hud-top {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .hud-badge {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-badge strong {
+      color: #fff;
+      font-family: monospace;
+    }
+
+    .canvas-hud-controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      padding: 8px 14px;
+      border-radius: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      z-index: 5;
+    }
+
+    .hud-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid transparent;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .hud-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.3);
+    }
+    .hud-btn.primary {
+      background: var(--accent);
+      color: #030712;
+      width: 44px;
+      height: 44px;
+    }
+    .hud-btn.primary:hover:not(:disabled) {
+      background: #7dd3fc;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+    }
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .hud-separator {
+      width: 1px;
+      height: 22px;
+      background: rgba(255,255,255,0.15);
+      margin: 0 4px;
+    }
+
+    /* Derivation / Step Log Panel */
+    #derivation-bar {
+      height: 120px;
+      background: rgba(15, 23, 42, 0.95);
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      padding: 10px 16px;
+      z-index: 5;
+    }
+
+    .derivation-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .history-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      flex: 1;
+      align-items: center;
+    }
+    .history-chips::-webkit-scrollbar {
+      height: 4px;
+    }
+    .history-chips::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+    }
+
+    .chip {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--panel-border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip:hover {
+      border-color: var(--accent);
+      background: rgba(30, 41, 59, 1);
+    }
+    .chip.current {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+      color: #fff;
+    }
+    .chip span.step-num {
+      color: var(--accent);
+      font-weight: 700;
+      font-family: monospace;
+    }
+
+    /* Modal / Help overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: #1e293b;
+      border: 1px solid var(--panel-border);
+      width: 580px;
+      max-width: 90vw;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+    }
+    .modal-box h2 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .modal-box p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .modal-box ul {
+      margin-left: 20px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    svg.icon {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Left Control Sidebar -->
+  <aside id="sidebar">
+    <div class="header">
+      <h1>
+        Shape Grammar <span class="badge">2D Planar</span>
+      </h1>
+      <p>Stiny-Gips Production Rules & Spatial Emergence</p>
+    </div>
+
+    <div class="scroll-content">
+      
+      <!-- Grammar Selector Card -->
+      <div class="card">
+        <div class="section-title">
+          <span>Active Grammar Preset</span>
+          <button class="btn" id="btn-info" style="padding: 2px 6px; font-size: 0.7rem;">Info</button>
+        </div>
+        <select id="preset-selector" class="select-input">
+          <optgroup label="Classical Architectural & Planar">
+            <option value="palladian">Palladian Villa Grid Subdivision</option>
+            <option value="wright">Frank Lloyd Wright Tartan Plan</option>
+            <option value="courtyard">Traditional Courtyard & Wing Grammar</option>
+          </optgroup>
+          <optgroup label="Geometric & Tessellation (Stiny Classics)">
+            <option value="shifting_squares">Stiny's Shifting & Inscribed Squares</option>
+            <option value="koch_fractal">Koch Island Spatial Replacement</option>
+            <option value="islamic_star">Islamic Girih & Star Subdivisions</option>
+            <option value="pinwheel">Pinwheel Aperiodic Dissection</option>
+          </optgroup>
+        </select>
+        <div id="preset-description" class="preset-desc">
+          Recursively subdivides rectangles into bilateral harmonic symmetrical rooms with central salone and loggias.
+        </div>
+      </div>
+
+      <!-- Execution & Stepping Card -->
+      <div class="card">
+        <div class="section-title">Generation Controls</div>
+        <div class="btn-group">
+          <button id="btn-step" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M5 4l12 8-12 8V4z"/></svg>
+            Step Rule (1x)
+          </button>
+          <button id="btn-autoplay" class="btn">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            Auto Play
+          </button>
+        </div>
+        <div class="btn-group-3">
+          <button id="btn-reset" class="btn btn-danger">Reset (I)</button>
+          <button id="btn-random-seed" class="btn">Mutate</button>
+          <button id="btn-export-svg" class="btn">SVG</button>
+        </div>
+
+        <div class="control-row" style="margin-top: 14px;">
+          <label>Speed (Auto Run):</label>
+          <span id="speed-val" class="val">500ms</span>
+        </div>
+        <input type="range" id="speed-slider" min="100" max="1500" step="50" value="500">
+
+        <div class="control-row">
+          <label>Max Iterations / Depth:</label>
+          <span id="max-depth-val" class="val">6</span>
+        </div>
+        <input type="range" id="depth-slider" min="1" max="10" step="1" value="6">
+      </div>
+
+      <!-- Rule Set & Production Table -->
+      <div class="card">
+        <div class="section-title">
+          <span>Active Rules: $A \to B$</span>
+          <span id="rules-count" style="color: var(--accent); font-family: monospace;">3 rules</span>
+        </div>
+        <div id="rules-list" class="rules-container">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="control-row" style="margin-top: 12px;">
+          <label>Rule Strategy:</label>
+          <select id="rule-strategy" class="select-input" style="width: 55%; padding: 4px 8px; font-size: 0.8rem;">
+            <option value="deterministic">Priority Order</option>
+            <option value="stochastic" selected>Stochastic (Random)</option>
+            <option value="all_parallel">Breadth-First (All)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Display & Styling Options -->
+      <div class="card">
+        <div class="section-title">Visual Overlays</div>
+        <label class="toggle-row">
+          <span>Show Spatial Labels & States ($L$)</span>
+          <input type="checkbox" id="chk-show-labels" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Show Room / Zone Fills</span>
+          <input type="checkbox" id="chk-show-fills" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Show Dimension Annotations</span>
+          <input type="checkbox" id="chk-show-dims">
+        </label>
+        <label class="toggle-row">
+          <span>Highlight Last Modified Subshape</span>
+          <input type="checkbox" id="chk-show-highlight" checked>
+        </label>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main id="main-area">
+    <!-- Top HUD status -->
+    <div class="canvas-hud-top">
+      <div class="hud-badge">
+        <span>Step:</span>
+        <strong id="hud-step">0</strong>
+      </div>
+      <div class="hud-badge">
+        <span>Active Shapes:</span>
+        <strong id="hud-shapes">1</strong>
+      </div>
+      <div class="hud-badge">
+        <span>Labeled Markers:</span>
+        <strong id="hud-markers">1</strong>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div id="canvas-container">
+      <canvas id="grammar-canvas"></canvas>
+
+      <!-- Floating Bottom Controls -->
+      <div class="canvas-hud-controls">
+        <button id="hud-btn-undo" class="hud-btn" title="Step Back">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+        </button>
+        <button id="hud-btn-step" class="hud-btn primary" title="Apply Next Rule">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="hud-btn-reset" class="hud-btn" title="Reset to Initial Shape">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <div class="hud-separator"></div>
+        <button id="hud-btn-fit" class="hud-btn" title="Recenter / Fit View">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M15 3l2.3 2.3-2.89 2.87 1.42 1.42L18.7 6.7 21 9V3h-6zM3 9l2.3-2.3 2.87 2.89 1.42-1.42L6.7 5.3 9 3H3v6zm6 12l-2.3-2.3 2.89-2.87-1.42-1.42L5.3 17.3 3 15v6h6zm12-6l-2.3 2.3-2.87-2.89-1.42 1.42 2.89 2.87L15 21h6v-6z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Derivation Step History Drawer -->
+    <div id="derivation-bar">
+      <div class="derivation-title">
+        <span>Derivation History (Step-by-step Rule Application)</span>
+        <span id="history-total">Initial State (I)</span>
+      </div>
+      <div id="history-chips" class="history-chips">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Help / Info Modal -->
+  <div id="info-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>Shape Grammar Formalism</h2>
+      <p>A shape grammar is defined by the 4-tuple <strong>(S, L, R, I)</strong>:</p>
+      <ul>
+        <li><strong>S (Shapes):</strong> The geometric primitives (lines, polygons, openings) defined in 2D space.</li>
+        <li><strong>L (Labels / Markers):</strong> State tokens attached to spatial locations (e.g., <code>[State: A]</code>, <code>[Room: Salone]</code>) that enforce valid sequencing and syntax.</li>
+        <li><strong>R (Rules):</strong> Spatial rewrite rules of the form <code>A &rarr; B</code>. When subshape <code>A</code> matches with its label, it is replaced by <code>B</code> under spatial transformations (translation, rotation, scaling).</li>
+        <li><strong>I (Initial Shape):</strong> The starting seed from which derivations expand.</li>
+      </ul>
+      <p><strong>Interactive Features:</strong></p>
+      <ul>
+        <li><strong>Pan & Zoom:</strong> Drag with mouse to pan, scroll to zoom in/out.</li>
+        <li><strong>Derivation Bar:</strong> Click any step in the bottom history bar to jump back to that moment in time.</li>
+        <li><strong>SVG Export:</strong> Export clean vector drawings directly for CAD or graphic analysis.</li>
+      </ul>
+      <button id="modal-close" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Got It</button>
+    </div>
+  </div>
+
+  <script>
+    /* ====================================================================
+       2D SHAPE GRAMMAR STUDIO CORE ENGINE
+       ==================================================================== */
+
+    // --- Grammar Definitions ---
+    const GRAMMAR_PRESETS = {
+      // 1. Classical Palladian Villa Bipartite / Tripartite Subdivision
+      palladian: {
+        name: "Palladian Villa Grid Subdivision",
+        description: "Recursively subdivides rectangles into bilateral harmonic symmetrical rooms with central salone, porticos, and lateral chambers based on Stiny & Mitchell's classical grammar.",
+        initialState: () => ({
+          shapes: [
+            { id: 1, type: "rect", x: -250, y: -160, w: 500, h: 320, label: "ENVELOPE", color: "rgba(56, 189, 248, 0.15)", stroke: "#38bdf8", strokeWidth: 3, roomType: "Boundary" }
+          ],
+          markers: [
+            { id: 'm1', x: 0, y: 0, state: "SPLIT_MAIN", targetShapeId: 1 }
+          ]
+        }),
+        rules: [
+          {
+            id: "R1",
+            name: "Tripartite Split (Wings + Central Salone)",
+            leftState: "SPLIT_MAIN",
+            apply: (shape, marker) => {
+              // Split envelope into left wing, central hall (Salone), right wing
+              const wingW = shape.w * 0.28;
+              const centerW = shape.w - 2 * wingW;
+              const s1 = { id: uid(), type: "rect", x: shape.x, y: shape.y, w: wingW, h: shape.h, label: "WING_L", color: "rgba(99, 102, 241, 0.18)", stroke: "#818cf8", strokeWidth: 2, roomType: "West Wing" };
+              const s2 = { id: uid(), type: "rect", x: shape.x + wingW, y: shape.y, w: centerW, h: shape.h, label: "CORPUS", color: "rgba(244, 63, 94, 0.18)", stroke: "#f43f5e", strokeWidth: 2.5, roomType: "Piano Nobile / Hall" };
+              const s3 = { id: uid(), type: "rect", x: shape.x + shape.w - wingW, y: shape.y, w: wingW, h: shape.h, label: "WING_R", color: "rgba(99, 102, 241, 0.18)", stroke: "#818cf8", strokeWidth: 2, roomType: "East Wing" };
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: [s1, s2, s3],
+                addMarkers: [
+                  { id: uid(), x: s1.x + s1.w/2, y: s1.y + s1.h/2, state: "SUBDIV_WING", targetShapeId: s1.id },
+                  { id: uid(), x: s2.x + s2.w/2, y: s2.y + s2.h/2, state: "SUBDIV_CORPUS", targetShapeId: s2.id },
+                  { id: uid(), x: s3.x + s3.w/2, y: s3.y + s3.h/2, state: "SUBDIV_WING", targetShapeId: s3.id }
+                ]
+              };
+            }
+          },
+          {
+            id: "R2",
+            name: "Salone & Loggia Division",
+            leftState: "SUBDIV_CORPUS",
+            apply: (shape, marker) => {
+              const loggiaH = shape.h * 0.26;
+              const hallH = shape.h - 2 * loggiaH;
+              const northLoggia = { id: uid(), type: "rect", x: shape.x, y: shape.y, w: shape.w, h: loggiaH, label: "LOGGIA_N", color: "rgba(251, 191, 36, 0.2)", stroke: "#fbbf24", strokeWidth: 2, roomType: "Front Portico" };
+              const salone = { id: uid(), type: "rect", x: shape.x, y: shape.y + loggiaH, w: shape.w, h: hallH, label: "SALONE", color: "rgba(236, 72, 153, 0.25)", stroke: "#ec4899", strokeWidth: 3, roomType: "Grand Salone" };
+              const southLoggia = { id: uid(), type: "rect", x: shape.x, y: shape.y + shape.h - loggiaH, w: shape.w, h: loggiaH, label: "LOGGIA_S", color: "rgba(251, 191, 36, 0.2)", stroke: "#fbbf24", strokeWidth: 2, roomType: "Rear Loggia" };
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: [northLoggia, salone, southLoggia],
+                addMarkers: [
+                  { id: uid(), x: northLoggia.x + northLoggia.w/2, y: northLoggia.y + northLoggia.h/2, state: "ADD_COLUMNS", targetShapeId: northLoggia.id },
+                  { id: uid(), x: southLoggia.x + southLoggia.w/2, y: southLoggia.y + southLoggia.h/2, state: "ADD_COLUMNS", targetShapeId: southLoggia.id }
+                ]
+              };
+            }
+          },
+          {
+            id: "R3",
+            name: "Wing Chamber Bipartite Split",
+            leftState: "SUBDIV_WING",
+            apply: (shape, marker) => {
+              const hHalf = shape.h / 2;
+              const r1 = { id: uid(), type: "rect", x: shape.x, y: shape.y, w: shape.w, h: hHalf, label: "CHAMBER_1", color: "rgba(52, 211, 153, 0.18)", stroke: "#34d399", strokeWidth: 1.5, roomType: "Chamber" };
+              const r2 = { id: uid(), type: "rect", x: shape.x, y: shape.y + hHalf, w: shape.w, h: hHalf, label: "CHAMBER_2", color: "rgba(52, 211, 153, 0.18)", stroke: "#34d399", strokeWidth: 1.5, roomType: "Studiolo" };
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: [r1, r2],
+                addMarkers: [
+                  { id: uid(), x: r1.x + r1.w/2, y: r1.y + r1.h/2, state: "SUBDIV_STAIR", targetShapeId: r1.id }
+                ]
+              };
+            }
+          },
+          {
+            id: "R4",
+            name: "Add Portico Columns (Colonade)",
+            leftState: "ADD_COLUMNS",
+            apply: (shape, marker) => {
+              // Add 4 circular column shapes along the outer edge
+              const cols = [];
+              const n = 4;
+              const step = shape.w / (n + 1);
+              const cy = (shape.y < 0) ? shape.y + 12 : shape.y + shape.h - 12;
+              for (let i = 1; i <= n; i++) {
+                cols.push({
+                  id: uid(),
+                  type: "circle",
+                  cx: shape.x + i * step,
+                  cy: cy,
+                  r: 6,
+                  label: "COL",
+                  color: "#ffffff",
+                  stroke: "#fbbf24",
+                  strokeWidth: 2,
+                  roomType: "Column"
+                });
+              }
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: cols,
+                addMarkers: []
+              };
+            }
+          },
+          {
+            id: "R5",
+            name: "Spiral Staircase Insertion",
+            leftState: "SUBDIV_STAIR",
+            apply: (shape, marker) => {
+              const stair = {
+                id: uid(),
+                type: "circle",
+                cx: shape.x + shape.w/2,
+                cy: shape.y + shape.h/2,
+                r: Math.min(shape.w, shape.h) * 0.28,
+                label: "STAIR",
+                color: "rgba(168, 85, 247, 0.3)",
+                stroke: "#c084fc",
+                strokeWidth: 2,
+                roomType: "Spiral Stair"
+              };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [stair],
+                addMarkers: []
+              };
+            }
+          }
+        ]
+      },
+
+      // 2. Frank Lloyd Wright Tartan Grid Prairie House
+      wright: {
+        name: "Frank Lloyd Wright Tartan Plan",
+        description: "Prairie Style pinwheel layout around a dominant central fireplace hearth with cantilevered terraces and asymmetrical wings.",
+        initialState: () => ({
+          shapes: [
+            { id: 1, type: "rect", x: -40, y: -40, w: 80, h: 80, label: "HEARTH", color: "#f43f5e", stroke: "#ffe4e6", strokeWidth: 3, roomType: "Fireplace Hearth" }
+          ],
+          markers: [
+            { id: 'm1', x: 0, y: 0, state: "EXPAND_HEARTH", targetShapeId: 1 }
+          ]
+        }),
+        rules: [
+          {
+            id: "W1",
+            name: "Central Living Core",
+            leftState: "EXPAND_HEARTH",
+            apply: (shape, marker) => {
+              const living = { id: uid(), type: "rect", x: -160, y: -120, w: 320, h: 240, label: "LIVING_ROOM", color: "rgba(245, 158, 11, 0.15)", stroke: "#f59e0b", strokeWidth: 2.5, roomType: "Living Room" };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [living],
+                addMarkers: [
+                  { id: uid(), x: living.x + 10, y: living.y + living.h/2, state: "ADD_WING_WEST", targetShapeId: living.id },
+                  { id: uid(), x: living.x + living.w - 10, y: living.y + living.h/2, state: "ADD_WING_EAST", targetShapeId: living.id },
+                  { id: uid(), x: living.x + living.w/2, y: living.y + living.h - 10, state: "ADD_TERRACE", targetShapeId: living.id }
+                ]
+              };
+            }
+          },
+          {
+            id: "W2",
+            name: "Add Dining / Dining Wing",
+            leftState: "ADD_WING_WEST",
+            apply: (shape, marker) => {
+              const wing = { id: uid(), type: "rect", x: shape.x - 180, y: shape.y - 20, w: 180, h: 180, label: "DINING_WING", color: "rgba(59, 130, 246, 0.18)", stroke: "#60a5fa", strokeWidth: 2, roomType: "Dining Room" };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [wing],
+                addMarkers: [
+                  { id: uid(), x: wing.x, y: wing.y + wing.h/2, state: "ADD_VERANDA", targetShapeId: wing.id }
+                ]
+              };
+            }
+          },
+          {
+            id: "W3",
+            name: "Add Library / Office Wing",
+            leftState: "ADD_WING_EAST",
+            apply: (shape, marker) => {
+              const wing = { id: uid(), type: "rect", x: shape.x + shape.w, y: shape.y + 40, w: 200, h: 160, label: "LIBRARY_WING", color: "rgba(16, 185, 129, 0.18)", stroke: "#34d399", strokeWidth: 2, roomType: "Library / Office" };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [wing],
+                addMarkers: []
+              };
+            }
+          },
+          {
+            id: "W4",
+            name: "Cantilevered Low Terrace",
+            leftState: "ADD_TERRACE",
+            apply: (shape, marker) => {
+              const terrace = { id: uid(), type: "rect", x: shape.x - 40, y: shape.y + shape.h, w: shape.w + 80, h: 100, label: "TERRACE", color: "rgba(168, 85, 247, 0.15)", stroke: "#c084fc", strokeWidth: 2, roomType: "Cantilevered Terrace" };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [terrace],
+                addMarkers: []
+              };
+            }
+          },
+          {
+            id: "W5",
+            name: "Pergola / Veranda Extension",
+            leftState: "ADD_VERANDA",
+            apply: (shape, marker) => {
+              const veranda = { id: uid(), type: "rect", x: shape.x - 90, y: shape.y + 20, w: 90, h: 140, label: "VERANDA", color: "rgba(244, 114, 182, 0.15)", stroke: "#f472b6", strokeWidth: 1.5, roomType: "Shaded Veranda" };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [veranda],
+                addMarkers: []
+              };
+            }
+          }
+        ]
+      },
+
+      // 3. Stiny's Classic Shifting & Inscribed Squares
+      shifting_squares: {
+        name: "Stiny's Inscribed & Shifting Squares",
+        description: "The seminal George Stiny 1976 grammar: squares recursively inscribing, rotating 45°, and shifting corners to form intricate emergent geometric fields.",
+        initialState: () => ({
+          shapes: [
+            { id: 1, type: "polygon", points: [[-180,-180], [180,-180], [180,180], [-180,180]], label: "SQUARE_0", color: "rgba(56, 189, 248, 0.12)", stroke: "#38bdf8", strokeWidth: 2.5 }
+          ],
+          markers: [
+            { id: 'm1', x: 0, y: 0, state: "INSCRIBE_45", targetShapeId: 1, depth: 0 }
+          ]
+        }),
+        rules: [
+          {
+            id: "SS1",
+            name: "Inscribe Diamond (Rotate 45°)",
+            leftState: "INSCRIBE_45",
+            apply: (shape, marker) => {
+              const pts = shape.points;
+              // Midpoints of edges
+              const m0 = [(pts[0][0] + pts[1][0])/2, (pts[0][1] + pts[1][1])/2];
+              const m1 = [(pts[1][0] + pts[2][0])/2, (pts[1][1] + pts[2][1])/2];
+              const m2 = [(pts[2][0] + pts[3][0])/2, (pts[2][1] + pts[3][1])/2];
+              const m3 = [(pts[3][0] + pts[0][0])/2, (pts[3][1] + pts[0][1])/2];
+              const newSq = {
+                id: uid(),
+                type: "polygon",
+                points: [m0, m1, m2, m3],
+                label: `DIAMOND_${(marker.depth||0)+1}`,
+                color: (marker.depth % 2 === 0) ? "rgba(244, 63, 94, 0.15)" : "rgba(251, 191, 36, 0.15)",
+                stroke: (marker.depth % 2 === 0) ? "#f43f5e" : "#fbbf24",
+                strokeWidth: 2
+              };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [newSq],
+                addMarkers: [
+                  { id: uid(), x: 0, y: 0, state: "INSCRIBE_SQUARE", targetShapeId: newSq.id, depth: (marker.depth||0)+1 }
+                ]
+              };
+            }
+          },
+          {
+            id: "SS2",
+            name: "Inscribe Straight Square",
+            leftState: "INSCRIBE_SQUARE",
+            apply: (shape, marker) => {
+              const pts = shape.points;
+              const m0 = [(pts[0][0] + pts[1][0])/2, (pts[0][1] + pts[1][1])/2];
+              const m1 = [(pts[1][0] + pts[2][0])/2, (pts[1][1] + pts[2][1])/2];
+              const m2 = [(pts[2][0] + pts[3][0])/2, (pts[2][1] + pts[3][1])/2];
+              const m3 = [(pts[3][0] + pts[0][0])/2, (pts[3][1] + pts[0][1])/2];
+              const newSq = {
+                id: uid(),
+                type: "polygon",
+                points: [m0, m1, m2, m3],
+                label: `SQUARE_${(marker.depth||0)+1}`,
+                color: "rgba(56, 189, 248, 0.15)",
+                stroke: "#38bdf8",
+                strokeWidth: 2
+              };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [newSq],
+                addMarkers: [
+                  { id: uid(), x: 0, y: 0, state: "INSCRIBE_45", targetShapeId: newSq.id, depth: (marker.depth||0)+1 }
+                ]
+              };
+            }
+          }
+        ]
+      },
+
+      // 4. Koch Fractal Spatial Replacement Grammar
+      koch_fractal: {
+        name: "Koch Island Spatial Replacement",
+        description: "Replaces the middle third of every line segment with an equilateral triangular protrusion, showcasing emergence of recursive boundaries.",
+        initialState: () => {
+          const r = 220;
+          const pts = [];
+          for (let i = 0; i < 3; i++) {
+            const angle = (i * 120 - 90) * Math.PI / 180;
+            pts.push([r * Math.cos(angle), r * Math.sin(angle)]);
+          }
+          const lines = [
+            { id: uid(), type: "line", p1: pts[0], p2: pts[1], label: "LINE_L0", stroke: "#38bdf8", strokeWidth: 2 },
+            { id: uid(), type: "line", p1: pts[1], p2: pts[2], label: "LINE_L0", stroke: "#38bdf8", strokeWidth: 2 },
+            { id: uid(), type: "line", p1: pts[2], p2: pts[0], label: "LINE_L0", stroke: "#38bdf8", strokeWidth: 2 }
+          ];
+          return {
+            shapes: lines,
+            markers: lines.map(l => ({
+              id: uid(),
+              x: (l.p1[0] + l.p2[0])/2,
+              y: (l.p1[1] + l.p2[1])/2,
+              state: "KOCH_SUBDIV",
+              targetShapeId: l.id,
+              depth: 0
+            }))
+          };
+        },
+        rules: [
+          {
+            id: "K1",
+            name: "Segment Triangulation (1 -> 4)",
+            leftState: "KOCH_SUBDIV",
+            apply: (shape, marker) => {
+              const p1 = shape.p1;
+              const p2 = shape.p2;
+              const dx = p2[0] - p1[0];
+              const dy = p2[1] - p1[1];
+              // 4 new subsegments
+              const a = [p1[0] + dx/3, p1[1] + dy/3];
+              const c = [p1[0] + 2*dx/3, p1[1] + 2*dy/3];
+              // Equilateral apex: rotate vector (c - a) by -60 degrees
+              const cos60 = 0.5;
+              const sin60 = Math.sqrt(3)/2;
+              const vx = c[0] - a[0];
+              const vy = c[1] - a[1];
+              const bx = a[0] + vx * cos60 + vy * sin60;
+              const by = a[1] - vx * sin60 + vy * cos60;
+              const b = [bx, by];
+
+              const nextDepth = (marker.depth || 0) + 1;
+              const col = nextDepth % 2 === 0 ? "#38bdf8" : "#f43f5e";
+
+              const s1 = { id: uid(), type: "line", p1: p1, p2: a, label: `K_${nextDepth}`, stroke: col, strokeWidth: Math.max(1, 2.5 - nextDepth * 0.3) };
+              const s2 = { id: uid(), type: "line", p1: a, p2: b, label: `K_${nextDepth}`, stroke: col, strokeWidth: Math.max(1, 2.5 - nextDepth * 0.3) };
+              const s3 = { id: uid(), type: "line", p1: b, p2: c, label: `K_${nextDepth}`, stroke: col, strokeWidth: Math.max(1, 2.5 - nextDepth * 0.3) };
+              const s4 = { id: uid(), type: "line", p1: c, p2: p2, label: `K_${nextDepth}`, stroke: col, strokeWidth: Math.max(1, 2.5 - nextDepth * 0.3) };
+
+              const newLines = [s1, s2, s3, s4];
+              const newMarkers = (nextDepth < 5) ? newLines.map(l => ({
+                id: uid(),
+                x: (l.p1[0] + l.p2[0])/2,
+                y: (l.p1[1] + l.p2[1])/2,
+                state: "KOCH_SUBDIV",
+                targetShapeId: l.id,
+                depth: nextDepth
+              })) : [];
+
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: newLines,
+                addMarkers: newMarkers
+              };
+            }
+          }
+        ]
+      },
+
+      // 5. Islamic Girih & Star Subdivisions
+      islamic_star: {
+        name: "Islamic Girih & Star Subdivisions",
+        description: "Produces 8-fold and 12-fold geometric rosette star patterns by replacing polygonal faces with strapwork and interior kites.",
+        initialState: () => {
+          // Central octagon
+          const r = 160;
+          const pts = [];
+          for (let i = 0; i < 8; i++) {
+            const a = (i * 45 - 22.5) * Math.PI / 180;
+            pts.push([r * Math.cos(a), r * Math.sin(a)]);
+          }
+          return {
+            shapes: [
+              { id: 1, type: "polygon", points: pts, label: "OCTAGON", color: "rgba(56, 189, 248, 0.15)", stroke: "#38bdf8", strokeWidth: 3 }
+            ],
+            markers: [
+              { id: 'm1', x: 0, y: 0, state: "ADD_STAR_POINT", targetShapeId: 1 }
+            ]
+          };
+        },
+        rules: [
+          {
+            id: "G1",
+            name: "Octagonal Star Rosette",
+            leftState: "ADD_STAR_POINT",
+            apply: (shape, marker) => {
+              const pts = shape.points;
+              const n = pts.length;
+              const innerR = 70;
+              const starPts = [];
+              for (let i = 0; i < n; i++) {
+                starPts.push(pts[i]);
+                const a = ((i + 0.5) * (360 / n) - 22.5) * Math.PI / 180;
+                starPts.push([innerR * Math.cos(a), innerR * Math.sin(a)]);
+              }
+              const star = { id: uid(), type: "polygon", points: starPts, label: "STAR_8", color: "rgba(244, 63, 94, 0.25)", stroke: "#f43f5e", strokeWidth: 2 };
+              const centerCore = { id: uid(), type: "circle", cx: 0, cy: 0, r: 35, label: "CORE", color: "rgba(251, 191, 36, 0.4)", stroke: "#fbbf24", strokeWidth: 2 };
+
+              // Corner kites on each edge
+              const kites = [];
+              for (let i = 0; i < n; i++) {
+                const pA = pts[i];
+                const pB = pts[(i+1)%n];
+                const midX = (pA[0] + pB[0])/2;
+                const midY = (pA[1] + pB[1])/2;
+                const tipX = midX * 1.5;
+                const tipY = midY * 1.5;
+                kites.push({
+                  id: uid(),
+                  type: "polygon",
+                  points: [pA, [tipX, tipY], pB, [(pA[0]+pB[0])/2 * 0.8, (pA[1]+pB[1])/2 * 0.8]],
+                  label: "KITE",
+                  color: "rgba(16, 185, 129, 0.2)",
+                  stroke: "#34d399",
+                  strokeWidth: 1.5
+                });
+              }
+
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: [star, centerCore, ...kites],
+                addMarkers: kites.map(k => ({
+                  id: uid(),
+                  x: k.points[1][0],
+                  y: k.points[1][1],
+                  state: "EXTRUDE_TIP",
+                  targetShapeId: k.id
+                }))
+              };
+            }
+          },
+          {
+            id: "G2",
+            name: "Strapwork Tip Extension",
+            leftState: "EXTRUDE_TIP",
+            apply: (shape, marker) => {
+              const tip = shape.points[1];
+              const petal = {
+                id: uid(),
+                type: "circle",
+                cx: tip[0],
+                cy: tip[1],
+                r: 12,
+                label: "PETAL",
+                color: "rgba(192, 132, 252, 0.35)",
+                stroke: "#c084fc",
+                strokeWidth: 2
+              };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [petal],
+                addMarkers: []
+              };
+            }
+          }
+        ]
+      },
+
+      // 6. Courtyard & Wing Grammar
+      courtyard: {
+        name: "Traditional Courtyard & Wing Grammar",
+        description: "Four-quadrant inward-facing courtyard housing layout (Siheyuan / Mediterranean atrium style) with porticos and symmetrical pavilions.",
+        initialState: () => ({
+          shapes: [
+            { id: 1, type: "rect", x: -220, y: -220, w: 440, h: 440, label: "ENCLOSURE", color: "rgba(30, 41, 59, 0.4)", stroke: "#94a3b8", strokeWidth: 2.5, roomType: "Outer Wall" }
+          ],
+          markers: [
+            { id: 'm1', x: 0, y: 0, state: "ADD_COURTYARD", targetShapeId: 1 }
+          ]
+        }),
+        rules: [
+          {
+            id: "C1",
+            name: "Hollow Central Atrium / Courtyard",
+            leftState: "ADD_COURTYARD",
+            apply: (shape, marker) => {
+              const courtW = shape.w * 0.42;
+              const courtH = shape.h * 0.42;
+              const court = { id: uid(), type: "rect", x: -courtW/2, y: -courtH/2, w: courtW, h: courtH, label: "COURTYARD", color: "rgba(56, 189, 248, 0.25)", stroke: "#38bdf8", strokeWidth: 2.5, roomType: "Open Courtyard" };
+              
+              // 4 outer wings surrounding courtyard
+              const north = { id: uid(), type: "rect", x: shape.x, y: shape.y, w: shape.w, h: (shape.h - courtH)/2, label: "NORTH_HALL", color: "rgba(244, 63, 94, 0.18)", stroke: "#f43f5e", strokeWidth: 2, roomType: "Main North Hall" };
+              const south = { id: uid(), type: "rect", x: shape.x, y: courtH/2, w: shape.w, h: (shape.h - courtH)/2, label: "SOUTH_GATE", color: "rgba(251, 191, 36, 0.18)", stroke: "#fbbf24", strokeWidth: 2, roomType: "Entrance Gate" };
+              const west = { id: uid(), type: "rect", x: shape.x, y: -courtH/2, w: (shape.w - courtW)/2, h: courtH, label: "WEST_WING", color: "rgba(16, 185, 129, 0.18)", stroke: "#34d399", strokeWidth: 2, roomType: "West Wing" };
+              const east = { id: uid(), type: "rect", x: courtW/2, y: -courtH/2, w: (shape.w - courtW)/2, h: courtH, label: "EAST_WING", color: "rgba(16, 185, 129, 0.18)", stroke: "#34d399", strokeWidth: 2, roomType: "East Wing" };
+
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: [court, north, south, west, east],
+                addMarkers: [
+                  { id: uid(), x: 0, y: 0, state: "ADD_WATER_BASIN", targetShapeId: court.id },
+                  { id: uid(), x: west.x + west.w/2, y: west.y + west.h/2, state: "SPLIT_ROOMS", targetShapeId: west.id },
+                  { id: uid(), x: east.x + east.w/2, y: east.y + east.h/2, state: "SPLIT_ROOMS", targetShapeId: east.id }
+                ]
+              };
+            }
+          },
+          {
+            id: "C2",
+            name: "Central Reflecting Water Basin",
+            leftState: "ADD_WATER_BASIN",
+            apply: (shape, marker) => {
+              const basin = { id: uid(), type: "circle", cx: 0, cy: 0, r: Math.min(shape.w, shape.h)*0.28, label: "BASIN", color: "rgba(6, 182, 212, 0.5)", stroke: "#22d3ee", strokeWidth: 2.5, roomType: "Fountain Basin" };
+              return {
+                removeShapes: [],
+                removeMarkers: [marker.id],
+                addShapes: [basin],
+                addMarkers: []
+              };
+            }
+          },
+          {
+            id: "C3",
+            name: "Wing Room Partitioning",
+            leftState: "SPLIT_ROOMS",
+            apply: (shape, marker) => {
+              const r1 = { id: uid(), type: "rect", x: shape.x, y: shape.y, w: shape.w, h: shape.h/2, label: "ROOM_A", color: "rgba(168, 85, 247, 0.18)", stroke: "#c084fc", strokeWidth: 1.5, roomType: "Guest Room" };
+              const r2 = { id: uid(), type: "rect", x: shape.x, y: shape.y + shape.h/2, w: shape.w, h: shape.h/2, label: "ROOM_B", color: "rgba(168, 85, 247, 0.18)", stroke: "#c084fc", strokeWidth: 1.5, roomType: "Tea Chamber" };
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: [r1, r2],
+                addMarkers: []
+              };
+            }
+          }
+        ]
+      },
+
+      // 7. Pinwheel Aperiodic Dissection
+      pinwheel: {
+        name: "Pinwheel Aperiodic Dissection",
+        description: "Radin & Conway's famous pinwheel tiling: recursively dissects a right triangle with side ratio 1:2:sqrt(5) into five isometric smaller replicas.",
+        initialState: () => {
+          // Right triangle (0,0), (400, 0), (0, 200)
+          return {
+            shapes: [
+              { id: 1, type: "polygon", points: [[-200, -100], [200, -100], [-200, 100]], label: "PINWHEEL_TRI", color: "rgba(56, 189, 248, 0.2)", stroke: "#38bdf8", strokeWidth: 2 }
+            ],
+            markers: [
+              { id: 'm1', x: -66, y: -33, state: "DISSECT_TRIANGLE", targetShapeId: 1, depth: 0 }
+            ]
+          };
+        },
+        rules: [
+          {
+            id: "P1",
+            name: "Conway 1:5 Triangulation",
+            leftState: "DISSECT_TRIANGLE",
+            apply: (shape, marker) => {
+              const pts = shape.points;
+              const A = pts[0]; // right angle corner
+              const B = pts[1]; // long side
+              const C = pts[2]; // short side
+              
+              // Interpolations
+              const subTris = [];
+              // Generate 5 nested triangles
+              const mAB = [(A[0]+B[0])/2, (A[1]+B[1])/2];
+              const mAC = [(A[0]+C[0])/2, (A[1]+C[1])/2];
+              const mBC = [(B[0]+C[0])/2, (B[1]+C[1])/2];
+              const center = [(A[0]+B[0]+C[0])/3, (A[1]+B[1]+C[1])/3];
+
+              const t1 = { id: uid(), type: "polygon", points: [A, mAB, center], stroke: "#f43f5e", color: "rgba(244, 63, 94, 0.18)", strokeWidth: 1.5, label: "T1" };
+              const t2 = { id: uid(), type: "polygon", points: [mAB, B, center], stroke: "#fbbf24", color: "rgba(251, 191, 36, 0.18)", strokeWidth: 1.5, label: "T2" };
+              const t3 = { id: uid(), type: "polygon", points: [B, mBC, center], stroke: "#34d399", color: "rgba(52, 211, 153, 0.18)", strokeWidth: 1.5, label: "T3" };
+              const t4 = { id: uid(), type: "polygon", points: [mBC, C, center], stroke: "#818cf8", color: "rgba(129, 140, 248, 0.18)", strokeWidth: 1.5, label: "T4" };
+              const t5 = { id: uid(), type: "polygon", points: [C, A, center], stroke: "#c084fc", color: "rgba(192, 132, 252, 0.18)", strokeWidth: 1.5, label: "T5" };
+
+              const allT = [t1, t2, t3, t4, t5];
+              const nextDepth = (marker.depth || 0) + 1;
+              const newMarkers = (nextDepth < 3) ? allT.map(t => ({
+                id: uid(),
+                x: (t.points[0][0]+t.points[1][0]+t.points[2][0])/3,
+                y: (t.points[0][1]+t.points[1][1]+t.points[2][1])/3,
+                state: "DISSECT_TRIANGLE",
+                targetShapeId: t.id,
+                depth: nextDepth
+              })) : [];
+
+              return {
+                removeShapes: [shape.id],
+                removeMarkers: [marker.id],
+                addShapes: allT,
+                addMarkers: newMarkers
+              };
+            }
+          }
+        ]
+      }
+    };
+
+    // Helper ID generator
+    let idCounter = 100;
+    function uid() {
+      return ++idCounter;
+    }
+
+    /* ====================================================================
+       APP STATE & CONTROLLER
+       ==================================================================== */
+    class GrammarApp {
+      constructor() {
+        this.currentPresetKey = "palladian";
+        this.history = []; // Array of { step, shapes, markers, ruleName }
+        this.historyIndex = 0;
+        this.autoPlayInterval = null;
+        this.maxDepth = 6;
+        this.stepDelay = 500;
+        this.ruleStrategy = "stochastic";
+
+        // Viewport transform
+        this.pan = { x: 0, y: 0 };
+        this.zoom = 1;
+        this.isDragging = false;
+        this.lastMouse = { x: 0, y: 0 };
+
+        // Options
+        this.showLabels = true;
+        this.showFills = true;
+        this.showDims = false;
+        this.showHighlight = true;
+        this.lastModifiedIds = new Set();
+
+        this.initDOM();
+        this.initCanvas();
+        this.loadPreset(this.currentPresetKey);
+      }
+
+      initDOM() {
+        this.canvas = document.getElementById("grammar-canvas");
+        this.ctx = this.canvas.getContext("2d");
+        this.presetSelect = document.getElementById("preset-selector");
+        this.presetDesc = document.getElementById("preset-description");
+        this.rulesListEl = document.getElementById("rules-list");
+        this.rulesCountEl = document.getElementById("rules-count");
+
+        // Buttons
+        this.btnStep = document.getElementById("btn-step");
+        this.btnAutoplay = document.getElementById("btn-autoplay");
+        this.btnReset = document.getElementById("btn-reset");
+        this.btnRandomSeed = document.getElementById("btn-random-seed");
+        this.btnExportSvg = document.getElementById("btn-export-svg");
+
+        // HUD buttons
+        this.hudBtnStep = document.getElementById("hud-btn-step");
+        this.hudBtnUndo = document.getElementById("hud-btn-undo");
+        this.hudBtnReset = document.getElementById("hud-btn-reset");
+        this.hudBtnFit = document.getElementById("hud-btn-fit");
+
+        // Sliders
+        this.speedSlider = document.getElementById("speed-slider");
+        this.speedVal = document.getElementById("speed-val");
+        this.depthSlider = document.getElementById("depth-slider");
+        this.maxDepthVal = document.getElementById("max-depth-val");
+
+        // Checkboxes
+        this.chkLabels = document.getElementById("chk-show-labels");
+        this.chkFills = document.getElementById("chk-show-fills");
+        this.chkDims = document.getElementById("chk-show-dims");
+        this.chkHighlight = document.getElementById("chk-show-highlight");
+        this.strategySelect = document.getElementById("rule-strategy");
+
+        // Status
+        this.hudStep = document.getElementById("hud-step");
+        this.hudShapes = document.getElementById("hud-shapes");
+        this.hudMarkers = document.getElementById("hud-markers");
+        this.historyChipsEl = document.getElementById("history-chips");
+        this.historyTotalEl = document.getElementById("history-total");
+
+        // Event listeners
+        this.presetSelect.addEventListener("change", (e) => this.loadPreset(e.target.value));
+        this.btnStep.addEventListener("click", () => this.step());
+        this.hudBtnStep.addEventListener("click", () => this.step());
+        this.btnReset.addEventListener("click", () => this.reset());
+        this.hudBtnReset.addEventListener("click", () => this.reset());
+        this.hudBtnUndo.addEventListener("click", () => this.undo());
+        this.hudBtnFit.addEventListener("click", () => this.fitView());
+        this.btnAutoplay.addEventListener("click", () => this.toggleAutoPlay());
+        this.btnRandomSeed.addEventListener("click", () => this.mutate());
+        this.btnExportSvg.addEventListener("click", () => this.exportSVG());
+
+        this.speedSlider.addEventListener("input", (e) => {
+          this.stepDelay = Number(e.target.value);
+          this.speedVal.innerText = `${this.stepDelay}ms`;
+          if (this.autoPlayInterval) {
+            this.stopAutoPlay();
+            this.startAutoPlay();
+          }
+        });
+
+        this.depthSlider.addEventListener("input", (e) => {
+          this.maxDepth = Number(e.target.value);
+          this.maxDepthVal.innerText = this.maxDepth;
+        });
+
+        this.strategySelect.addEventListener("change", (e) => {
+          this.ruleStrategy = e.target.value;
+        });
+
+        this.chkLabels.addEventListener("change", (e) => { this.showLabels = e.target.checked; this.render(); });
+        this.chkFills.addEventListener("change", (e) => { this.showFills = e.target.checked; this.render(); });
+        this.chkDims.addEventListener("change", (e) => { this.showDims = e.target.checked; this.render(); });
+        this.chkHighlight.addEventListener("change", (e) => { this.showHighlight = e.target.checked; this.render(); });
+
+        // Modal
+        const infoModal = document.getElementById("info-modal");
+        document.getElementById("btn-info").addEventListener("click", () => infoModal.classList.add("open"));
+        document.getElementById("modal-close").addEventListener("click", () => infoModal.classList.remove("open"));
+        infoModal.addEventListener("click", (e) => { if (e.target === infoModal) infoModal.classList.remove("open"); });
+      }
+
+      initCanvas() {
+        const resize = () => {
+          const rect = this.canvas.parentElement.getBoundingClientRect();
+          this.canvas.width = rect.width;
+          this.canvas.height = rect.height;
+          this.render();
+        };
+        window.addEventListener("resize", resize);
+        setTimeout(resize, 50);
+
+        // Pan and Zoom
+        const el = this.canvas;
+        el.addEventListener("mousedown", (e) => {
+          this.isDragging = true;
+          this.lastMouse = { x: e.clientX, y: e.clientY };
+        });
+        window.addEventListener("mousemove", (e) => {
+          if (!this.isDragging) return;
+          const dx = e.clientX - this.lastMouse.x;
+          const dy = e.clientY - this.lastMouse.y;
+          this.pan.x += dx;
+          this.pan.y += dy;
+          this.lastMouse = { x: e.clientX, y: e.clientY };
+          this.render();
+        });
+        window.addEventListener("mouseup", () => this.isDragging = false);
+
+        el.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+          const mouseX = e.clientX - el.getBoundingClientRect().left;
+          const mouseY = e.clientY - el.getBoundingClientRect().top;
+
+          const cx = this.canvas.width / 2 + this.pan.x;
+          const cy = this.canvas.height / 2 + this.pan.y;
+
+          this.pan.x = mouseX - (mouseX - cx) * zoomFactor - this.canvas.width / 2;
+          this.pan.y = mouseY - (mouseY - cy) * zoomFactor - this.canvas.height / 2;
+          this.zoom *= zoomFactor;
+          this.render();
+        }, { passive: false });
+      }
+
+      loadPreset(key) {
+        this.stopAutoPlay();
+        this.currentPresetKey = key;
+        const preset = GRAMMAR_PRESETS[key];
+        this.presetDesc.innerText = preset.description;
+        this.renderRulesList(preset.rules);
+
+        // Reset to initial state
+        this.history = [];
+        this.historyIndex = 0;
+        const init = preset.initialState();
+        this.history.push({
+          step: 0,
+          shapes: JSON.parse(JSON.stringify(init.shapes)),
+          markers: JSON.parse(JSON.stringify(init.markers)),
+          ruleName: "Initial Shape (I)",
+          modifiedIds: new Set()
+        });
+        this.fitView();
+        this.updateUI();
+      }
+
+      renderRulesList(rules) {
+        this.rulesCountEl.innerText = `${rules.length} rules`;
+        this.rulesListEl.innerHTML = "";
+        rules.forEach((r, idx) => {
+          const item = document.createElement("div");
+          item.className = "rule-item";
+          item.innerHTML = `
+            <div>
+              <span class="rule-tag">${r.id}</span>
+              <strong style="margin-left: 6px; color: #fff;">${r.name}</strong>
+            </div>
+            <div class="rule-math">
+              <span class="state">[${r.leftState}]</span>
+              <span>&rarr;</span>
+              <span class="state">subshape</span>
+            </div>
+          `;
+          this.rulesListEl.appendChild(item);
+        });
+      }
+
+      getCurrentState() {
+        return this.history[this.historyIndex];
+      }
+
+      step() {
+        const cur = this.getCurrentState();
+        if (cur.step >= this.maxDepth) {
+          this.stopAutoPlay();
+          return false;
+        }
+
+        const preset = GRAMMAR_PRESETS[this.currentPresetKey];
+        const activeMarkers = cur.markers;
+        if (activeMarkers.length === 0) {
+          this.stopAutoPlay();
+          return false;
+        }
+
+        // Find match candidates: marker + applicable rule
+        let candidates = [];
+        for (const marker of activeMarkers) {
+          const targetShape = cur.shapes.find(s => s.id === marker.targetShapeId);
+          if (!targetShape) continue;
+
+          for (const rule of preset.rules) {
+            if (rule.leftState === marker.state) {
+              candidates.push({ rule, marker, targetShape });
+            }
+          }
+        }
+
+        if (candidates.length === 0) {
+          this.stopAutoPlay();
+          return false;
+        }
+
+        let selected = [];
+        if (this.ruleStrategy === "stochastic") {
+          // Pick one random candidate
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          selected = [pick];
+        } else if (this.ruleStrategy === "deterministic") {
+          // Pick candidate matching earliest rule
+          selected = [candidates[0]];
+        } else if (this.ruleStrategy === "all_parallel") {
+          // Apply to all valid markers at once (breadth-first)
+          selected = candidates;
+        }
+
+        // Clone current state
+        let nextShapes = JSON.parse(JSON.stringify(cur.shapes));
+        let nextMarkers = JSON.parse(JSON.stringify(cur.markers));
+        const modifiedSet = new Set();
+        let appliedRuleName = selected[0].rule.name;
+
+        for (const item of selected) {
+          const res = item.rule.apply(item.targetShape, item.marker);
+          // Remove shapes
+          if (res.removeShapes && res.removeShapes.length) {
+            nextShapes = nextShapes.filter(s => !res.removeShapes.includes(s.id));
+          }
+          // Remove markers
+          if (res.removeMarkers && res.removeMarkers.length) {
+            nextMarkers = nextMarkers.filter(m => !res.removeMarkers.includes(m.id));
+          }
+          // Add shapes
+          if (res.addShapes && res.addShapes.length) {
+            nextShapes.push(...res.addShapes);
+            res.addShapes.forEach(s => modifiedSet.add(s.id));
+          }
+          // Add markers
+          if (res.addMarkers && res.addMarkers.length) {
+            nextMarkers.push(...res.addMarkers);
+          }
+        }
+
+        // If we branched from a past history step, truncate future
+        if (this.historyIndex < this.history.length - 1) {
+          this.history = this.history.slice(0, this.historyIndex + 1);
+        }
+
+        this.history.push({
+          step: cur.step + 1,
+          shapes: nextShapes,
+          markers: nextMarkers,
+          ruleName: selected.length > 1 ? `Parallel (${selected.length} rules)` : appliedRuleName,
+          modifiedIds: modifiedSet
+        });
+        this.historyIndex++;
+        this.lastModifiedIds = modifiedSet;
+
+        this.updateUI();
+        return true;
+      }
+
+      undo() {
+        if (this.historyIndex > 0) {
+          this.historyIndex--;
+          this.updateUI();
+        }
+      }
+
+      reset() {
+        this.stopAutoPlay();
+        this.loadPreset(this.currentPresetKey);
+      }
+
+      mutate() {
+        this.reset();
+        const stepsToTake = Math.min(4, this.maxDepth);
+        for (let i = 0; i < stepsToTake; i++) {
+          this.step();
+        }
+      }
+
+      toggleAutoPlay() {
+        if (this.autoPlayInterval) {
+          this.stopAutoPlay();
+        } else {
+          this.startAutoPlay();
+        }
+      }
+
+      startAutoPlay() {
+        this.btnAutoplay.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> Pause`;
+        this.btnAutoplay.classList.add("btn-primary");
+        this.autoPlayInterval = setInterval(() => {
+          const success = this.step();
+          if (!success) {
+            this.stopAutoPlay();
+          }
+        }, this.stepDelay);
+      }
+
+      stopAutoPlay() {
+        if (this.autoPlayInterval) {
+          clearInterval(this.autoPlayInterval);
+          this.autoPlayInterval = null;
+          this.btnAutoplay.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Auto Play`;
+          this.btnAutoplay.classList.remove("btn-primary");
+        }
+      }
+
+      fitView() {
+        const cur = this.getCurrentState();
+        if (!cur.shapes.length) return;
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        cur.shapes.forEach(s => {
+          if (s.type === "rect") {
+            minX = Math.min(minX, s.x);
+            maxX = Math.max(maxX, s.x + s.w);
+            minY = Math.min(minY, s.y);
+            maxY = Math.max(maxY, s.y + s.h);
+          } else if (s.type === "circle") {
+            minX = Math.min(minX, s.cx - s.r);
+            maxX = Math.max(maxX, s.cx + s.r);
+            minY = Math.min(minY, s.cy - s.r);
+            maxY = Math.max(maxY, s.cy + s.r);
+          } else if (s.type === "polygon") {
+            s.points.forEach(p => {
+              minX = Math.min(minX, p[0]);
+              maxX = Math.max(maxX, p[0]);
+              minY = Math.min(minY, p[1]);
+              maxY = Math.max(maxY, p[1]);
+            });
+          } else if (s.type === "line") {
+            minX = Math.min(minX, s.p1[0], s.p2[0]);
+            maxX = Math.max(maxX, s.p1[0], s.p2[0]);
+            minY = Math.min(minY, s.p1[1], s.p2[1]);
+            maxY = Math.max(maxY, s.p1[1], s.p2[1]);
+          }
+        });
+
+        const spanW = maxX - minX || 400;
+        const spanH = maxY - minY || 400;
+        const cW = this.canvas.width;
+        const cH = this.canvas.height;
+
+        this.zoom = Math.min((cW - 140) / spanW, (cH - 140) / spanH, 1.4);
+        this.pan = {
+          x: -(minX + maxX)/2 * this.zoom,
+          y: -(minY + maxY)/2 * this.zoom
+        };
+        this.render();
+      }
+
+      updateUI() {
+        const cur = this.getCurrentState();
+        this.hudStep.innerText = cur.step;
+        this.hudShapes.innerText = cur.shapes.length;
+        this.hudMarkers.innerText = cur.markers.length;
+        this.hudBtnUndo.disabled = (this.historyIndex === 0);
+        this.hudBtnStep.disabled = (cur.markers.length === 0 || cur.step >= this.maxDepth);
+
+        // Highlight active rule in sidebar
+        const ruleItems = document.querySelectorAll(".rule-item");
+        ruleItems.forEach(el => el.classList.remove("active"));
+        if (cur.ruleName) {
+          ruleItems.forEach(el => {
+            if (el.innerText.includes(cur.ruleName)) {
+              el.classList.add("active");
+            }
+          });
+        }
+
+        // Render derivation history bar
+        this.historyTotalEl.innerText = `${this.history.length} Derivation Steps`;
+        this.historyChipsEl.innerHTML = "";
+        this.history.forEach((h, idx) => {
+          const chip = document.createElement("div");
+          chip.className = `chip ${idx === this.historyIndex ? 'current' : ''}`;
+          chip.innerHTML = `<span class="step-num">#${h.step}</span> <span>${h.ruleName}</span>`;
+          chip.addEventListener("click", () => {
+            this.historyIndex = idx;
+            this.updateUI();
+          });
+          this.historyChipsEl.appendChild(chip);
+        });
+
+        // Auto-scroll chip bar to end
+        this.historyChipsEl.scrollLeft = this.historyChipsEl.scrollWidth;
+
+        this.render();
+      }
+
+      render() {
+        const ctx = this.ctx;
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.save();
+        // Center + pan + zoom
+        ctx.translate(w / 2 + this.pan.x, h / 2 + this.pan.y);
+        ctx.scale(this.zoom, this.zoom);
+
+        // Draw background grid lines
+        this.renderGrid(ctx);
+
+        const cur = this.getCurrentState();
+
+        // 1. Render Shapes
+        for (const s of cur.shapes) {
+          const isHighlighted = this.showHighlight && cur.modifiedIds && cur.modifiedIds.has(s.id);
+          ctx.save();
+
+          if (isHighlighted) {
+            ctx.shadowColor = "#f43f5e";
+            ctx.shadowBlur = 14;
+          }
+
+          if (s.type === "rect") {
+            if (this.showFills && s.color) {
+              ctx.fillStyle = s.color;
+              ctx.fillRect(s.x, s.y, s.w, s.h);
+            }
+            ctx.strokeStyle = isHighlighted ? "#f43f5e" : (s.stroke || "#38bdf8");
+            ctx.lineWidth = (s.strokeWidth || 2) / this.zoom;
+            ctx.strokeRect(s.x, s.y, s.w, s.h);
+
+            // Room label in center
+            if (this.showLabels && (s.roomType || s.label)) {
+              ctx.fillStyle = "#ffffff";
+              ctx.font = `${Math.max(10, 12 / this.zoom)}px -apple-system, sans-serif`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(s.roomType || s.label, s.x + s.w/2, s.y + s.h/2);
+            }
+
+            // Dims
+            if (this.showDims) {
+              ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
+              ctx.font = `${Math.max(8, 10 / this.zoom)}px monospace`;
+              ctx.textAlign = "center";
+              ctx.fillText(`${Math.round(s.w)} × ${Math.round(s.h)}`, s.x + s.w/2, s.y + s.h - 8);
+            }
+
+          } else if (s.type === "circle") {
+            ctx.beginPath();
+            ctx.arc(s.cx, s.cy, s.r, 0, Math.PI * 2);
+            if (this.showFills && s.color) {
+              ctx.fillStyle = s.color;
+              ctx.fill();
+            }
+            ctx.strokeStyle = isHighlighted ? "#f43f5e" : (s.stroke || "#38bdf8");
+            ctx.lineWidth = (s.strokeWidth || 2) / this.zoom;
+            ctx.stroke();
+
+            if (this.showLabels && s.roomType) {
+              ctx.fillStyle = "#ffffff";
+              ctx.font = `${Math.max(9, 10 / this.zoom)}px sans-serif`;
+              ctx.textAlign = "center";
+              ctx.fillText(s.roomType, s.cx, s.cy + s.r + 14);
+            }
+
+          } else if (s.type === "polygon") {
+            ctx.beginPath();
+            ctx.moveTo(s.points[0][0], s.points[0][1]);
+            for (let i = 1; i < s.points.length; i++) {
+              ctx.lineTo(s.points[i][0], s.points[i][1]);
+            }
+            ctx.closePath();
+            if (this.showFills && s.color) {
+              ctx.fillStyle = s.color;
+              ctx.fill();
+            }
+            ctx.strokeStyle = isHighlighted ? "#f43f5e" : (s.stroke || "#38bdf8");
+            ctx.lineWidth = (s.strokeWidth || 2) / this.zoom;
+            ctx.stroke();
+
+            if (this.showLabels && s.label) {
+              let cx = 0, cy = 0;
+              s.points.forEach(p => { cx += p[0]; cy += p[1]; });
+              cx /= s.points.length;
+              cy /= s.points.length;
+              ctx.fillStyle = "rgba(255,255,255,0.85)";
+              ctx.font = `${Math.max(10, 11 / this.zoom)}px monospace`;
+              ctx.textAlign = "center";
+              ctx.fillText(s.label, cx, cy);
+            }
+
+          } else if (s.type === "line") {
+            ctx.beginPath();
+            ctx.moveTo(s.p1[0], s.p1[1]);
+            ctx.lineTo(s.p2[0], s.p2[1]);
+            ctx.strokeStyle = isHighlighted ? "#f43f5e" : (s.stroke || "#38bdf8");
+            ctx.lineWidth = (s.strokeWidth || 2) / this.zoom;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        // 2. Render State Labels / Markers (L in Shape Grammar)
+        if (this.showLabels) {
+          for (const m of cur.markers) {
+            ctx.save();
+            // Pulsing point
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 4 / this.zoom, 0, Math.PI * 2);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fill();
+
+            // Marker badge
+            ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.7)";
+            ctx.lineWidth = 1 / this.zoom;
+            const text = `[${m.state}]`;
+            ctx.font = `600 ${Math.max(9, 10 / this.zoom)}px monospace`;
+            const tw = ctx.measureText(text).width;
+            const th = 14 / this.zoom;
+
+            ctx.fillRect(m.x - tw/2 - 4, m.y - 18 / this.zoom, tw + 8, th);
+            ctx.strokeRect(m.x - tw/2 - 4, m.y - 18 / this.zoom, tw + 8, th);
+
+            ctx.fillStyle = "#38bdf8";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, m.x, m.y - 11 / this.zoom);
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      renderGrid(ctx) {
+        const step = 40;
+        const range = 1200;
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
+        ctx.lineWidth = 1 / this.zoom;
+        ctx.beginPath();
+        for (let x = -range; x <= range; x += step) {
+          ctx.moveTo(x, -range);
+          ctx.lineTo(x, range);
+        }
+        for (let y = -range; y <= range; y += step) {
+          ctx.moveTo(-range, y);
+          ctx.lineTo(range, y);
+        }
+        ctx.stroke();
+
+        // Origin cross
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.beginPath();
+        ctx.moveTo(-30, 0); ctx.lineTo(30, 0);
+        ctx.moveTo(0, -30); ctx.lineTo(0, 30);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      exportSVG() {
+        const cur = this.getCurrentState();
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        cur.shapes.forEach(s => {
+          if (s.type === "rect") {
+            minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x + s.w);
+            minY = Math.min(minY, s.y); maxY = Math.max(maxY, s.y + s.h);
+          } else if (s.type === "circle") {
+            minX = Math.min(minX, s.cx - s.r); maxX = Math.max(maxX, s.cx + s.r);
+            minY = Math.min(minY, s.cy - s.r); maxY = Math.max(maxY, s.cy + s.r);
+          } else if (s.type === "polygon") {
+            s.points.forEach(p => {
+              minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+              minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+            });
+          } else if (s.type === "line") {
+            minX = Math.min(minX, s.p1[0], s.p2[0]); maxX = Math.max(maxX, s.p1[0], s.p2[0]);
+            minY = Math.min(minY, s.p1[1], s.p2[1]); maxY = Math.max(maxY, s.p1[1], s.p2[1]);
+          }
+        });
+
+        const pad = 40;
+        const w = (maxX - minX) + pad * 2;
+        const h = (maxY - minY) + pad * 2;
+        const ox = minX - pad;
+        const oy = minY - pad;
+
+        let svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ox} ${oy} ${w} ${h}" width="${w}" height="${h}">\n`;
+        svg += `  <rect x="${ox}" y="${oy}" width="${w}" height="${h}" fill="#0f141c" />\n`;
+
+        cur.shapes.forEach(s => {
+          if (s.type === "rect") {
+            svg += `  <rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${s.color || 'none'}" stroke="${s.stroke || '#38bdf8'}" stroke-width="${s.strokeWidth || 2}" />\n`;
+            if (s.roomType) {
+              svg += `  <text x="${s.x + s.w/2}" y="${s.y + s.h/2}" fill="#ffffff" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">${s.roomType}</text>\n`;
+            }
+          } else if (s.type === "circle") {
+            svg += `  <circle cx="${s.cx}" cy="${s.cy}" r="${s.r}" fill="${s.color || 'none'}" stroke="${s.stroke || '#38bdf8'}" stroke-width="${s.strokeWidth || 2}" />\n`;
+          } else if (s.type === "polygon") {
+            const pts = s.points.map(p => `${p[0]},${p[1]}`).join(" ");
+            svg += `  <polygon points="${pts}" fill="${s.color || 'none'}" stroke="${s.stroke || '#38bdf8'}" stroke-width="${s.strokeWidth || 2}" />\n`;
+          } else if (s.type === "line") {
+            svg += `  <line x1="${s.p1[0]}" y1="${s.p1[1]}" x2="${s.p2[0]}" y2="${s.p2[1]}" stroke="${s.stroke || '#38bdf8'}" stroke-width="${s.strokeWidth || 2}" />\n`;
+          }
+        });
+
+        svg += `</svg>`;
+
+        const blob = new Blob([svg], { type: "image/svg+xml" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `shape_grammar_${this.currentPresetKey}_step${cur.step}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    // Launch App
+    window.addEventListener("DOMContentLoaded", () => {
+      window.app = new GrammarApp();
+    });
+  </script>
+</body>
+</html>

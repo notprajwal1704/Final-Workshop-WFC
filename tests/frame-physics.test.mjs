@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {buildFrame,transient} from '../app/wfc-studio/src/frame-physics.js';
+const E=69e9,radius=.01,density=2700,L=1;
+const frame=buildFrame({nodes:[[0,0,0],[0,L,0]],members:[[0,1]]},{E,radius,density});
+const load=frame.lateralForce(10),response=frame.solve(load),expected=10*L**3/(3*E*Math.PI*radius**4/4);
+assert.ok(response.converged);assert.ok(Math.abs(frame.positions(response.u)[1][0]/expected-1)<1e-8);
+const gravity=frame.solve(frame.gravity),shortening=frame.totalMass*9.81/2*L/(E*Math.PI*radius**2);
+assert.ok(gravity.converged);assert.ok(Math.abs((1-frame.positions(gravity.u)[1][1])/shortening-1)<1e-6);
+const dyn=transient(frame);let u;for(let i=0;i<600;i++)u=dyn.step(load);assert.ok(Math.abs(frame.positions(u)[1][0]/expected-1)<.03);
+const pinned=buildFrame({nodes:[[0,0,0],[0,1,0]],members:[[0,1]]},{E,radius,density,support:'pinned'});assert.equal(pinned.solve(pinned.lateralForce(10)).converged,false);
+console.log('Cantilever lateral deflection, axial self-weight shortening, damped transient settling and unsupported mechanism verified.');

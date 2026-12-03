@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" class="workshop-frame workshop-panel-layout">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Render &amp; Video Studio · WFC Form Finder</title>
+  <link rel="stylesheet" href="./src/render-studio.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<link rel="stylesheet" href="./src/workshop-theme.css">
+</head>
+<body>
+  <main>
+    <section class="stage">
+      <div class="toolbar">
+        <strong>Render &amp; Video Studio</strong>
+        <select id="seed-select" aria-label="Select saved WFC seed"></select>
+        <button id="refresh-seeds" type="button" title="Reload saved seeds from Seed Compare">↻ Reload saved</button>
+        <button id="open-in-wfc" type="button" title="Open the selected model in 04 · WFC">Open in WFC</button>
+        <button id="proj-iso" type="button" class="active">Isometric</button>
+        <button id="proj-persp" type="button">Perspective</button>
+        <button id="fit" type="button">Fit</button>
+      </div>
+
+      <div class="viewport-wrap">
+        <div id="viewport" aria-label="3D assembly render and video recording viewport"></div>
+        <div id="rec-badge" class="rec-badge" hidden><span class="rec-dot"></span><span id="rec-label">REC 0.0s</span></div>
+        <div id="caption-preview" class="caption-preview" hidden></div>
+      </div>
+
+      <div class="timeline-bar">
+        <button id="play-btn" type="button" class="primary">▶ Play</button>
+        <button id="pause-btn" type="button" disabled>⏸ Pause</button>
+        <button id="reset-btn" type="button">↺ 0%</button>
+        <input id="progress" type="range" min="0" max="100" step="0.5" value="100" aria-label="Assembly progress">
+        <strong id="progress-label" style="min-width:44px;text-align:right">100%</strong>
+      </div>
+      <p id="status" role="status">Loading saved WFC assemblies…</p>
+    </section>
+
+    <aside>
+      <h2>Camera &amp; Angles</h2>
+      <div class="grid-4" aria-label="Camera angle presets">
+        <button type="button" class="preset-btn" data-view="iso-ne">Iso NE</button>
+        <button type="button" class="preset-btn" data-view="iso-nw">Iso NW</button>
+        <button type="button" class="preset-btn" data-view="iso-se">Iso SE</button>
+        <button type="button" class="preset-btn" data-view="iso-sw">Iso SW</button>
+        <button type="button" class="preset-btn" data-view="front">Front</button>
+        <button type="button" class="preset-btn" data-view="right">Right</button>
+        <button type="button" class="preset-btn" data-view="top">Top</button>
+        <button type="button" class="preset-btn" data-view="hero">Hero 3/4</button>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Azimuth</span><strong id="cam-az-val">45°</strong></div>
+        <input id="cam-az" type="range" min="0" max="360" step="1" value="45">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Elevation</span><strong id="cam-el-val">35°</strong></div>
+        <input id="cam-el" type="range" min="-15" max="89" step="1" value="35">
+      </div>
+      <div class="slider-row" id="fov-wrap" hidden>
+        <div class="slider-head"><span>Perspective FOV</span><strong id="cam-fov-val">36°</strong></div>
+        <input id="cam-fov" type="range" min="18" max="65" step="1" value="36">
+      </div>
+
+      <h2>Model &amp; Colours</h2>
+      <div class="grid-2">
+        <label class="field">Geometry
+          <select id="geom-style">
+            <option value="subd" selected>Welded SubD (curved)</option>
+            <option value="ortho">Orthogonal (faceted)</option>
+            <option value="lines">Centerlines</option>
+          </select>
+        </label>
+        <label class="field">Finish
+          <select id="finish-style">
+            <option value="satin" selected>Architectural Satin</option>
+            <option value="clay">Matte Clay</option>
+            <option value="gloss">Glossy Ceramic</option>
+            <option value="metal">Brushed Metal</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field">Colour mode
+        <select id="color-mode">
+          <option value="single" selected>Single custom colour</option>
+          <option value="valency">By valency (V2 / V3 / V4)</option>
+          <option value="height">Vertical height gradient</option>
+        </select>
+      </label>
+
+      <div id="color-single-box">
+        <div class="color-row">
+          <span>Model colour</span>
+          <input id="model-color" type="color" value="#22a559">
+        </div>
+        <div class="swatches" aria-label="Quick model colours">
+          <button type="button" class="swatch" data-model-swatch="#22a559" style="background:#22a559" title="Rhino Green"></button>
+          <button type="button" class="swatch" data-model-swatch="#e8e5df" style="background:#e8e5df" title="Chalk White"></button>
+          <button type="button" class="swatch" data-model-swatch="#c76d53" style="background:#c76d53" title="Terracotta"></button>
+          <button type="button" class="swatch" data-model-swatch="#8c96a4" style="background:#8c96a4" title="Concrete Grey"></button>
+          <button type="button" class="swatch" data-model-swatch="#2b303a" style="background:#2b303a" title="Matte Charcoal"></button>
+          <button type="button" class="swatch" data-model-swatch="#2563eb" style="background:#2563eb" title="Cobalt Blue"></button>
+          <button type="button" class="swatch" data-model-swatch="#d4a039" style="background:#d4a039" title="Brushed Brass"></button>
+          <button type="button" class="swatch" data-model-swatch="#0d9488" style="background:#0d9488" title="Architectural Teal"></button>
+        </div>
+      </div>
+
+      <div id="color-valency-box" hidden>
+        <div class="color-row"><span>V4 (base / heavy)</span><input id="col-v4" type="color" value="#d97706"></div>
+        <div class="color-row"><span>V3 (middle / branch)</span><input id="col-v3" type="color" value="#7c3aed"></div>
+        <div class="color-row"><span>V2 (continuation)</span><input id="col-v2" type="color" value="#0891b2"></div>
+      </div>
+
+      <div id="color-height-box" hidden>
+        <div class="color-row"><span>Bottom colour</span><input id="col-bot" type="color" value="#1e3a5f"></div>
+        <div class="color-row"><span>Top colour</span><input id="col-top" type="color" value="#e09f3e"></div>
+      </div>
+
+      <h2>Background &amp; Clean Stage</h2>
+      <div class="color-row">
+        <span>Background colour</span>
+        <input id="bg-color" type="color" value="#f5f4f0">
+      </div>
+      <div class="swatches" aria-label="Quick background colours">
+        <button type="button" class="swatch" data-bg-swatch="#ffffff" style="background:#ffffff" title="Pure White"></button>
+        <button type="button" class="swatch" data-bg-swatch="#f5f4f0" style="background:#f5f4f0" title="Warm Paper"></button>
+        <button type="button" class="swatch" data-bg-swatch="#eef2f6" style="background:#eef2f6" title="Studio Light"></button>
+        <button type="button" class="swatch" data-bg-swatch="#161a22" style="background:#161a22" title="Dark Studio"></button>
+        <button type="button" class="swatch" data-bg-swatch="#000000" style="background:#000000" title="Pure Black"></button>
+      </div>
+      <label class="check-row"><input id="bg-transparent" type="checkbox"> Transparent background (PNG export)</label>
+      <label class="check-row"><input id="show-grid" type="checkbox"> Show floor grid</label>
+      <label class="check-row"><input id="show-boxes" type="checkbox"> Show voxel wireframe</label>
+      <label class="check-row"><input id="show-lines" type="checkbox"> Show centrelines</label>
+      <label class="check-row"><input id="show-shadow" type="checkbox" checked> Soft ground shadow</label>
+      <label class="check-row"><input id="show-caption" type="checkbox"> Show seed caption in video / PNG</label>
+
+      <h2>Assembly Animation</h2>
+      <label class="field">Assembly order
+        <select id="anim-order">
+          <option value="bottom-up" selected>Bottom-up (base → top)</option>
+          <option value="layers">Layer-by-layer sweep</option>
+          <option value="radial">Radial from base core</option>
+        </select>
+      </label>
+      <div class="grid-2">
+        <label class="field">Build (sec)<input id="anim-dur" type="number" min="1" max="20" step="0.5" value="4.5"></label>
+        <label class="field">Hold (sec)<input id="anim-hold" type="number" min="0" max="10" step="0.5" value="1.5"></label>
+      </div>
+      <label class="check-row"><input id="anim-spin" type="checkbox" checked> Gentle turntable orbit during playback</label>
+      <div class="slider-row">
+        <div class="slider-head"><span>Orbit speed</span><strong id="spin-val">18°/s</strong></div>
+        <input id="spin-speed" type="range" min="-60" max="60" step="2" value="18">
+      </div>
+
+      <h2>Export Video &amp; High-Res PNG</h2>
+      <div class="grid-2">
+        <label class="field">PNG resolution
+          <select id="png-res">
+            <option value="1920x1080">1920 × 1080 (FHD)</option>
+            <option value="2560x1440">2560 × 1440 (2K)</option>
+            <option value="3840x2160" selected>3840 × 2160 (4K)</option>
+            <option value="2048x2048">2048 × 2048 (Square)</option>
+          </select>
+        </label>
+        <label class="field">Video quality
+          <select id="vid-res">
+            <option value="1280x720">1280 × 720 (HD)</option>
+            <option value="1920x1080" selected>1920 × 1080 (FHD)</option>
+          </select>
+        </label>
+      </div>
+      <div class="export-stack">
+        <button id="export-png" type="button" class="primary">Export High-Res PNG</button>
+        <button id="export-all-png" type="button">Export PNGs for all saved seeds</button>
+        <button id="rec-one" type="button" class="record">● Record selected seed video</button>
+        <button id="rec-all" type="button" class="record">● Record ALL saved seeds reel</button>
+        <button id="rec-stop" type="button" hidden>■ Stop &amp; save recording</button>
+      </div>
+      <p class="hint">Videos record smoothly at 30 fps (high-bitrate MP4/WebM) with zero UI chrome. PNGs support up to 4K resolution and optional transparent backgrounds.</p>
+    </aside>
+  </main>
+
+  <script type="module" src="./src/render-studio-app.js"></script>
+</body>
+</html>

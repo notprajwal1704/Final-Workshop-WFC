@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>L-System Studio (Lindenmayer Systems)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel-bg: rgba(17, 24, 39, 0.9);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-glow: rgba(16, 185, 129, 0.35);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --card-bg: rgba(31, 41, 55, 0.7);
+      --danger: #ef4444;
+      --highlight: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar: Controls & Rules */
+    #sidebar {
+      width: 440px;
+      min-width: 380px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border-right: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+    }
+
+    .header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+    }
+
+    .header h1 span.badge {
+      font-size: 0.7rem;
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-content::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.15);
+      border-radius: 4px;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    select, button, input, textarea {
+      font-family: inherit;
+      outline: none;
+    }
+
+    .select-input, .text-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      transition: border-color 0.2s;
+    }
+    .select-input:hover, .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    textarea.code-area {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--panel-border);
+      color: #34d399;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      padding: 10px;
+      border-radius: 8px;
+      resize: vertical;
+      min-height: 80px;
+      user-select: text;
+    }
+    textarea.code-area:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-group-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #041810;
+      font-weight: 600;
+      border: none;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #34d399;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+    .control-row label {
+      color: var(--text-muted);
+    }
+    .control-row span.val {
+      font-family: monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 6px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Main Area */
+    #main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: radial-gradient(circle at 50% 50%, #111827 0%, #05080e 100%);
+    }
+
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating HUDs */
+    .canvas-hud-top {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .hud-badge {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-badge strong {
+      color: #fff;
+      font-family: monospace;
+    }
+
+    .canvas-hud-controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      padding: 8px 14px;
+      border-radius: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      z-index: 5;
+    }
+
+    .hud-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid transparent;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .hud-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,0.2);
+    }
+    .hud-btn.primary {
+      background: var(--accent);
+      color: #030712;
+      width: 44px;
+      height: 44px;
+    }
+    .hud-btn.primary:hover:not(:disabled) {
+      background: #34d399;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .hud-separator {
+      width: 1px;
+      height: 22px;
+      background: rgba(255,255,255,0.15);
+      margin: 0 4px;
+    }
+
+    /* String Preview Bar */
+    #string-bar {
+      height: 70px;
+      background: rgba(15, 23, 42, 0.95);
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      padding: 8px 16px;
+      z-index: 5;
+    }
+
+    .string-header {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .string-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      color: #38bdf8;
+      overflow-x: auto;
+      white-space: nowrap;
+      user-select: text;
+    }
+    .string-display::-webkit-scrollbar {
+      height: 4px;
+    }
+    .string-display::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: #1f2937;
+      border: 1px solid var(--panel-border);
+      width: 600px;
+      max-width: 90vw;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+    }
+    .modal-box h2 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .modal-box p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .modal-box table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-bottom: 16px;
+    }
+    .modal-box th, .modal-box td {
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 6px 10px;
+      text-align: left;
+    }
+    .modal-box th {
+      background: rgba(255,255,255,0.05);
+      color: var(--accent);
+    }
+    .modal-box td code {
+      color: #38bdf8;
+      font-family: monospace;
+    }
+
+    svg.icon {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Left Control Sidebar -->
+  <aside id="sidebar">
+    <div class="header">
+      <h1>
+        L-System Studio <span class="badge">Lindenmayer</span>
+      </h1>
+      <p>Formal String Rewriting & Turtle Graphics Geometry</p>
+    </div>
+
+    <div class="scroll-content">
+      
+      <!-- Preset Picker -->
+      <div class="card">
+        <div class="section-title">
+          <span>Preset System</span>
+          <button class="btn" id="btn-info" style="padding: 2px 6px; font-size: 0.7rem;">Syntax Guide</button>
+        </div>
+        <select id="preset-selector" class="select-input">
+          <optgroup label="Botanical & Organic (Branching)">
+            <option value="plant_barnsley">Barnsley Fern / Compound Leaf</option>
+            <option value="tree_fractal">Sympodial Branching Tree</option>
+            <option value="plant_bush">Stochastic Dense Bush</option>
+            <option value="seaweed">Marine Weed / Algae</option>
+          </optgroup>
+          <optgroup label="Fractal Curves & Tessellations">
+            <option value="dragon">Dragon Curve (Heighway)</option>
+            <option value="gosper">Gosper Flowsnake (Hexagonal)</option>
+            <option value="sierpinski_arrowhead">Sierpiński Arrowhead Curve</option>
+            <option value="hilbert">Hilbert Space-Filling Curve</option>
+            <option value="koch_snowflake">Koch Snowflake / Island</option>
+            <option value="penrose">Penrose P3 Aperiodic Tiling</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Axiom and Production Rules Editor -->
+      <div class="card">
+        <div class="section-title">L-System Grammar Definition</div>
+        
+        <div style="margin-bottom: 10px;">
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Axiom (Initial String $\omega$):</label>
+          <input type="text" id="input-axiom" class="text-input" style="font-family: monospace; font-weight: 600;" value="X">
+        </div>
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <label style="font-size: 0.8rem; color: var(--text-muted);">Production Rules ($P$):</label>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">one rule per line (e.g. X -> F+[[X]-X]-F[-FX]+X)</span>
+          </div>
+          <textarea id="input-rules" class="code-area" spellcheck="false" rows="4"></textarea>
+        </div>
+
+        <button id="btn-apply-custom" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+          Update Grammar
+        </button>
+      </div>
+
+      <!-- Iterations & Stepping -->
+      <div class="card">
+        <div class="section-title">Execution Controls</div>
+        <div class="btn-group">
+          <button id="btn-step" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M5 4l12 8-12 8V4z"/></svg>
+            Iterate (+1)
+          </button>
+          <button id="btn-undo" class="btn">
+            Undo (-1)
+          </button>
+        </div>
+        <div class="btn-group-3">
+          <button id="btn-reset" class="btn btn-danger">Reset ($\omega$)</button>
+          <button id="btn-randomize" class="btn">Mutate</button>
+          <button id="btn-export-svg" class="btn">SVG</button>
+        </div>
+
+        <div class="control-row" style="margin-top: 14px;">
+          <label>Iteration Level ($n$):</label>
+          <span id="level-val" class="val">4</span>
+        </div>
+        <input type="range" id="level-slider" min="0" max="7" step="1" value="4">
+
+        <div class="control-row">
+          <label>Turn Angle ($\delta$):</label>
+          <span id="angle-val" class="val">25°</span>
+        </div>
+        <input type="range" id="angle-slider" min="5" max="180" step="0.5" value="25">
+      </div>
+
+      <!-- Styling & Rendering Options -->
+      <div class="card">
+        <div class="section-title">Turtle & Visual Appearance</div>
+        
+        <div class="control-row">
+          <label>Color Palette:</label>
+          <select id="palette-select" class="select-input" style="width: 55%; padding: 4px 8px; font-size: 0.8rem;">
+            <option value="emerald">Emerald Foliage</option>
+            <option value="cyber">Cyberpunk Neon</option>
+            <option value="sunset">Warm Sunset</option>
+            <option value="depth">Branch Depth Gradient</option>
+            <option value="monochrome">Minimalist Chalk</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label>Branch Width Taper:</label>
+          <span id="taper-val" class="val">0.75</span>
+        </div>
+        <input type="range" id="taper-slider" min="0.4" max="1.0" step="0.05" value="0.75">
+
+        <div class="control-row">
+          <label>Stochastic Jitter / Noise:</label>
+          <span id="jitter-val" class="val">0%</span>
+        </div>
+        <input type="range" id="jitter-slider" min="0" max="25" step="1" value="0">
+
+        <label class="toggle-row" style="margin-top: 10px;">
+          <span>Leaf Nodes at Branch Tips</span>
+          <input type="checkbox" id="chk-show-leaves" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Animate / Grow Progressively</span>
+          <input type="checkbox" id="chk-animate">
+        </label>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- Main Canvas Area -->
+  <main id="main-area">
+    <!-- Top HUD Status -->
+    <div class="canvas-hud-top">
+      <div class="hud-badge">
+        <span>Iteration:</span>
+        <strong id="hud-iter">4</strong>
+      </div>
+      <div class="hud-badge">
+        <span>String Length:</span>
+        <strong id="hud-strlen">1,245</strong>
+      </div>
+      <div class="hud-badge">
+        <span>Segments / Nodes:</span>
+        <strong id="hud-segments">520</strong>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div id="canvas-container">
+      <canvas id="lsystem-canvas"></canvas>
+
+      <!-- Floating Controls -->
+      <div class="canvas-hud-controls">
+        <button id="hud-btn-undo" class="hud-btn" title="Previous Iteration">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+        </button>
+        <button id="hud-btn-step" class="hud-btn primary" title="Next Iteration">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="hud-btn-reset" class="hud-btn" title="Reset to Axiom">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <div class="hud-separator"></div>
+        <button id="hud-btn-fit" class="hud-btn" title="Recenter / Auto Fit View">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M15 3l2.3 2.3-2.89 2.87 1.42 1.42L18.7 6.7 21 9V3h-6zM3 9l2.3-2.3 2.87 2.89 1.42-1.42L6.7 5.3 9 3H3v6zm6 12l-2.3-2.3 2.89-2.87-1.42-1.42L5.3 17.3 3 15v6h6zm12-6l-2.3 2.3-2.87-2.89-1.42 1.42 2.89 2.87L15 21h6v-6z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- String Display Bar -->
+    <div id="string-bar">
+      <div class="string-header">
+        <span>Derivation Output ($\omega_n$)</span>
+        <span id="string-meta">Length: 0 chars</span>
+      </div>
+      <div id="string-display" class="string-display">
+        F
+      </div>
+    </div>
+  </main>
+
+  <!-- Help / Syntax Modal -->
+  <div id="info-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>L-System & Turtle Graphics Syntax</h2>
+      <p>An <strong>L-System</strong> (Aristid Lindenmayer, 1968) is a parallel string rewriting grammar evaluated via 2D turtle geometry:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Turtle Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>F</code>, <code>G</code></td>
+            <td>Draw forward by distance $d$</td>
+          </tr>
+          <tr>
+            <td><code>f</code></td>
+            <td>Move forward without drawing</td>
+          </tr>
+          <tr>
+            <td><code>+</code></td>
+            <td>Turn clockwise by angle $\delta$</td>
+          </tr>
+          <tr>
+            <td><code>-</code></td>
+            <td>Turn counter-clockwise by angle $\delta$</td>
+          </tr>
+          <tr>
+            <td><code>[</code></td>
+            <td>Push turtle state (position, angle, branch depth) onto stack</td>
+          </tr>
+          <tr>
+            <td><code>]</code></td>
+            <td>Pop turtle state from stack (returns to branching junction)</td>
+          </tr>
+          <tr>
+            <td><code>X</code>, <code>Y</code>, <code>A</code>, <code>B</code></td>
+            <td>Syntactic variables / controllers (no drawing)</td>
+          </tr>
+          <tr>
+            <td><code>|</code></td>
+            <td>Reverse direction (turn 180°)</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size: 0.8rem; color: var(--text-muted);">
+        <strong>Tip:</strong> Rules can be entered as <code>X -> F+[[X]-X]-F[-FX]+X</code>. You can write stochastic/probabilistic L-systems or parametric structures directly!
+      </p>
+      <button id="modal-close" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Close Guide</button>
+    </div>
+  </div>
+
+  <script>
+    /* ====================================================================
+       L-SYSTEM PRESETS & GRAMMAR ENGINE
+       ==================================================================== */
+    const PRESETS = {
+      plant_barnsley: {
+        name: "Barnsley Fern / Compound Leaf",
+        axiom: "X",
+        rules: {
+          "X": "F+[[X]-X]-F[-FX]+X",
+          "F": "FF"
+        },
+        angle: 25,
+        defaultLevel: 4,
+        maxLevel: 6,
+        baseAngle: -90,
+        taper: 0.8
+      },
+      tree_fractal: {
+        name: "Sympodial Branching Tree",
+        axiom: "F",
+        rules: {
+          "F": "FF+[+F-F-F]-[-F+F+F]"
+        },
+        angle: 22.5,
+        defaultLevel: 4,
+        maxLevel: 5,
+        baseAngle: -90,
+        taper: 0.7
+      },
+      plant_bush: {
+        name: "Stochastic Dense Bush",
+        axiom: "Y",
+        rules: {
+          "Y": "X[-FFF][+FFF]FY",
+          "X": "Y[+FFF][-FFF]FX"
+        },
+        angle: 25.7,
+        defaultLevel: 5,
+        maxLevel: 6,
+        baseAngle: -90,
+        taper: 0.75
+      },
+      seaweed: {
+        name: "Marine Weed / Algae",
+        axiom: "F",
+        rules: {
+          "F": "F[+F]F[-F][F]"
+        },
+        angle: 20,
+        defaultLevel: 4,
+        maxLevel: 5,
+        baseAngle: -90,
+        taper: 0.72
+      },
+      dragon: {
+        name: "Dragon Curve (Heighway)",
+        axiom: "FX",
+        rules: {
+          "X": "X+YF+",
+          "Y": "-FX-Y"
+        },
+        angle: 90,
+        defaultLevel: 10,
+        maxLevel: 14,
+        baseAngle: 0,
+        taper: 1.0
+      },
+      gosper: {
+        name: "Gosper Flowsnake (Hexagonal)",
+        axiom: "A",
+        rules: {
+          "A": "A-B--B+A++AA+B-",
+          "B": "+A-BB--B-A++A+B"
+        },
+        angle: 60,
+        defaultLevel: 4,
+        maxLevel: 5,
+        baseAngle: 0,
+        taper: 1.0
+      },
+      sierpinski_arrowhead: {
+        name: "Sierpiński Arrowhead Curve",
+        axiom: "A",
+        rules: {
+          "A": "B-A-B",
+          "B": "A+B+A"
+        },
+        angle: 60,
+        defaultLevel: 6,
+        maxLevel: 8,
+        baseAngle: 0,
+        taper: 1.0
+      },
+      hilbert: {
+        name: "Hilbert Space-Filling Curve",
+        axiom: "L",
+        rules: {
+          "L": "+RF-LFL-FR+",
+          "R": "-LF+RFR+FL-"
+        },
+        angle: 90,
+        defaultLevel: 5,
+        maxLevel: 7,
+        baseAngle: 0,
+        taper: 1.0
+      },
+      koch_snowflake: {
+        name: "Koch Snowflake",
+        axiom: "F--F--F",
+        rules: {
+          "F": "F+F--F+F"
+        },
+        angle: 60,
+        defaultLevel: 4,
+        maxLevel: 5,
+        baseAngle: 0,
+        taper: 1.0
+      },
+      penrose: {
+        name: "Penrose P3 Aperiodic Tiling",
+        axiom: "[7]++[7]++[7]++[7]++[7]",
+        rules: {
+          "6": "81++91----21[-81----71]++",
+          "7": "+81--91[---61--71]+",
+          "8": "-61++71[+++81++91]-",
+          "9": "--81++++61[+91++++71]--71",
+          "1": ""
+        },
+        angle: 36,
+        defaultLevel: 4,
+        maxLevel: 5,
+        baseAngle: 0,
+        taper: 1.0
+      }
+    };
+
+    /* ====================================================================
+       COLOR PALETTES
+       ==================================================================== */
+    const PALETTES = {
+      emerald: {
+        bg: "#0b0f17",
+        stem: (depth, maxDepth) => {
+          const t = depth / Math.max(1, maxDepth);
+          const r = Math.round(180 * (1 - t) + 16 * t);
+          const g = Math.round(120 * (1 - t) + 185 * t);
+          const b = Math.round(80 * (1 - t) + 129 * t);
+          return `rgb(${r}, ${g}, ${b})`;
+        },
+        leaf: "#34d399"
+      },
+      cyber: {
+        bg: "#050811",
+        stem: (depth, maxDepth) => {
+          const t = depth / Math.max(1, maxDepth);
+          return t > 0.5 ? "#f43f5e" : "#06b6d4";
+        },
+        leaf: "#e879f9"
+      },
+      sunset: {
+        bg: "#0c0a14",
+        stem: (depth, maxDepth) => {
+          const t = depth / Math.max(1, maxDepth);
+          const r = 245;
+          const g = Math.round(158 * (1 - t) + 80 * t);
+          const b = Math.round(11 * (1 - t) + 120 * t);
+          return `rgb(${r}, ${g}, ${b})`;
+        },
+        leaf: "#fb923c"
+      },
+      depth: {
+        bg: "#0b0f17",
+        stem: (depth, maxDepth) => {
+          const hue = 160 + (depth * 25) % 180;
+          return `hsl(${hue}, 85%, 55%)`;
+        },
+        leaf: "#38bdf8"
+      },
+      monochrome: {
+        bg: "#111827",
+        stem: (depth, maxDepth) => `rgba(243, 244, 246, ${Math.max(0.3, 1 - depth*0.12)})`,
+        leaf: "#ffffff"
+      }
+    };
+
+    /* ====================================================================
+       STUDIO APP CONTROLLER
+       ==================================================================== */
+    class LSystemStudio {
+      constructor() {
+        this.currentPresetKey = "plant_barnsley";
+        this.axiom = "X";
+        this.rules = {};
+        this.angleDeg = 25;
+        this.level = 4;
+        this.maxLevel = 6;
+        this.baseAngle = -90;
+        this.taper = 0.75;
+        this.jitter = 0;
+        this.showLeaves = true;
+        this.currentPalette = "emerald";
+
+        // Viewport transform
+        this.pan = { x: 0, y: 0 };
+        this.zoom = 1;
+        this.isDragging = false;
+        this.lastMouse = { x: 0, y: 0 };
+
+        // Cached derivation string
+        this.derivedString = "";
+        this.segments = [];
+        this.leaves = [];
+
+        this.initDOM();
+        this.initCanvas();
+        this.loadPreset(this.currentPresetKey);
+      }
+
+      initDOM() {
+        this.canvas = document.getElementById("lsystem-canvas");
+        this.ctx = this.canvas.getContext("2d");
+
+        this.presetSelect = document.getElementById("preset-selector");
+        this.inputAxiom = document.getElementById("input-axiom");
+        this.inputRules = document.getElementById("input-rules");
+        this.btnApplyCustom = document.getElementById("btn-apply-custom");
+
+        // Buttons
+        this.btnStep = document.getElementById("btn-step");
+        this.btnUndo = document.getElementById("btn-undo");
+        this.btnReset = document.getElementById("btn-reset");
+        this.btnRandomize = document.getElementById("btn-randomize");
+        this.btnExportSvg = document.getElementById("btn-export-svg");
+
+        // HUD Buttons
+        this.hudBtnStep = document.getElementById("hud-btn-step");
+        this.hudBtnUndo = document.getElementById("hud-btn-undo");
+        this.hudBtnReset = document.getElementById("hud-btn-reset");
+        this.hudBtnFit = document.getElementById("hud-btn-fit");
+
+        // Sliders
+        this.levelSlider = document.getElementById("level-slider");
+        this.levelVal = document.getElementById("level-val");
+        this.angleSlider = document.getElementById("angle-slider");
+        this.angleVal = document.getElementById("angle-val");
+        this.taperSlider = document.getElementById("taper-slider");
+        this.taperVal = document.getElementById("taper-val");
+        this.jitterSlider = document.getElementById("jitter-slider");
+        this.jitterVal = document.getElementById("jitter-val");
+
+        // Options
+        this.paletteSelect = document.getElementById("palette-select");
+        this.chkLeaves = document.getElementById("chk-show-leaves");
+
+        // HUD texts
+        this.hudIter = document.getElementById("hud-iter");
+        this.hudStrlen = document.getElementById("hud-strlen");
+        this.hudSegments = document.getElementById("hud-segments");
+        this.stringDisplay = document.getElementById("string-display");
+        this.stringMeta = document.getElementById("string-meta");
+
+        // Event Listeners
+        this.presetSelect.addEventListener("change", (e) => this.loadPreset(e.target.value));
+        this.btnApplyCustom.addEventListener("click", () => this.applyCustomGrammar());
+
+        this.btnStep.addEventListener("click", () => this.setLevel(this.level + 1));
+        this.hudBtnStep.addEventListener("click", () => this.setLevel(this.level + 1));
+        this.btnUndo.addEventListener("click", () => this.setLevel(this.level - 1));
+        this.hudBtnUndo.addEventListener("click", () => this.setLevel(this.level - 1));
+        this.btnReset.addEventListener("click", () => this.setLevel(0));
+        this.hudBtnReset.addEventListener("click", () => this.setLevel(0));
+        this.hudBtnFit.addEventListener("click", () => this.fitView());
+
+        this.btnRandomize.addEventListener("click", () => {
+          this.angleDeg = Math.round((15 + Math.random() * 65) * 10) / 10;
+          this.angleSlider.value = this.angleDeg;
+          this.angleVal.innerText = `${this.angleDeg}°`;
+          this.computeAndRender();
+        });
+
+        this.btnExportSvg.addEventListener("click", () => this.exportSVG());
+
+        this.levelSlider.addEventListener("input", (e) => {
+          this.setLevel(Number(e.target.value));
+        });
+
+        this.angleSlider.addEventListener("input", (e) => {
+          this.angleDeg = Number(e.target.value);
+          this.angleVal.innerText = `${this.angleDeg}°`;
+          this.computeGeometry();
+          this.render();
+        });
+
+        this.taperSlider.addEventListener("input", (e) => {
+          this.taper = Number(e.target.value);
+          this.taperVal.innerText = this.taper;
+          this.computeGeometry();
+          this.render();
+        });
+
+        this.jitterSlider.addEventListener("input", (e) => {
+          this.jitter = Number(e.target.value);
+          this.jitterVal.innerText = `${this.jitter}%`;
+          this.computeGeometry();
+          this.render();
+        });
+
+        this.paletteSelect.addEventListener("change", (e) => {
+          this.currentPalette = e.target.value;
+          this.render();
+        });
+
+        this.chkLeaves.addEventListener("change", (e) => {
+          this.showLeaves = e.target.checked;
+          this.render();
+        });
+
+        // Modal
+        const modal = document.getElementById("info-modal");
+        document.getElementById("btn-info").addEventListener("click", () => modal.classList.add("open"));
+        document.getElementById("modal-close").addEventListener("click", () => modal.classList.remove("open"));
+        modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+      }
+
+      initCanvas() {
+        const resize = () => {
+          const rect = this.canvas.parentElement.getBoundingClientRect();
+          this.canvas.width = rect.width;
+          this.canvas.height = rect.height;
+          this.render();
+        };
+        window.addEventListener("resize", resize);
+        setTimeout(resize, 50);
+
+        // Pan and Zoom
+        const el = this.canvas;
+        el.addEventListener("mousedown", (e) => {
+          this.isDragging = true;
+          this.lastMouse = { x: e.clientX, y: e.clientY };
+        });
+        window.addEventListener("mousemove", (e) => {
+          if (!this.isDragging) return;
+          const dx = e.clientX - this.lastMouse.x;
+          const dy = e.clientY - this.lastMouse.y;
+          this.pan.x += dx;
+          this.pan.y += dy;
+          this.lastMouse = { x: e.clientX, y: e.clientY };
+          this.render();
+        });
+        window.addEventListener("mouseup", () => this.isDragging = false);
+
+        el.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+          const mouseX = e.clientX - el.getBoundingClientRect().left;
+          const mouseY = e.clientY - el.getBoundingClientRect().top;
+
+          const cx = this.canvas.width / 2 + this.pan.x;
+          const cy = this.canvas.height / 2 + this.pan.y;
+
+          this.pan.x = mouseX - (mouseX - cx) * zoomFactor - this.canvas.width / 2;
+          this.pan.y = mouseY - (mouseY - cy) * zoomFactor - this.canvas.height / 2;
+          this.zoom *= zoomFactor;
+          this.render();
+        }, { passive: false });
+      }
+
+      loadPreset(key) {
+        this.currentPresetKey = key;
+        const p = PRESETS[key];
+        this.axiom = p.axiom;
+        this.rules = { ...p.rules };
+        this.angleDeg = p.angle;
+        this.level = p.defaultLevel;
+        this.maxLevel = p.maxLevel || 6;
+        this.baseAngle = p.baseAngle || 0;
+        this.taper = p.taper || 0.75;
+
+        // Populate sidebar inputs
+        this.inputAxiom.value = this.axiom;
+        let ruleStr = "";
+        for (const [k, v] of Object.entries(this.rules)) {
+          ruleStr += `${k} -> ${v}\n`;
+        }
+        this.inputRules.value = ruleStr.trim();
+
+        this.levelSlider.max = this.maxLevel;
+        this.levelSlider.value = this.level;
+        this.levelVal.innerText = this.level;
+
+        this.angleSlider.value = this.angleDeg;
+        this.angleVal.innerText = `${this.angleDeg}°`;
+
+        this.taperSlider.value = this.taper;
+        this.taperVal.innerText = this.taper;
+
+        this.computeAndRender(true);
+      }
+
+      applyCustomGrammar() {
+        this.axiom = this.inputAxiom.value.trim().toUpperCase();
+        const lines = this.inputRules.value.split("\n");
+        const newRules = {};
+        for (const line of lines) {
+          const parts = line.split("->").map(s => s.trim());
+          if (parts.length === 2 && parts[0]) {
+            newRules[parts[0]] = parts[1];
+          }
+        }
+        this.rules = newRules;
+        this.computeAndRender(true);
+      }
+
+      setLevel(newLevel) {
+        if (newLevel < 0 || newLevel > this.maxLevel) return;
+        this.level = newLevel;
+        this.levelSlider.value = this.level;
+        this.levelVal.innerText = this.level;
+        this.computeAndRender(false);
+      }
+
+      // Parallel string rewriting
+      deriveString(iterations) {
+        let current = this.axiom;
+        for (let i = 0; i < iterations; i++) {
+          let next = "";
+          for (let j = 0; j < current.length; j++) {
+            const char = current[j];
+            if (this.rules[char] !== undefined) {
+              next += this.rules[char];
+            } else {
+              next += char;
+            }
+          }
+          current = next;
+          // Guard against runaway memory (e.g. > 1 million chars)
+          if (current.length > 500000) break;
+        }
+        return current;
+      }
+
+      // Turtle Graphics geometry interpreter
+      computeGeometry() {
+        const str = this.derivedString;
+        const rad = (this.angleDeg * Math.PI) / 180;
+        const stack = [];
+
+        let x = 0;
+        let y = 0;
+        let angle = (this.baseAngle * Math.PI) / 180;
+        let stepLen = 20;
+        let depth = 0;
+        let maxDepthFound = 0;
+
+        const segments = [];
+        const leaves = [];
+
+        // Pseudo-random seeded jitter
+        let seed = 42;
+        const pseudoRand = () => {
+          seed = (seed * 9301 + 49297) % 233280;
+          return seed / 233280;
+        };
+
+        for (let i = 0; i < str.length; i++) {
+          const char = str[i];
+
+          if (char === "F" || char === "G" || char === "A" || char === "B" || char === "1") {
+            const actualLen = stepLen;
+            const jitterAngle = this.jitter > 0 ? (pseudoRand() - 0.5) * (this.jitter / 100) * 0.8 : 0;
+            const nx = x + actualLen * Math.cos(angle + jitterAngle);
+            const ny = y + actualLen * Math.sin(angle + jitterAngle);
+
+            segments.push({
+              x1: x, y1: y,
+              x2: nx, y2: ny,
+              depth: depth
+            });
+
+            x = nx;
+            y = ny;
+          } else if (char === "f") {
+            x += stepLen * Math.cos(angle);
+            y += stepLen * Math.sin(angle);
+          } else if (char === "+") {
+            const j = this.jitter > 0 ? (pseudoRand() - 0.5) * (this.jitter / 100) * rad * 0.5 : 0;
+            angle += rad + j;
+          } else if (char === "-") {
+            const j = this.jitter > 0 ? (pseudoRand() - 0.5) * (this.jitter / 100) * rad * 0.5 : 0;
+            angle -= rad + j;
+          } else if (char === "|") {
+            angle += Math.PI;
+          } else if (char === "[") {
+            stack.push({ x, y, angle, depth, stepLen });
+            depth++;
+            maxDepthFound = Math.max(maxDepthFound, depth);
+            stepLen *= this.taper;
+          } else if (char === "]") {
+            if (this.showLeaves && depth > 1) {
+              leaves.push({ x, y, depth });
+            }
+            if (stack.length > 0) {
+              const state = stack.pop();
+              x = state.x;
+              y = state.y;
+              angle = state.angle;
+              depth = state.depth;
+              stepLen = state.stepLen;
+            }
+          }
+        }
+
+        this.segments = segments;
+        this.leaves = leaves;
+        this.maxDepthFound = maxDepthFound;
+      }
+
+      computeAndRender(recenter = false) {
+        this.derivedString = this.deriveString(this.level);
+        this.computeGeometry();
+
+        // Update HUD
+        this.hudIter.innerText = this.level;
+        this.hudStrlen.innerText = this.derivedString.length.toLocaleString();
+        this.hudSegments.innerText = this.segments.length.toLocaleString();
+
+        const previewLimit = 400;
+        this.stringDisplay.innerText = this.derivedString.length > previewLimit 
+          ? this.derivedString.slice(0, previewLimit) + ` ... (+${(this.derivedString.length - previewLimit).toLocaleString()} chars)`
+          : this.derivedString;
+        this.stringMeta.innerText = `Length: ${this.derivedString.length.toLocaleString()} chars`;
+
+        this.hudBtnUndo.disabled = (this.level === 0);
+        this.hudBtnStep.disabled = (this.level >= this.maxLevel);
+
+        if (recenter) {
+          this.fitView();
+        } else {
+          this.render();
+        }
+      }
+
+      fitView() {
+        if (this.segments.length === 0) {
+          this.pan = { x: 0, y: 0 };
+          this.zoom = 1;
+          this.render();
+          return;
+        }
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const s of this.segments) {
+          minX = Math.min(minX, s.x1, s.x2);
+          maxX = Math.max(maxX, s.x1, s.x2);
+          minY = Math.min(minY, s.y1, s.y2);
+          maxY = Math.max(maxY, s.y1, s.y2);
+        }
+
+        const spanW = maxX - minX || 200;
+        const spanH = maxY - minY || 200;
+        const cW = this.canvas.width;
+        const cH = this.canvas.height;
+
+        this.zoom = Math.min((cW - 140) / spanW, (cH - 140) / spanH, 1.8);
+        this.pan = {
+          x: -(minX + maxX)/2 * this.zoom,
+          y: -(minY + maxY)/2 * this.zoom
+        };
+        this.render();
+      }
+
+      render() {
+        const ctx = this.ctx;
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        const palette = PALETTES[this.currentPalette] || PALETTES.emerald;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.translate(w / 2 + this.pan.x, h / 2 + this.pan.y);
+        ctx.scale(this.zoom, this.zoom);
+
+        // Draw background grid
+        this.renderGrid(ctx);
+
+        // Draw Segments
+        const maxD = Math.max(1, this.maxDepthFound || 1);
+        ctx.lineCap = "round";
+
+        for (const s of this.segments) {
+          ctx.beginPath();
+          ctx.moveTo(s.x1, s.y1);
+          ctx.lineTo(s.x2, s.y2);
+
+          const branchWidth = Math.max(1, (1 + (maxD - s.depth) * 0.8) / this.zoom);
+          ctx.lineWidth = branchWidth;
+          ctx.strokeStyle = palette.stem(s.depth, maxD);
+          ctx.stroke();
+        }
+
+        // Draw Leaves
+        if (this.showLeaves && this.leaves.length > 0) {
+          ctx.fillStyle = palette.leaf;
+          const leafRadius = Math.max(2, 3.5 / this.zoom);
+          for (const l of this.leaves) {
+            ctx.beginPath();
+            ctx.arc(l.x, l.y, leafRadius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      renderGrid(ctx) {
+        const step = 50;
+        const range = 1500;
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+        ctx.lineWidth = 1 / this.zoom;
+        ctx.beginPath();
+        for (let x = -range; x <= range; x += step) {
+          ctx.moveTo(x, -range);
+          ctx.lineTo(x, range);
+        }
+        for (let y = -range; y <= range; y += step) {
+          ctx.moveTo(-range, y);
+          ctx.lineTo(range, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      exportSVG() {
+        if (this.segments.length === 0) return;
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const s of this.segments) {
+          minX = Math.min(minX, s.x1, s.x2);
+          maxX = Math.max(maxX, s.x1, s.x2);
+          minY = Math.min(minY, s.y1, s.y2);
+          maxY = Math.max(maxY, s.y1, s.y2);
+        }
+
+        const pad = 40;
+        const w = Math.round(maxX - minX + pad * 2);
+        const h = Math.round(maxY - minY + pad * 2);
+        const ox = Math.round(minX - pad);
+        const oy = Math.round(minY - pad);
+        const maxD = Math.max(1, this.maxDepthFound || 1);
+        const palette = PALETTES[this.currentPalette];
+
+        let svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ox} ${oy} ${w} ${h}" width="${w}" height="${h}">\n`;
+        svg += `  <rect x="${ox}" y="${oy}" width="${w}" height="${h}" fill="${palette.bg}" />\n`;
+
+        for (const s of this.segments) {
+          const col = palette.stem(s.depth, maxD);
+          const strokeW = Math.max(1, (1 + (maxD - s.depth) * 0.6));
+          svg += `  <line x1="${s.x1.toFixed(2)}" y1="${s.y1.toFixed(2)}" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${col}" stroke-width="${strokeW.toFixed(2)}" stroke-linecap="round" />\n`;
+        }
+
+        if (this.showLeaves) {
+          for (const l of this.leaves) {
+            svg += `  <circle cx="${l.x.toFixed(2)}" cy="${l.y.toFixed(2)}" r="3" fill="${palette.leaf}" />\n`;
+          }
+        }
+
+        svg += `</svg>`;
+
+        const blob = new Blob([svg], { type: "image/svg+xml" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `lsystem_${this.currentPresetKey}_level${this.level}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    // Launch on load
+    window.addEventListener("DOMContentLoaded", () => {
+      window.app = new LSystemStudio();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "revision": 1796266059514,
+  "settings": {
+    "size": 500,
+    "hierarchy": false,
+    "base": 4,
+    "middle": 3,
+    "top": 3,
+    "boundaries": true,
+    "animationSpeed": 12,
+    "angleRule": true,
+    "angleMin": 120,
+    "angleMax": 180,
+    "groupRotations": true,
+    "capBoundary": true,
+    "boundaryMode": "outer",
+    "outcomeCount": 4,
+    "avoidSymmetry": true,
+    "shapeScaleVersion": 1,
+    "shapePreset": "dome",
+    "lastGrid": {
+      "nx": 3,
+      "ny": 6,
+      "nz": 3
+    },
+    "requireGroundSupport": true,
+    "hierarchyScope": "base",
+    "requireBaseContact": true,
+    "showRules": false,
+    "showPalette": true,
+    "linkStems": false,
+    "seedLocked": true,
+    "generationSeed": 694667228,
+    "wfcValencyPool": "3,4",
+    "spatialLinks": false,
+    "archRules": {
+      "enabled": true,
+      "archetype": "helical",
+      "minBasePct": 100,
+      "baseV4Boost": 4,
+      "upperVoidPct": 35,
+      "minEmptyPct": 34,
+      "motifCount": 10,
+      "coherence": 0.65,
+      "bottomUp": true,
+      "layerVoidPcts": "",
+      "customRule": ""
+    }
+  }
+}

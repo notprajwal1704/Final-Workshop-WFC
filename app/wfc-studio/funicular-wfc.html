@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FUNICULAR WFC STUDIO — Discrete Wave Function Collapse Quad Surfaces</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+  <style>
+    :root {
+      --bg-cream: #f6f4eb;
+      --card-bg: #ffffff;
+      --card-border: #e2dec9;
+      --card-border-active: #15803d;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --accent-green: #15803d;
+      --accent-blue: #2563eb;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .funicular-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(246, 244, 235, 0.96);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .funicular-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .funicular-brand span.tagline {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      letter-spacing: 0.2px;
+      text-transform: none;
+      padding-left: 10px;
+      border-left: 1px solid var(--card-border);
+    }
+    .funicular-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      border: 1px solid var(--card-border);
+      background: #ffffff;
+      color: var(--text-main);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .nav-btn:hover {
+      background: #f0ede1;
+      border-color: #c9c3ab;
+    }
+    .nav-btn.primary {
+      background: var(--accent-green);
+      color: #ffffff;
+      border-color: var(--accent-green);
+    }
+    .nav-btn.primary:hover {
+      background: #166534;
+    }
+
+    /* Main Workspace Layout */
+    .funicular-workspace {
+      display: grid;
+      grid-template-columns: 320px 1fr 310px;
+      gap: 16px;
+      padding: 16px;
+      flex: 1;
+      max-width: 1720px;
+      margin: 0 auto;
+      width: calc(100% - 32px);
+      box-sizing: border-box;
+    }
+
+    /* Sidebar Panels */
+    .tool-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      height: fit-content;
+    }
+    .tool-panel-heading {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f0f0ea;
+      padding-bottom: 8px;
+    }
+
+    /* Primary WFC Action Bar */
+    .wfc-action-card {
+      background: #f7faf7;
+      border: 1px solid #cce2d2;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wfc-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+    .wfc-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+    .wfc-btn:hover {
+      background: #f2f5f2;
+    }
+    .wfc-btn.primary {
+      background: var(--accent-green);
+      color: #ffffff;
+      border-color: var(--accent-green);
+      font-size: 12px;
+    }
+    .wfc-btn.primary:hover {
+      background: #166534;
+    }
+    .wfc-btn.active {
+      background: #e2ece2;
+      border-color: #15803d;
+      color: #15803d;
+    }
+
+    /* Form Fields */
+    .param-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .param-row label {
+      font-weight: 600;
+      color: var(--text-main);
+      flex: 1;
+    }
+    .param-row input[type="range"] {
+      flex: 1.2;
+      accent-color: var(--accent-green);
+      cursor: pointer;
+    }
+    .param-row span.val {
+      min-width: 45px;
+      text-align: right;
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    /* Seed Column List */
+    .seed-col-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      background: #f8faf8;
+      border: 1px solid #d4dfd4;
+      border-radius: 6px;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .btn-remove-seed {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-weight: bold;
+      padding: 0 4px;
+    }
+
+    /* 2D Plan Grid Matrix */
+    .matrix-wrapper {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .matrix-cell {
+      aspect-ratio: 1;
+      border: 1px solid #dcd8c4;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      user-select: none;
+      transition: all 0.1s;
+    }
+    .matrix-cell:hover {
+      outline: 2px solid var(--accent-green);
+      z-index: 2;
+    }
+    .matrix-cell.superposition {
+      background: #faf9f5;
+      color: #94a3b8;
+    }
+    .matrix-cell.seed-cell {
+      box-shadow: inset 0 0 0 2px #15803d;
+    }
+    .matrix-cell .cell-num {
+      font-size: 9px;
+      font-weight: 700;
+      opacity: 0.6;
+    }
+    .matrix-cell .cell-icon {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #1f2937;
+    }
+
+    /* Center Viewport Container */
+    .viewport-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .viewport-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      position: relative;
+      height: 520px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+    #viewport-container {
+      width: 100%;
+      height: 100%;
+    }
+    .vp-floating-header {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .vp-badge-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+    }
+    .vp-badge-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .vp-toolbar {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 4px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(4px);
+    }
+    .vp-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border: 1px solid var(--card-border);
+      background: #ffffff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .vp-btn:hover {
+      background: #f5f4ed;
+    }
+
+    /* Live Stats Bar */
+    .stats-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(6px);
+      font-size: 11px;
+      gap: 16px;
+    }
+    .stats-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stats-item strong {
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+    .status-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .status-badge.ready {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .status-badge.solving {
+      background: #dbeafe;
+      color: #1d4ed8;
+      animation: pulse 1s infinite alternate;
+    }
+    .status-badge.success {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .status-badge.error {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    @keyframes pulse {
+      from { opacity: 0.6; }
+      to { opacity: 1; }
+    }
+
+    /* Progress bar */
+    .progress-track {
+      width: 90px;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-green);
+      transition: width 0.15s ease;
+    }
+
+    /* Bottom Catalogue & Outcomes Gallery */
+    .bottom-section {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .section-heading-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .catalogue-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 10px;
+    }
+    .tile-card {
+      background: #fafaf7;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .tile-card svg {
+      width: 48px;
+      height: 48px;
+    }
+    .tile-card strong {
+      font-size: 11px;
+      color: var(--text-main);
+    }
+    .tile-card span.desc {
+      font-size: 9px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    /* Outcomes Gallery */
+    .outcomes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .outcome-card {
+      background: #fdfdfc;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .outcome-card:hover {
+      border-color: var(--accent-green);
+      background: #f9fbf9;
+    }
+    .outcome-card.active {
+      border: 2px solid var(--accent-green);
+      background: #f0fdf4;
+    }
+    .oc-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .oc-seed {
+      font-family: monospace;
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+    .oc-stats {
+      font-size: 10px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .oc-bar {
+      height: 4px;
+      display: flex;
+      border-radius: 2px;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+
+    /* Status Bar Message */
+    .status-bar-message {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-top: 4px;
+      transition: all 0.2s ease;
+    }
+    .status-bar-message.success {
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: 600;
+    }
+    .status-bar-message.error {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 600;
+    }
+  </style>
+  <script>
+    if (window.location.protocol === 'file:') {
+      window.addEventListener('DOMContentLoaded', () => {
+        document.body.innerHTML = `
+          <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:80px auto;padding:32px;background:#ffffff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.12);border:1px solid #cbd5e1;text-align:center;">
+            <div style="font-size:42px;margin-bottom:12px;">⚠️</div>
+            <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin-bottom:8px;">Browser Security Notice (file:/// protocol)</h2>
+            <p style="color:#64748b;font-size:13px;line-height:1.6;margin-bottom:20px;">
+              Modern web browsers block 3D WebGL modules when opened directly by double-clicking the HTML file (CORS policy).
+            </p>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;text-align:left;font-size:13px;color:#334155;line-height:1.7;">
+              <strong style="color:#047857;display:block;margin-bottom:6px;">🚀 How to open WFC Studio:</strong>
+              1. In this folder (or on your Desktop), double-click:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <b style="background:#ecfdf5;color:#065f46;padding:2px 8px;border-radius:4px;border:1px solid #a7f3d0;">START_WINDOWS.bat</b><br>
+              2. Or on Mac / Linux in Terminal run:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <b style="background:#eff6ff;color:#1e40af;padding:2px 8px;border-radius:4px;border:1px solid #bfdbfe;">./START_MAC_LINUX.sh</b><br>
+              3. The app will launch immediately at:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <a href="http://localhost:8767/" style="color:#10b981;font-weight:700;">http://localhost:8767/</a>
+            </div>
+          </div>
+        `;
+      });
+    }
+  </script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="funicular-header">
+    <div class="funicular-brand">
+      <span>🏛 FUNICULAR WFC STUDIO</span>
+      <span class="tagline">Discrete Funicular Wave Function Collapse · Welded Quad Surfaces</span>
+    </div>
+    <div class="funicular-nav-actions">
+      <button type="button" class="nav-btn" id="btn-wfc-undo" title="Undo last change (Ctrl+Z)" disabled style="font-weight:700;">↶ Undo</button>
+      <button type="button" class="nav-btn" id="btn-wfc-redo" title="Redo last change (Ctrl+Y)" disabled style="font-weight:700;">↷ Redo</button>
+      <a href="./index.html" class="nav-btn">← WFC Voxel Studio</a>
+      <a href="./cell-studio.html" class="nav-btn" style="background:#f0fdf4;color:#166534;border-color:#bbf7d0;font-weight:700;" title="Open Cube Cell Size Studio">📐 Cube Cell Studio</a>
+      <a href="./ps/index.html" class="nav-btn" style="background:#fffbeb;color:#b45309;border-color:#fde68a;font-weight:700;" title="Open Particle-Spring Dynamic Relaxation Form Finding">⚡ Form Finding (PS 4)</a>
+      <a href="./funicular-wfc.html" class="nav-btn primary">✨ Funicular WFC</a>
+      
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="funicular-workspace">
+    <!-- Left: WFC Solver Setup & Probabilities -->
+    <div class="tool-panel">
+      <div class="tool-panel-heading">
+        <span>⚡ WFC Solver Controls</span>
+      </div>
+
+      <!-- Action Card -->
+      <div class="wfc-action-card">
+        <button type="button" class="wfc-btn primary" id="btn-solve-all" title="Collapse entire grid synchronously">
+          ▶ Run WFC Collapse
+        </button>
+        <div class="wfc-btn-row">
+          <button type="button" class="wfc-btn" id="btn-step" title="Collapse single next cell with lowest entropy">
+            Step ⤏
+          </button>
+          <button type="button" class="wfc-btn" id="btn-play-pause" title="Animate step-by-step collapse">
+            ▶ Play
+          </button>
+          <button type="button" class="wfc-btn" id="btn-reset" style="color:#b91c1c;" title="Reset superposition">
+            ↺ Reset
+          </button>
+        </div>
+        <div class="param-row" style="margin-top:4px;">
+          <label for="slider-speed">Step Speed:</label>
+          <input id="slider-speed" type="range" min="1" max="40" step="1" value="16">
+          <span class="val" id="val-speed">16 steps/s</span>
+        </div>
+      </div>
+
+      <!-- Seed & Randomize -->
+      <div class="param-row">
+        <label for="input-seed">Random Seed:</label>
+        <input id="input-seed" type="number" value="42" style="width:70px;padding:3px 6px;border:1px solid var(--card-border);border-radius:4px;font-family:monospace;font-weight:700;">
+        <button type="button" class="wfc-btn" id="btn-random-seed" style="padding:4px 8px;font-size:10px;">🎲 Random</button>
+      </div>
+
+      <!-- Grid Envelope -->
+      <div class="tool-panel-heading" style="margin-top:4px;">
+        <span>📐 Grid Envelope</span>
+      </div>
+      <div class="param-row">
+        <label for="input-grid-x">Grid Bays (X × Z):</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <input id="input-grid-x" type="number" min="2" max="16" value="6" style="width:38px;padding:2px 4px;font-family:monospace;text-align:center;">
+          <span>×</span>
+          <input id="input-grid-z" type="number" min="2" max="16" value="6" style="width:38px;padding:2px 4px;font-family:monospace;text-align:center;">
+        </div>
+      </div>
+      <div class="param-row">
+        <label for="input-grid-y">Stories (Y Layers):</label>
+        <input id="input-grid-y" type="number" min="1" max="4" value="1" style="width:50px;padding:2px 4px;font-family:monospace;text-align:center;">
+      </div>
+
+      <!-- Probability Factors -->
+      <div class="tool-panel-heading" style="margin-top:4px;">
+        <span>🎲 Module Probability Weights</span>
+        <button type="button" id="btn-balance-weights" class="wfc-btn" style="font-size:9px;padding:2px 6px;" title="Reset all to 50%">⚖ 50% All</button>
+      </div>
+
+      <div class="param-row">
+        <label for="slider-weight-quarter">Column Trumpet (4 Quads):</label>
+        <input id="slider-weight-quarter" type="range" min="0" max="100" step="5" value="50">
+        <span class="val" id="val-weight-quarter">50%</span>
+      </div>
+
+      <div class="param-row">
+        <label for="slider-weight-slab">Horizontal Floor Slab:</label>
+        <input id="slider-weight-slab" type="range" min="0" max="100" step="5" value="50">
+        <span class="val" id="val-weight-slab">50%</span>
+      </div>
+
+      <div class="param-row">
+        <label for="slider-weight-wall">Vertical Shear Fin:</label>
+        <input id="slider-weight-wall" type="range" min="0" max="100" step="5" value="20">
+        <span class="val" id="val-weight-wall">20%</span>
+      </div>
+
+      <div class="param-row">
+        <label for="slider-weight-void">Void / Open Space:</label>
+        <input id="slider-weight-void" type="range" min="0" max="100" step="5" value="35">
+        <span class="val" id="val-weight-void">35%</span>
+      </div>
+
+      <!-- Pinned Seed Columns -->
+      <div class="tool-panel-heading" style="margin-top:4px;">
+        <span>📌 Starting Seed Columns</span>
+        <button type="button" id="btn-clear-seeds" class="wfc-btn" style="font-size:9px;padding:2px 6px;color:#ef4444;">Clear</button>
+      </div>
+      <div id="seed-columns-list"></div>
+      <div class="wfc-btn-row">
+        <button type="button" class="wfc-btn" id="btn-seed-center" style="font-size:10px;">✨ Center</button>
+        <button type="button" class="wfc-btn" id="btn-seed-hypostyle" style="font-size:10px;">✨ Hypostyle</button>
+      </div>
+
+      <!-- 2D Plan Grid Matrix -->
+      <div class="tool-panel-heading" style="margin-top:4px;">
+        <span>🗺 2D Plan Matrix (Click to Stamp Seed)</span>
+      </div>
+      <div class="matrix-wrapper">
+        <div id="plan-matrix"></div>
+      </div>
+      <div id="live-status-message" class="status-bar-message">Ready to collapse.</div>
+    </div>
+
+    <!-- Center: 3D Viewport & Bottom Catalogue / Outcomes -->
+    <div class="viewport-panel">
+      <!-- 3D Viewport Container -->
+      <div class="viewport-box">
+        <div class="vp-floating-header">
+          <div class="vp-badge-title">Funicular WFC Assembly · Welded Quad Minimal Surface</div>
+          <div class="vp-badge-sub">Deterministic constraint propagation · continuous tangent seams</div>
+        </div>
+
+        <div class="vp-toolbar">
+          <button type="button" class="vp-btn" id="btn-view-iso" title="Isometric view">3D Iso</button>
+          <button type="button" class="vp-btn" id="btn-view-top" title="Top-down plan view">Plan</button>
+          <button type="button" class="vp-btn" id="btn-view-front" title="Front elevation view">Elev</button>
+          <select id="color-mode-select" class="vp-btn" style="padding:3px 6px;">
+            <option value="quadrant" selected>4 Quadrant Colors</option>
+            <option value="uniform">Uniform Celadon</option>
+            <option value="clay">Monochrome Clay</option>
+          </select>
+          <label style="display:flex;align-items:center;gap:3px;font-size:10px;font-weight:600;margin-left:4px;cursor:pointer;">
+            <input type="checkbox" id="chk-wireframe" checked style="accent-color:var(--accent-green);">
+            Wireframe
+          </label>
+          <label style="display:flex;align-items:center;gap:3px;font-size:10px;font-weight:600;margin-left:4px;cursor:pointer;">
+            <input type="checkbox" id="chk-ghost-grid" checked style="accent-color:var(--accent-green);">
+            Ghost Grid
+          </label>
+        </div>
+
+        <div id="viewport-container"></div>
+
+        <!-- Live Stats Overlay -->
+        <div class="stats-bar">
+          <div class="stats-item">
+            <span class="quiet">Cells:</span>
+            <strong id="stat-resolved">0 / 36</strong>
+            <div class="progress-track">
+              <div class="progress-fill" id="stat-progress-bar" style="width:0%;"></div>
+            </div>
+          </div>
+          <div class="stats-item">
+            <span class="quiet">Columns:</span>
+            <strong id="stat-columns">0</strong>
+          </div>
+          <div class="stats-item">
+            <span class="quiet">Vertices:</span>
+            <strong id="stat-vertices">0</strong>
+          </div>
+          <div class="stats-item">
+            <span class="quiet">Quads:</span>
+            <strong id="stat-quads">0</strong>
+          </div>
+          <div class="stats-item">
+            <span class="quiet">Decisions:</span>
+            <strong id="stat-decisions">0</strong>
+          </div>
+          <div class="stats-item">
+            <span class="quiet">Backtracks:</span>
+            <strong id="stat-backtracks">0</strong>
+          </div>
+          <div class="stats-item">
+            <span id="status-badge" class="status-badge ready">● Superposition Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Catalogue & Outcomes Gallery -->
+      <div class="bottom-section">
+        <!-- 01 / Tile Catalogue & WFC Adjacency -->
+        <div class="section-heading-tag">
+          <span>01 / TILE CATALOGUE &amp; WFC SOCKET ADJACENCY</span>
+          <span style="font-size:10px;color:var(--text-muted);text-transform:none;letter-spacing:0;">Inward throat seams strictly enforce 4-quadrant continuous circular columns</span>
+        </div>
+        <div class="catalogue-grid">
+          <!-- Quarter NW -->
+          <div class="tile-card" style="border-top:3px solid #cba1db;">
+            <svg viewBox="0 0 48 48">
+              <path d="M12 12 Q24 24 36 24 L36 36 L12 36 Z" fill="#cba1db" stroke="#2b3a36" stroke-width="1.5"/>
+              <circle cx="24" cy="24" r="3" fill="#ffffff" stroke="#2b3a36"/>
+            </svg>
+            <strong>Quarter NW</strong>
+            <span class="desc">Purple · Turn 2<br>Seam: East &amp; South</span>
+          </div>
+
+          <!-- Quarter NE -->
+          <div class="tile-card" style="border-top:3px solid #e1a876;">
+            <svg viewBox="0 0 48 48">
+              <path d="M36 12 Q24 24 12 24 L12 36 L36 36 Z" fill="#e1a876" stroke="#2b3a36" stroke-width="1.5"/>
+              <circle cx="24" cy="24" r="3" fill="#ffffff" stroke="#2b3a36"/>
+            </svg>
+            <strong>Quarter NE</strong>
+            <span class="desc">Orange · Turn 3<br>Seam: West &amp; South</span>
+          </div>
+
+          <!-- Quarter SW -->
+          <div class="tile-card" style="border-top:3px solid #71b9ba;">
+            <svg viewBox="0 0 48 48">
+              <path d="M12 36 Q24 24 36 24 L36 12 L12 12 Z" fill="#71b9ba" stroke="#2b3a36" stroke-width="1.5"/>
+              <circle cx="24" cy="24" r="3" fill="#ffffff" stroke="#2b3a36"/>
+            </svg>
+            <strong>Quarter SW</strong>
+            <span class="desc">Blue · Turn 1<br>Seam: East &amp; North</span>
+          </div>
+
+          <!-- Quarter SE -->
+          <div class="tile-card" style="border-top:3px solid #a8c873;">
+            <svg viewBox="0 0 48 48">
+              <path d="M36 36 Q24 24 12 24 L12 12 L36 12 Z" fill="#a8c873" stroke="#2b3a36" stroke-width="1.5"/>
+              <circle cx="24" cy="24" r="3" fill="#ffffff" stroke="#2b3a36"/>
+            </svg>
+            <strong>Quarter SE</strong>
+            <span class="desc">Green · Turn 0<br>Seam: West &amp; North</span>
+          </div>
+
+          <!-- Horizontal -->
+          <div class="tile-card" style="border-top:3px solid #8ba89f;">
+            <svg viewBox="0 0 48 48">
+              <polygon points="6,24 24,14 42,24 24,34" fill="#8ba89f" stroke="#2b3a36" stroke-width="1.5"/>
+            </svg>
+            <strong>Horizontal</strong>
+            <span class="desc">Floor Slab Quad<br>4-Side Flange</span>
+          </div>
+
+          <!-- Vertical -->
+          <div class="tile-card" style="border-top:3px solid #7f938d;">
+            <svg viewBox="0 0 48 48">
+              <polygon points="18,10 30,10 30,38 18,38" fill="#7f938d" stroke="#2b3a36" stroke-width="1.5"/>
+            </svg>
+            <strong>Vertical</strong>
+            <span class="desc">Shear Wall Fin<br>Axis Seam</span>
+          </div>
+
+          <!-- Null -->
+          <div class="tile-card" style="border-top:3px solid #cbd5e1;">
+            <svg viewBox="0 0 48 48">
+              <rect x="10" y="10" width="28" height="28" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 3"/>
+            </svg>
+            <strong>Null</strong>
+            <span class="desc">0 Faces<br>Open Air</span>
+          </div>
+        </div>
+
+        <!-- 02 / Seeded Outcomes Variation Gallery -->
+        <div class="section-heading-tag" style="margin-top:16px;">
+          <span>02 / SEEDED OUTCOMES VARIATION GALLERY</span>
+          <button type="button" id="btn-gen-outcomes" class="wfc-btn" style="font-size:10px;padding:3px 8px;">⟳ Re-generate 4 Variations</button>
+        </div>
+        <div class="outcomes-grid" id="outcomes-container"></div>
+      </div>
+    </div>
+
+    <!-- Right: Surface Parameters & Export -->
+    <div class="tool-panel">
+      <div class="tool-panel-heading">
+        <span>🏛 Architectural Presets</span>
+      </div>
+      <select id="preset-select" class="vp-btn" style="width:100%;padding:6px;font-size:11px;">
+        <option value="reference">Preset: Reference Assembly (Photo Match)</option>
+        <option value="hypostyle" selected>Preset: Hypostyle Vault Hall (6×6)</option>
+        <option value="canopy">Preset: Expansive Pavilion Canopy (8×8)</option>
+        <option value="tower">Preset: 2-Story Stacked Pavilion</option>
+      </select>
+
+      <div class="tool-panel-heading" style="margin-top:8px;">
+        <span>⚡ Minimal Surface Geometry</span>
+      </div>
+
+      <div class="param-row">
+        <label for="slider-waist">Waist Radius (rWaist):</label>
+        <input id="slider-waist" type="range" min="10" max="38" step="1" value="20">
+        <span class="val" id="val-waist">20 mm</span>
+      </div>
+
+      <div class="param-row">
+        <label for="slider-flare">Flare Radius (rFlare):</label>
+        <input id="slider-flare" type="range" min="30" max="55" step="1" value="46">
+        <span class="val" id="val-flare">46 mm</span>
+      </div>
+
+      <div class="param-row">
+        <label for="slider-height">Story Height (H):</label>
+        <input id="slider-height" type="range" min="40" max="140" step="5" value="80">
+        <span class="val" id="val-height">80 mm</span>
+      </div>
+
+      <div style="border-top:1px solid #f0f0ea;margin:12px 0 6px;padding-top:10px;">
+        <div class="tool-panel-heading" style="border:none;padding:0 0 8px;">
+          <span>📦 Export Quad Geometry</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button type="button" class="wfc-btn primary" id="btn-export-obj" title="Download continuous welded quad mesh for Rhino / Grasshopper / Blender">
+            📦 Export Single Mesh (.OBJ)
+          </button>
+          <button type="button" class="wfc-btn" id="btn-export-separated-obj" style="font-weight:600;background:#eff6ff;border-color:#3b82f6;color:#1d4ed8;" title="Export multi-object OBJ separated by Columns, Floor Slabs, and Vertical Fins into Rhino / Blender layers">
+            🧩 Export Separated by Parts (.OBJ)
+          </button>
+          <button type="button" class="wfc-btn" id="btn-open-selective-funicular" style="font-size:11px;" title="Choose which components (columns only, slabs only) to export and structure format">
+            🎯 Selective Export Studio...
+          </button>
+          <button type="button" class="wfc-btn" id="btn-export-json" title="Export quad cage topology for Kangaroo physics">
+            📄 Export Quad Cage (.JSON)
+          </button>
+          <button type="button" class="wfc-btn" id="btn-capture-png" title="Save high-res screenshot">
+            📷 Capture Viewport PNG
+          </button>
+        </div>
+      </div>
+    </div>
+  <!-- Funicular Selective Export Dialog -->
+  <dialog id="funicular-selective-export-dialog" style="max-width:520px;padding:24px;border-radius:12px;background:#ffffff;border:1px solid #c9ded0;box-shadow:0 8px 30px rgba(0,0,0,0.12);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span class="status-badge ready" style="font-size:10px;">🎯 FUNICULAR EXPORT STUDIO</span>
+      <button type="button" id="btn-funicular-selective-close" style="background:none;border:none;font-size:18px;cursor:pointer;color:#6b7280;">✕</button>
+    </div>
+    <h3 style="margin:4px 0 6px;font-size:16px;">Selective Quad Mesh Export</h3>
+    <p class="hint" style="margin-bottom:12px;font-size:11px;color:var(--text-muted);">Choose which architectural elements to export and whether to export as a single welded mesh or separated into parts.</p>
+
+    <!-- Component Selection -->
+    <div style="background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:12px;margin-bottom:12px;">
+      <strong style="font-size:11px;color:var(--text-main);display:block;margin-bottom:8px;">1. SELECT COMPONENTS:</strong>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="checkbox" id="chk-export-quarters" checked style="accent-color:var(--accent-green);">
+          <span>🏛 <strong>Funicular Columns</strong> (4-Quadrant Trumpets)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="checkbox" id="chk-export-slabs" checked style="accent-color:var(--accent-green);">
+          <span>⬛ <strong>Horizontal Floor Slabs</strong> (Flange plates)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="checkbox" id="chk-export-walls" checked style="accent-color:var(--accent-green);">
+          <span>⚡ <strong>Vertical Shear Fins</strong> (Wall quads)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Structure Mode -->
+    <div style="background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:12px;margin-bottom:16px;">
+      <strong style="font-size:11px;color:var(--text-main);display:block;margin-bottom:8px;">2. MESH STRUCTURE &amp; SEPARATION:</strong>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="funicular-export-structure" value="single" checked style="accent-color:var(--accent-green);margin-top:2px;">
+          <div>
+            <strong>⭐ Single Unified Mesh (.obj)</strong>
+            <div style="font-size:10px;color:var(--text-muted);">Unified continuous welded manifold surface (<code>o Funicular_Welded_Quad_Cage</code>).</div>
+          </div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="funicular-export-structure" value="type" style="accent-color:var(--accent-green);margin-top:2px;">
+          <div>
+            <strong>🧩 Separated by Element Type (.obj)</strong>
+            <div style="font-size:10px;color:var(--text-muted);">Separate named objects (<code>o Columns_Quarters</code>, <code>o Floor_Slabs</code>, <code>o Vertical_Fins</code>). In Rhino or Blender, elements land on separate layers!</div>
+          </div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="funicular-export-structure" value="cell" style="accent-color:var(--accent-green);margin-top:2px;">
+          <div>
+            <strong>▦ Separated by Grid Bay Cell (.obj)</strong>
+            <div style="font-size:10px;color:var(--text-muted);">Every cell is a separate named object (<code>o Cell_X1_Y0_Z1_quarter</code>).</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="wfc-btn primary" id="btn-funicular-selective-download" style="flex:2;padding:10px;font-size:12px;">📦 Download Exported OBJ</button>
+      <button type="button" class="wfc-btn" id="btn-funicular-selective-cancel" style="flex:1;">Cancel</button>
+    </div>
+  </dialog>
+  </main>
+
+  <script type="module" src="./src/funicular-wfc-app.js"></script>
+</body>
+</html>

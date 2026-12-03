@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Build and explore Wave Function Collapse assemblies with your own meshes, rules and spatial functions.">
+  <title>WFC Studio · Cube Faces Edition — 1, 2, 3, 4 Faces Edge-Connected (25 mm)</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+  <script>
+    if (window.location.protocol === 'file:') {
+      window.addEventListener('DOMContentLoaded', () => {
+        document.body.innerHTML = `
+          <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:80px auto;padding:32px;background:#ffffff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.12);border:1px solid #cbd5e1;text-align:center;">
+            <div style="font-size:42px;margin-bottom:12px;">⚠️</div>
+            <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin-bottom:8px;">Browser Security Notice (file:/// protocol)</h2>
+            <p style="color:#64748b;font-size:13px;line-height:1.6;margin-bottom:20px;">
+              Modern web browsers block 3D WebGL modules when opened directly by double-clicking the HTML file (CORS policy).
+            </p>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;text-align:left;font-size:13px;color:#334155;line-height:1.7;">
+              <strong style="color:#047857;display:block;margin-bottom:6px;">🚀 How to open WFC Studio:</strong>
+              1. In this folder (or on your Desktop), double-click:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <b style="background:#ecfdf5;color:#065f46;padding:2px 8px;border-radius:4px;border:1px solid #a7f3d0;">START_WINDOWS.bat</b><br>
+              2. Or on Mac / Linux in Terminal run:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <b style="background:#eff6ff;color:#1e40af;padding:2px 8px;border-radius:4px;border:1px solid #bfdbfe;">./START_MAC_LINUX.sh</b><br>
+              3. The app will launch immediately at:<br>
+                 &nbsp;&nbsp;&nbsp;&nbsp;👉 <a href="http://localhost:8767/" style="color:#10b981;font-weight:700;">http://localhost:8767/</a>
+            </div>
+          </div>
+        `;
+      });
+    }
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./cube-connected.html" aria-label="WFC Connected Cube Studio home">
+      <span class="brand-symbol" aria-hidden="true" style="color:#2563eb;">🔗</span>
+      <span>WFC<span class="brand-light" style="color:#1d4ed8;font-weight:800;">CONNECTED</span><span style="font-size:11px;font-weight:600;color:#64748b;margin-left:4px;">STUDIO</span></span>
+    </a>
+    <span class="header-divider"></span>
+    <span class="tagline">Continuous Face-to-Face Spatial Lattice &amp; Attached Cube Aggregation</span>
+    <div class="header-actions">
+      <a href="./cube-connected.html" class="small" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;padding:6px 14px;border-radius:6px;background:#3b82f6;color:#ffffff;" title="Switch to Connected Cubes Lattice">🔗 Connected Cubes →</a>
+      <a href="./surface-cubes.html" class="small primary" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;padding:6px 14px;border-radius:6px;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#ffffff;box-shadow:0 1px 3px rgba(124,58,237,0.3);" title="Active: Cube Faces & Minimal Surface Edition">📄 Cube Faces &amp; Minimal Surface ★</a>
+      <a href="./ps/index.html" class="small" target="_blank" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;padding:6px 14px;border-radius:6px;background:linear-gradient(135deg,#d97706,#b45309);color:#ffffff;" title="Open Particle-Spring Dynamic Relaxation Form Finding in a new tab">⚡ Form Finding (PS 4) →</a>
+      <a href="./cube-octet-connected.html" class="small" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;padding:6px 14px;border-radius:6px;background:linear-gradient(135deg,#d97706,#b45309);color:#ffffff;" title="Launch Connected Cube & Octa Dual Edition">🔺 Cubes & Octa Edition →</a>
+      <button id="btn-undo" class="small" title="Undo last action (Ctrl+Z)" disabled style="padding:4px 8px;font-weight:600;display:inline-flex;align-items:center;gap:3px;cursor:pointer;">↶ Undo</button><button id="btn-redo" class="small" title="Redo last action (Ctrl+Y)" disabled style="padding:4px 8px;font-weight:600;display:inline-flex;align-items:center;gap:3px;cursor:pointer;">↷ Redo</button><span id="draft-status" class="quiet">Local draft</span><button id="open-project">Open project</button><button id="save-project">Save project</button><button id="help-open" class="icon-button" aria-label="How to use WFC Studio">?</button></div>
+  </header>
+  <div style="background:#eff6ff;border-bottom:1.5px solid #bfdbfe;padding:8px 18px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#1e40af;box-shadow:inset 0 1px 3px rgba(37,99,235,0.05);">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px;">🔗</span>
+      <div>
+        <strong style="color:#1d4ed8;font-size:12px;">MINIMAL SURFACE I MODE ACTIVE:</strong>
+        <span style="color:#1e40af;">Cube Faces Edition: 1 Face (1.stl), 2 Faces (2.stl), 3 Faces (3.stl), 4 Faces (4.stl) — Each face matches adjacent cells along shared edges &amp; 25 mm parametric cell sizing.</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span id="banner-closed-loop-badge" style="background:#dcfce7;color:#15803d;font-weight:800;padding:3px 10px;border-radius:12px;font-size:11px;border:1px solid #86efac;white-space:nowrap;">🔄 Closed Loops (No Loose Ends)</span>
+      <span id="banner-connected-badge" style="background:#dbeafe;color:#1e40af;font-weight:800;padding:3px 10px;border-radius:12px;font-size:11px;border:1px solid #93c5fd;white-space:nowrap;">100% Face Interconnected</span>
+    </div>
+  </div>
+
+  <!-- ARCHITECTURAL PIPELINE / STAGE PROGRESSION -->
+  <div class="pipeline-bar" style="background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:8px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;align-items:center;gap:10px;overflow-x:auto;">
+      <span style="font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;display:flex;align-items:center;gap:4px;">
+        <span>📐</span> ARCHITECTURAL STAGES:
+      </span>
+      <div id="stage-buttons" style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="stage-btn active" data-stage="all" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;border:1.5px solid #2563eb;background:#eff6ff;color:#1d4ed8;cursor:pointer;">🎨 All 11 Modules (Active) ★</button>
+        <button type="button" class="stage-btn" data-stage="faces" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">⭐ 1-4 Faces Only</button>
+        <button type="button" class="stage-btn" data-stage="staple" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">1. Staple Poly</button>
+        <button type="button" class="stage-btn" data-stage="3up3down" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">2. 3-Up 3-Down</button>
+        <button type="button" class="stage-btn" data-stage="bridge" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">3. Bridge</button>
+        <button type="button" class="stage-btn" data-stage="extrude" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">4. Extrude Stair</button>
+        <button type="button" class="stage-btn" data-stage="perp_bridge" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">5. Bridge Perpendicular Edges</button>
+        <button type="button" class="stage-btn" data-stage="poster_tower" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">6. Poster Tower Unit</button>
+        <button type="button" class="stage-btn" data-stage="subd_minimal" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;border:1.5px solid #a855f7;background:#faf5ff;color:#7e22ce;cursor:pointer;">✨ SubD Minimal Surface</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button id="btn-toggle-subd" type="button" style="font-size:11px;font-weight:700;padding:4px 12px;border-radius:6px;border:1.5px solid #d8b4fe;background:#fdf4ff;color:#7e22ce;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="Switch between faceted sheets and smooth curved minimal surface curvature">
+        <span>✨</span> Smooth SubD Surface
+      </button>
+    </div>
+  </div>
+  <main class="workspace" inert>
+    <aside class="setup panel" aria-label="Assembly setup">
+      <div class="panel-heading"><span class="eyebrow">WORKSPACE</span><span class="pill">WFC ONLY</span></div>
+      <nav class="tabs" aria-label="Setup sections"><button data-tab="grid" class="active" aria-pressed="true">Grid</button><button data-tab="cells" aria-pressed="false">Cells</button><button data-tab="rules" aria-pressed="false">Rules</button><button data-tab="functions" aria-pressed="false">Functions</button></nav>
+      <section data-pane="grid">
+        <div class="section-title"><h1>Your assembly</h1><p>Set the space. Define what can fill it.</p></div>
+        <label class="field">Project name<input id="project-name" value="Untitled assembly" maxlength="80"></label>
+        <label class="field">WFC rule system<select id="rule-mode"><option value="colour">Your colour rules</option><option value="sockets">Face socket rules</option></select></label><p id="rule-mode-hint" class="hint">Orange and purple can stack vertically, but cannot touch sideways. Voids are valid tiles.</p>
+        <div class="segmented" aria-label="Grid dimension"><button data-dimension="2d" aria-pressed="false">2D grid</button><button data-dimension="3d" class="active" aria-pressed="true">3D volume</button></div>
+
+        <!-- MASTER CUBE CELL CONTROLLER -->
+        <div class="cube-cell-master-panel" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px 14px;margin-top:10px;margin-bottom:12px;box-shadow:0 2px 6px rgba(16,185,129,0.08);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12px;color:#166534;display:flex;align-items:center;gap:6px;">
+              <span style="font-size:16px;">📐</span> CUBE CELL SIZE CONTROLLER
+            </strong>
+            <span id="cell-pitch-badge" style="font-size:13px;font-weight:800;color:#15803d;background:#dcfce7;padding:3px 10px;border-radius:14px;border:1px solid #86efac;font-family:var(--mono);">25 mm</span>
+          </div>
+          <p class="hint" style="margin:0 0 8px;font-size:11px;color:#15803d;line-height:1.4;">
+            Current cell pitch calibrated to <strong>25 mm</strong>. Drag the slider or click presets to adjust in real time.
+          </p>
+          
+          <!-- Slider & Stepper -->
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input id="cell-size-slider" type="range" min="10" max="1000" step="5" value="25" style="flex:1;accent-color:#16a34a;height:6px;cursor:pointer;">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <input id="cell-size-mm" type="number" min="10" max="5000" step="5" value="25" style="width:70px;padding:4px 6px;font-family:var(--mono);text-align:center;font-weight:700;font-size:12px;border:1.5px solid #86efac;border-radius:6px;background:#ffffff;">
+              <span style="font-size:11px;font-weight:700;color:#166534;">mm</span>
+            </div>
+          </div>
+
+          <!-- Scale Presets -->
+          <div style="margin-top:10px;">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#166534;letter-spacing:0.5px;margin-bottom:4px;">Quick Scale Presets:</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+              <button type="button" class="small active" data-cell-pitch="25" style="padding:4px 2px;font-size:10px;font-weight:800;text-align:center;background:#15803d;color:#fff;">25 mm ⭐</button>
+              <button type="button" class="small" data-cell-pitch="50" style="padding:4px 2px;font-size:10px;text-align:center;">50 mm</button>
+              <button type="button" class="small" data-cell-pitch="100" style="padding:4px 2px;font-size:10px;text-align:center;">100 mm</button>
+              <button type="button" class="small" data-cell-pitch="150" style="padding:4px 2px;font-size:10px;text-align:center;">150 mm</button>
+              <button type="button" class="small" data-cell-pitch="200" style="padding:4px 2px;font-size:10px;text-align:center;">200 mm</button>
+              <button type="button" class="small" data-cell-pitch="300" style="padding:4px 2px;font-size:10px;text-align:center;">300 mm</button>
+              <button type="button" class="small" data-cell-pitch="500" style="padding:4px 2px;font-size:10px;text-align:center;">500 mm</button>
+              <button type="button" class="small" data-cell-pitch="1000" style="padding:4px 2px;font-size:10px;text-align:center;">1000 mm</button>
+            </div>
+          </div>
+
+          <!-- Metrology Card -->
+          <div style="margin-top:10px;padding:8px 10px;background:#ffffff;border:1px solid #dcfce7;border-radius:6px;font-size:11px;color:#1e3a1e;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+              <span>🧊 Single Cell Volume:</span>
+              <strong id="cell-vol-display" style="font-family:var(--mono);color:#15803d;">15.6 cm³ (0.02 L)</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span>🏢 Overall Envelope:</span>
+              <div>
+                <strong id="structure-envelope-display" style="font-family:var(--mono);color:#15803d;">200 × 100 × 200 mm</strong>
+                <span id="structure-envelope-meters" style="font-size:10px;color:#64748b;margin-left:2px;">(0.20 × 0.10 × 0.20 m)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scaling Mode Checkbox -->
+          <div style="margin-top:8px;display:flex;align-items:center;gap:6px;font-size:11px;color:#1e293b;">
+            <input type="checkbox" id="chk-scale-modules-cell" checked style="accent-color:#16a34a;cursor:pointer;">
+            <label for="chk-scale-modules-cell" style="cursor:pointer;font-weight:600;">Proportional Scaling (Meshes stretch to fit cell pitch)</label>
+          </div>
+
+          <button type="button" id="btn-force-25mm" class="small primary" style="width:100%;margin-top:10px;padding:6px;font-weight:700;font-size:11px;background:#15803d;color:#ffffff;border:none;border-radius:6px;cursor:pointer;">⚡ Set All Cells to Exactly 25 mm</button>
+        </div>
+
+        <!-- VERTICAL 3D ORIENTATION & MORPHOGENESIS CONTROLLER -->
+        <div class="cube-cell-master-panel" style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:10px;padding:12px 14px;margin-top:10px;margin-bottom:12px;box-shadow:0 2px 6px rgba(37,99,235,0.08);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12px;color:#1e40af;display:flex;align-items:center;gap:6px;">
+              <span style="font-size:16px;">📶</span> VERTICAL 3D PIPES &amp; ORIENTATIONS
+            </strong>
+            <span id="vertical-mode-badge" style="font-size:11px;font-weight:800;color:#1d4ed8;background:#dbeafe;padding:3px 8px;border-radius:14px;border:1px solid #93c5fd;">Vertical Active</span>
+          </div>
+          <p class="hint" style="margin:0 0 8px;font-size:11px;color:#1e40af;line-height:1.4;">
+            Pipes can climb and turn <strong>vertically</strong> (+Y / −Y) with vertical linear risers, 90° vertical elbows (curve up/down), and vertical T-junctions attached flush with zero gap.
+          </p>
+          
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" id="btn-toggle-vertical-mode" class="primary" style="flex:1;padding:6px 10px;font-size:11px;font-weight:700;background:#2563eb;border-color:#2563eb;color:#fff;">
+              📶 Full 3D Vertical &amp; Horizontal
+            </button>
+            <button type="button" id="btn-reset-horizontal-mode" class="small" style="padding:6px 10px;font-size:11px;">
+              Planar Only
+            </button>
+          </div>
+
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#1e40af;letter-spacing:0.5px;margin-bottom:4px;">Vertical Grid Presets:</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+            <button type="button" class="small" data-vert-grid="tower" style="font-size:10px;font-weight:700;padding:5px 2px;" title="Set vertical tower grid 6 × 16 × 6">🗼 Tower (16 Fl)</button>
+            <button type="button" class="small" data-vert-grid="cube" style="font-size:10px;font-weight:700;padding:5px 2px;" title="Set cubic volume 8 × 8 × 8">🧊 Cube (8 Fl)</button>
+            <button type="button" class="small" data-vert-grid="slab" style="font-size:10px;font-weight:700;padding:5px 2px;" title="Set horizontal slab 10 × 4 × 10">🏢 Slab (4 Fl)</button>
+          </div>
+        </div>
+
+        <!-- CLOSED LOOPS / NO LOOSE ENDS CONTROLLER -->
+        <div class="cube-cell-master-panel" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px 14px;margin-top:10px;margin-bottom:12px;box-shadow:0 2px 6px rgba(22,163,74,0.08);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12px;color:#166534;display:flex;align-items:center;gap:6px;">
+              <span style="font-size:16px;">🔄</span> CLOSED LOOPS RULE (NO LOOSE ENDS)
+            </strong>
+            <span id="closed-loop-badge" style="font-size:11px;font-weight:800;color:#15803d;background:#dcfce7;padding:3px 8px;border-radius:14px;border:1px solid #86efac;">Closed Loops Active</span>
+          </div>
+          <p class="hint" style="margin:0 0 8px;font-size:11px;color:#166534;line-height:1.4;">
+            Enforces continuous closed loops where all active pipe ports connect to adjacent modules with <strong>zero dead-ends or open pipe terminations</strong> facing the exterior or empty space.
+          </p>
+          
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btn-toggle-closed-loops" class="primary" style="flex:1;padding:6px 10px;font-size:11px;font-weight:700;background:#16a34a;border-color:#16a34a;color:#fff;">
+              🔒 Strictly Closed Loops
+            </button>
+            <button type="button" id="btn-allow-open-ends" class="small" style="padding:6px 10px;font-size:11px;">
+              Allow Open Ends
+            </button>
+          </div>
+        </div>
+        <input id="cell-size" type="hidden" value="25 × 25 × 25 mm">
+  
+        <div class="section-label">NUMBER OF CELLS (X, Y, Z FREEDOM)</div>
+        <div class="dimensions"><label class="field">X <span>width</span><input id="grid-x" type="number" min="1" max="64" value="8"></label><label class="field">Y <span>height / layers</span><input id="grid-y" type="number" min="1" max="64" value="4"></label><label class="field">Z <span>depth</span><input id="grid-z" type="number" min="1" max="64" value="8"></label></div>
+        <div class="cell-total"><strong id="cell-total">256</strong><span>total cells</span><span class="quiet">≤ 8,192</span></div>
+        <div class="envelope-summary-card" style="margin-top:8px;margin-bottom:8px;background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:8px 10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:11px;color:var(--ink);display:flex;align-items:center;gap:4px;"><span>🧱</span> 3D Cell Envelope</strong>
+            <span id="envelope-badge" class="badge" style="font-size:10px;padding:2px 6px;border-radius:4px;background:#e2ece2;color:#1e3a1e;font-weight:600;">Full Grid (100%)</span>
+          </div>
+          <p class="hint" style="margin:3px 0 6px;font-size:10px;">Sculpt custom non-rectangular massing: L-shapes, courtyards, terraces or cantilevers.</p>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btn-open-sculpt-pane" class="small primary" style="flex:1;font-weight:600;padding:5px 8px;font-size:11px;">🧱 Sculpt 3D Cells</button>
+            <button type="button" id="btn-reset-envelope" class="small" style="font-size:10px;padding:3px 6px;" title="Reset envelope to 100% full grid">Reset Full Box</button>
+          </div>
+        </div>
+        
+        <label class="field">Boundary rule<select id="boundary"><option value="open">Open — no exterior constraint</option><option value="closed">Closed — empty exterior sockets</option><option value="wrap">Periodic — opposite edges connect</option></select></label>
+        <div class="two-columns"><label class="field">Void cells<select id="void-generation"><option value="allowed">Allowed</option><option value="excluded">Excluded</option></select></label><label class="field">Void weight<input id="void-weight" type="number" min="0" max="10000" step="0.1" value="0.8"></label></div><p class="hint">Void weight biases empty space; connection rules determine the final amount. Generate to apply.</p>
+        <div class="first-cell-section">
+          <div class="section-label">ALLOCATE STARTING CELL (WFC GROWTH)</div>
+          <p id="first-cell-summary" class="hint">The WFC simulation collapses this cell first and branches through neighbours.</p>
+          <div class="dimensions">
+            <label class="field">Origin X<input id="origin-x" type="number" min="0" value="4"></label>
+            <label class="field">Origin Y<input id="origin-y" type="number" min="0" value="0"></label>
+            <label class="field">Origin Z<input id="origin-z" type="number" min="0" value="4"></label>
+          </div>
+          <div class="two-columns" style="margin-top:6px;">
+            <label class="field">Seed module<select id="origin-module"><option value="">Automatic (solver picks)</option></select></label>
+            <label class="field">Seed rotation<select id="origin-rotation"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></label>
+          </div>
+          <button id="btn-start-wfc-growth" class="primary full" style="margin-top:10px;justify-content:center;padding:10px 12px;font-weight:600;">▶ Start WFC Collapse from Origin</button>
+          <div class="first-cell-actions" style="margin-top:6px;">
+            <button id="pick-growth-origin" class="full">Pick cell in 3D ↗</button>
+            <button id="edit-first-cell" style="display:none;" aria-hidden="true"></button>
+            <button id="clear-first-cell" disabled>Clear origin</button>
+          </div>
+          <label class="growth-option"><input id="grow-from-pins" type="checkbox" checked>Grow connected branch from seed</label>
+          <label class="growth-option" style="margin-top:6px;background:#f3f8f3;border:1px solid #cce2d2;border-radius:6px;padding:6px 8px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="lock-all-rotations" type="checkbox" style="accent-color:var(--green);"><span style="font-size:11px;font-weight:600;color:var(--ink);">🔒 Lock All Module Rotations</span><span class="quiet" style="font-size:10px;margin-left:auto;">Strict no-rotate mode</span></label>
+        </div>
+        <div class="separator"></div><div class="section-label">EXPLORE VARIATIONS</div>
+        <div class="two-columns"><label class="field">Random seed<input id="seed" type="number" step="1" value="42"></label><label class="field">Outcomes<input id="outcome-count" type="number" min="1" max="8" value="4"></label></div>
+        <p class="hint">The same seed and rules reproduce the same result. Each outcome uses the next seed.</p>
+      </section>
+      <section data-pane="cells" hidden>
+        <div class="section-title">
+          <h1>Cellular Space &amp; Cells</h1>
+          <p>Generate non-orthogonal spatial cells (Voronoi, Triangulated, Hex) and act on individual cells.</p>
+        </div>
+
+        <!-- 1. Cellular Lattice System -->
+        <div class="section-label">CELL BOX ENVELOPES &amp; LATTICE</div>
+        <label class="field">Display Cell Envelopes
+          <select id="cell-box-scope">
+            <option value="colored_and_pins" selected>Pinned &amp; Styled Cells Only</option>
+            <option value="all_active">All Active Cells in Assembly</option>
+            <option value="triangulated">All Cells as Triangulated Braced Lattice</option>
+            <option value="hidden">Hidden</option>
+          </select>
+        </label>
+        <label class="field">Default Box Geometry
+          <select id="cell-box-global-style">
+            <option value="wireframe" selected>Wireframe Box (12-Edge Cube)</option>
+            <option value="triangulated">Triangulated Cell (X-Cross Bracing)</option>
+            <option value="space_truss">Space Truss (3D Diagonals)</option>
+          </select>
+        </label>
+        <label class="field">Geometry type
+          <select id="cell-lattice-system">
+            <option value="orthogonal">Orthogonal Voxel Grid (100mm)</option>
+            <option value="voronoi_3d">3D Voronoi Polyhedral Foam (CVT)</option>
+            <option value="voronoi_column">2.5D Extruded Voronoi Columns</option>
+            <option value="triangulated">Triangulated Space Prisms</option>
+            <option value="hexagonal">Hexagonal Honeycomb Lattice</option>
+          </select>
+        </label>
+
+        <div id="cellular-gen-controls">
+          <div class="two-columns">
+            <label class="field">Cell count
+              <input id="cell-sys-count" type="number" min="4" max="64" value="24">
+            </label>
+            <label class="field">Seed pattern
+              <select id="cell-sys-pattern">
+                <option value="jittered_grid" selected>Jittered Grid</option>
+                <option value="random">Random 3D</option>
+                <option value="height_gradient">Density Base</option>
+                <option value="radial">Radial</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="two-columns" style="align-items:flex-end;">
+            <label class="field" style="flex:1;">Lloyd relaxation
+              <input id="cell-sys-lloyd" type="range" min="0" max="6" step="1" value="2">
+            </label>
+            <button type="button" id="btn-cell-sys-relax" class="small" style="padding:6px 8px;margin-bottom:13px;" title="Shift seeds towards cell centroids">Step Relax</button>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-bottom:14px;">
+            <button type="button" id="btn-re-generate-cells" class="primary full" style="justify-content:center;font-weight:600;">
+              🎲 Re-Generate Cells
+            </button>
+          </div>
+        </div>
+
+        <div class="separator"></div>
+
+        <!-- 2. Cell Geometry Representation (Solid vs Hollow Frame vs Perforated) -->
+        <div class="section-label">STRUCTURE &amp; OPEN FRAME POROSITY</div>
+        <label class="field">Geometry style
+          <select id="cell-sys-render-mode">
+            <option value="solid" selected>Solid Polyhedral Blocks</option>
+            <option value="lattice">Hollow Biomimetic Frame (Struts)</option>
+            <option value="perforated">Windowed Walkthrough Chambers</option>
+          </select>
+        </label>
+
+        <div id="cell-group-gap" class="field">
+          <span style="font-size:11px;font-weight:600;">Joint gap / explode factor: <b id="val-cell-gap">3%</b></span>
+          <input id="cell-sys-gap" type="range" min="0" max="30" step="1" value="3">
+        </div>
+
+        <div id="cell-group-strut" class="field" style="display:none;">
+          <span style="font-size:11px;font-weight:600;">Strut beam thickness: <b id="val-cell-strut">0.08m</b></span>
+          <input id="cell-sys-strut" type="range" min="2" max="30" step="1" value="8">
+        </div>
+
+        <div id="cell-group-hole" class="field" style="display:none;">
+          <span style="font-size:11px;font-weight:600;">Window opening: <b id="val-cell-hole">55%</b></span>
+          <input id="cell-sys-hole" type="range" min="20" max="80" step="2" value="55">
+        </div>
+
+        <div class="separator"></div>
+
+        <!-- 3. INDIVIDUAL CELL INSPECTOR & ACTIONS ("IN WHICH THE INDIVIDUAL CELLS ACT ON") -->
+        <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>INDIVIDUAL CELL ACTIONS</span>
+          <span id="badge-selected-cell-id" class="pill" style="font-weight:700;background:#dcfce7;color:#166534;">Click 3D Cell</span>
+        </div>
+        <p class="hint">Click any cell directly in the 3D viewport to inspect and act on its state, module, weight, or void.</p>
+
+        <div id="cell-action-card" style="background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:10px;margin-bottom:14px;">
+          <div id="cell-action-empty" style="font-size:11px;color:var(--muted);text-align:center;padding:8px 0;">
+            No cell selected. Click any cell in the 3D viewport to act on it.
+          </div>
+          <div id="cell-action-content" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong id="act-cell-title" style="font-size:13px;color:var(--green);">Cell #0</strong>
+              <span id="act-cell-type-badge" class="badge" style="font-size:10px;background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:4px;">Voronoi</span>
+            </div>
+
+            <!-- Centroid & Volume -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;margin-bottom:10px;">
+              <div style="background:#fff;padding:4px 6px;border-radius:4px;border:1px solid #e2e8f0;">
+                <div class="quiet">VOLUME</div>
+                <strong id="act-cell-vol">12.4 m³</strong>
+              </div>
+              <div style="background:#fff;padding:4px 6px;border-radius:4px;border:1px solid #e2e8f0;">
+                <div class="quiet">CENTROID</div>
+                <strong id="act-cell-pos">(0, 2, 0)</strong>
+              </div>
+            </div>
+
+            <!-- Action 0: Individual Cell Box Style -->
+            <label class="field">Cell Box Style
+              <select id="act-cell-box-style">
+                <option value="wireframe" selected>Wireframe Box (Cube)</option>
+                <option value="triangulated">Triangulated (X-Cross Bracing)</option>
+                <option value="space_truss">Space Truss (3D Diagonals)</option>
+              </select>
+            </label>
+            <!-- Action 1: Cell State & Role -->
+            <label class="field">Cell role
+              <select id="act-cell-role">
+                <option value="active">Active (WFC module can occupy)</option>
+                <option value="void">Void / Carved (Empty Air)</option>
+                <option value="pinned">Pinned Module</option>
+              </select>
+            </label>
+
+            <!-- Action 2: Pinned module selection (if pinned) -->
+            <div id="act-cell-pin-fields" style="display:none;margin-bottom:10px;">
+              <div class="two-columns">
+                <label class="field">Module
+                  <select id="act-cell-module"></select>
+                </label>
+                <label class="field">Rotation
+                  <select id="act-cell-rotation">
+                    <option value="0">0°</option>
+                    <option value="1">90°</option>
+                    <option value="2">180°</option>
+                    <option value="3">270°</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- Action 3: Probability / Weight Slider -->
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+                <span style="font-size:11px;font-weight:600;">Cell weight / probability: <b id="val-act-prob">50%</b></span>
+                <button type="button" id="btn-act-set-50" class="small quiet" style="padding:1px 5px;font-size:10px;">Set 50%</button>
+              </div>
+              <input id="act-cell-prob" type="range" min="0" max="100" step="5" value="50">
+            </div>
+
+            <!-- Action 4: Cell Color -->
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+              <input id="act-cell-color" type="color" value="#10b981" style="width:36px;height:28px;padding:1px;border-radius:4px;cursor:pointer;">
+              <button type="button" id="btn-act-apply-color" class="small" style="flex:1;">Apply Color to Cell</button>
+              <button type="button" id="btn-act-clear-color" class="small quiet" title="Reset cell color">Reset</button>
+            </div>
+
+            <!-- Action 5: Growth & Carve Buttons -->
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="btn-act-grow" class="small primary" style="flex:1;font-weight:600;" title="Grow WFC from this cell">🌱 Grow from Cell</button>
+              <button type="button" id="btn-act-toggle-void" class="small" style="font-weight:600;color:#b91c1c;" title="Toggle void">✂ Toggle Void</button>
+            </div>
+
+            <!-- Neighbors list -->
+            <div style="margin-top:10px;font-size:11px;">
+              <span class="quiet">Connected Neighbors:</span>
+              <div id="act-cell-neighbors" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Batch Actions -->
+        <div class="section-label">BATCH ACTIONS ON CELLS</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+          <button type="button" id="btn-batch-50-prob" class="small" style="font-weight:600;background:#f0fdf4;border-color:#86efac;color:#166534;">
+            ⚖ Set All Modules/Cells to 50% Probability
+          </button>
+          <button type="button" id="btn-batch-open-sculpt" class="small" style="font-weight:600;">
+            🧱 Open 3D Envelope Sculptor...
+          </button>
+          <button type="button" id="btn-batch-reset-active" class="small" style="font-weight:600;">
+            ↺ Reset All Cells to 100% Active
+          </button>
+        </div>
+
+        <div class="separator"></div>
+
+        <!-- 5. Cellular Exports -->
+        <div class="section-label">CELLULAR EXPORTS</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button type="button" id="btn-cell-export-single" class="small primary full" style="justify-content:center;font-weight:600;">
+            📦 Single Merged Mesh · OBJ
+          </button>
+          <button type="button" id="btn-cell-export-sep" class="small full" style="justify-content:center;font-weight:600;">
+            🧩 Separated by Cells (Rhino/Blender) · OBJ
+          </button>
+          <button type="button" id="btn-cell-export-graph" class="small full" style="justify-content:center;">
+            📄 Cellular Topology Graph · JSON
+          </button>
+        </div>
+      </section>
+      <section data-pane="rules" hidden>
+        <div class="section-title"><h1>Connection rules</h1><p>Choose how neighbouring cells can connect horizontally and vertically.</p></div>
+        <label class="field">WFC rule system<select id="rule-mode-rules"><option value="colour">Your colour rules</option><option value="sockets">Face socket rules</option></select></label>
+        <div id="colour-rule-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#ecfdf5;border:1px solid #10b981;border-radius:6px;margin-bottom:10px;">
+            <span style="font-size:11px;font-weight:600;color:#065f46;">🟢 Colour Rules ACTIVE in Solver</span>
+            <button type="button" id="unlock-all-matrix-master" class="small primary" style="font-size:10px;padding:4px 8px;font-weight:700;">🔓 Unlock All (Allow All)</button>
+          </div>
+          <input id="rule-direction" type="hidden" value="horizontal">
+          <div id="colour-rule-matrix" style="display:none;" aria-hidden="true"></div>
+          <div class="segmented" id="rule-view-toggle"><button data-rule-view="both" class="active" aria-pressed="true">View both</button><button data-rule-view="horizontal" aria-pressed="false">Adjacent (X/Z)</button><button data-rule-view="vertical" aria-pressed="false">Top-down (Y)</button></div>
+          <div id="section-horizontal-rules">
+            <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;"><span>ADJACENT CELL RULES (SIDEWAYS · X / Z)</span><button id="allow-all-horizontal" type="button" class="small quiet" style="padding:2px 8px;">Allow all</button></div>
+            <p class="hint">Check to allow pairing between horizontally adjacent cells on X and Z axes.</p>
+            <div id="colour-rule-matrix-horizontal"></div>
+          </div>
+          <div id="section-vertical-rules" style="margin-top:16px;">
+            <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;"><span>TOP-DOWN CELL RULES (VERTICAL · Y)</span><button id="allow-all-vertical" type="button" class="small quiet" style="padding:2px 8px;">Allow all</button></div>
+            <p class="hint">Check to allow pairing between vertically stacked cells (above & below on Y axis).</p>
+            <div id="colour-rule-matrix-vertical"></div>
+          </div>
+          <button id="reset-colour-rules" class="full small" style="margin-top:14px;">Reset both rule tables to defaults</button>
+          <div class="section-label" style="margin-top:18px;">PINNED TILE COLOURS</div>
+          <div id="colour-pin-list" class="rule-list"></div>
+          <p class="hint">Use Cell colours to pin a colour or a void. The solver chooses a compatible mesh for that tile.</p>
+        </div>
+        <div id="face-rule-controls"><p class="hint">Matching face labels connect. <code>0</code> is empty; <code>*</code> accepts any socket.</p>
+        <div class="section-label">EXTRA SOCKET MATCHES</div><p class="hint">Add a compatible pair when two different labels should connect.</p>
+        <div class="rule-pair"><input id="socket-a" aria-label="First socket label" placeholder="A" maxlength="24"><span>↔</span><input id="socket-b" aria-label="Second socket label" placeholder="B" maxlength="24"><button id="add-socket-pair" aria-label="Add socket match">+</button></div><div id="socket-pairs" class="rule-list"></div>
+        <div class="separator"></div><div class="section-label">BLOCK NEIGHBORS</div>
+        <label class="field">Module<select id="block-a"></select></label><div class="two-columns"><label class="field">Direction<select id="block-direction"><option value="-1">Any face</option><option value="0">+X</option><option value="1">−X</option><option value="2">+Y</option><option value="3">−Y</option><option value="4">+Z</option><option value="5">−Z</option></select></label><label class="field">Cannot touch<select id="block-b"></select></label></div><button id="add-block" class="full">Add restriction</button><div id="blocked-list" class="rule-list"></div>
+        </div><div class="separator"></div><div class="section-label">PIN A CELL</div><p class="hint">Coordinates start at zero. You can also select a cell in the viewport.</p>
+        <div class="dimensions"><label class="field">X<input id="pin-x" type="number" min="0" value="0"></label><label class="field">Y<input id="pin-y" type="number" min="0" value="0"></label><label class="field">Z<input id="pin-z" type="number" min="0" value="0"></label></div><div class="two-columns"><label class="field">Required module<select id="pin-module"></select></label><label class="field">Pinned rotation<select id="pin-rotation"><option value="">Automatic</option><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></label></div><button id="add-pin" class="full">Pin module to cell</button><div id="pin-list" class="rule-list"></div>
+      </section>
+      <section data-pane="functions" hidden>
+        <div class="section-title"><h1>Your functions</h1><p>Write reusable spatial formulas, then use them in a module’s weight or placement rule.</p></div>
+        <label class="field">Function definitions<textarea id="functions-source" class="code-editor" spellcheck="false" rows="13" aria-describedby="function-example"></textarea></label>
+        <button id="validate-functions" class="full">Validate functions</button><p id="functions-status" class="hint" aria-live="polite"></p>
+        <details class="reference" open><summary>Variables & examples</summary><p><code>x, y, z</code> — cell coordinates<br><code>nx, ny, nz</code> — grid dimensions<br><code>u, v, w</code> — coordinates from 0 to 1<br><code>seed, rotation, module</code> — variation context</p><p id="function-example"><code>density(u) = 1 + 3 * u</code><br>Module weight: <code>density(u)</code><br>Placement: <code>y == 0</code></p><p>Functions: <code>sin cos abs min max pow sqrt clamp mix step smoothstep noise floor ceil round exp log</code>. Constants: <code>PI E</code>. Conditions: <code>test ? a : b</code>.</p></details>
+      </section>
+      <div class="setup-action"><button id="generate" class="primary full">Generate 4 outcomes <span>↗</span></button><p class="hint">Change one rule, then generate again to compare its effect.</p></div>
+    </aside>
+    <section class="stage" aria-label="Assembly viewer">
+      <div class="stage-toolbar"><div class="view-controls"><button id="grow-from-cell" class="primary growth-trigger" aria-pressed="false">Grow from a cell</button><button data-view="perspective" class="active" aria-pressed="true">Perspective</button><button data-view="top" aria-pressed="false">Top</button><button id="fit-view" aria-label="Fit assembly in view">Fit view</button><button id="place-first-cell" aria-pressed="false">Place seed geometry</button><button id="cell-colours" aria-pressed="false">Cell colours</button><button id="btn-sculpt-mode" type="button" class="small" aria-pressed="false" style="font-weight:600;display:flex;align-items:center;gap:4px;" title="Sculpt custom 3D building envelope (voxels)"><span style="font-size:12px;">🧱</span> Sculpt Cells</button><button id="btn-open-pictorial-rules" type="button" class="small primary" style="font-weight:700;background:#0d9488;border-color:#0d9488;color:#fff;display:inline-flex;align-items:center;gap:4px;" title="Open pictorial rules diagram in another window"><span>🖼</span> Pictorial Rules ↗</button><button id="btn-toggle-theater" type="button" class="small" style="font-weight:700;display:inline-flex;align-items:center;gap:4px;background:#eff6ff;border-color:#bfdbfe;color:#1e40af;" title="Toggle Fullscreen Theater Mode"><span>⛶</span> Theater View</button><button id="btn-exit-theater" type="button" class="small" style="font-weight:700;background:#fee2e2;border-color:#f87171;color:#b91c1c;" title="Exit Theater Mode">✕ Exit Theater</button></div><div class="view-options"><label title="Adjust vertical size of the 3D viewport">Size<select id="select-viewport-size" style="font-size:11px;padding:3px 6px;border-radius:4px;"><option value="standard">Standard (560px)</option><option value="tall" selected>Tall (740px)</option><option value="huge">Huge (920px)</option><option value="theater">⛶ Theater (Full)</option></select></label><label><input id="show-grid" type="checkbox" checked>Grid</label><label><input id="show-cell-boxes" type="checkbox">Cell boxes</label><label><input id="show-shadows" type="checkbox" checked>Shadows</label><label>Lighting<select id="lighting"><option value="shaded">Shaded</option><option value="flat">Flat colours</option></select></label><label>Fill style<select id="geometry-fill" title="Switch between solid filled surfaces, open wireframe, or hollow translucent"><option value="solid" selected>Solid fill</option><option value="wireframe">Open wireframe</option><option value="hollow">Hollow translucent</option></select></label><label title="Deploy assembly with open hollow meshes (channels) or closed watertight solids">Mesh closure<select id="select-global-closure"><option value="default" selected>Module Default</option><option value="solid">■ Closed Mesh (Solid)</option><option value="hollow">▢ Open Mesh (Hollow)</option><option value="frame">⚡ Open Frame</option></select></label><label>Void view<select id="void-view"><option value="hidden" selected>Hidden (Clean)</option><option value="outline">Outlines</option><option value="solid">Translucent cubes</option></select></label></div><div class="mobile-jumps"><button data-jump="setup">Grid & rules ↓</button><button data-jump="library">Modules ↓</button><button id="quick-generate" class="primary">Generate</button></div></div>
+      <div id="growth-choice-panel" class="growth-choice-panel" hidden><div><strong>Click the cell to grow from</strong><p>Click a mesh directly in 3D. Its position and orientation stay fixed. The simulation starts automatically and branches through neighbouring cells.</p></div><button id="growth-choice-cancel">Cancel</button></div><section id="colour-controls" class="colour-controls" aria-label="Cell colour controls" hidden>
+        <div class="first-cell-heading"><strong id="colour-mode-title">Pin tile colours</strong><button id="colour-done">Done</button></div>
+        <div id="cell-palette" class="palette" aria-label="Reference colours"></div>
+        <div class="colour-fields"><label class="field">Cell X<input id="colour-x" type="number" min="0" value="0"></label><label class="field">Cell Y / layer<input id="colour-y" type="number" min="0" value="0"></label><label class="field">Cell Z<input id="colour-z" type="number" min="0" value="0"></label><label id="cell-custom-field" class="field">Custom colour<input id="cell-color" type="color" value="#f8b878"></label><label id="cell-tile-field" class="field">Required tile<select id="cell-tile"><option value="orange">Orange</option><option value="purple">Purple</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="void">Void</option></select></label></div>
+        <div class="colour-actions"><button id="apply-cell-color" class="primary">Apply to cell</button><button id="reset-cell-color">Use module colour</button><label class="growth-option"><input id="paint-on-click" type="checkbox">Paint on click</label></div>
+        <p id="colour-status" class="hint" aria-live="polite">Select a cell in the view or enter coordinates.</p><p id="colour-mode-note" class="hint">A colour pin is a solver constraint. Choose Void for an empty tile. Click painting uses the Y layer above. Gradients are available in face socket mode.</p>
+        <details id="gradient-controls" class="gradient-controls"><summary>Gradients across cells <i id="gradient-preview" aria-hidden="true"></i></summary><div class="two-columns"><label class="field">Gradient preset<select id="gradient-preset"><option value="off">Off · module colours</option><option value="palette">Four-colour sweep</option><option value="warm">Orange → Purple</option><option value="cool">Green → Cyan</option><option value="custom">Custom colours</option></select></label><label class="field">Gradient direction<select id="gradient-axis"><option value="x">X · width</option><option value="y">Y · height</option><option value="z">Z · depth</option><option value="radial">Radial · centre outward</option></select></label></div><div class="gradient-custom"><label class="field">Start colour<input id="gradient-start" type="color" value="#f8b878"></label><label class="field">End colour<input id="gradient-end" type="color" value="#9ad0d3"></label><label class="growth-option"><input id="gradient-reverse" type="checkbox">Reverse</label></div><p class="hint">Gradients update live. Individually painted cells keep their own colours. A single layer needs X, Z or radial for a visible gradient.</p></details>
+      </section>
+      <div id="first-cell-controls" class="first-cell-controls" hidden><div class="first-cell-heading"><strong>Place seed geometry</strong><button id="placement-done">Done</button></div><div class="first-cell-module-fields"><label class="field">Starting module<select id="first-module"></select></label><label class="field">Rotation<select id="first-rotation"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></label></div><div class="placement-fields"><label class="field">First cell X<input id="first-x" type="number" min="0" value="0"></label><label class="field">First cell Y / layer<input id="first-y" type="number" min="0" value="0"></label><label class="field">First cell Z<input id="first-z" type="number" min="0" value="0"></label><button id="first-apply" class="primary">Place cell</button></div><p class="hint">Advanced placement: enter coordinates to place a module. For direct 3D selection, use Grow from a cell.</p></div>
+      <div id="viewport" class="viewport size-tall"><div class="viewport-quick-tools"><button id="btn-viewport-expand" type="button" class="viewport-tool-btn" title="Toggle Big Viewport (560px ↔ 740px ↔ 920px ↔ Theater)">⤢ Big Viewport</button><button id="btn-open-pictorial-quick" type="button" class="viewport-tool-btn primary" title="Open visual pictorial rules diagram in another window">🖼 Rules Window ↗</button></div><div class="viewport-label"><span class="live-dot"></span><span id="view-title">Assembly / 01</span><span id="growth-source-label"></span></div><div class="compass" aria-hidden="true"><span>X →</span><span>↗ Z</span><span>Y ↑</span></div><div class="viewer-help">Drag to orbit · Scroll to zoom · Click a cell to inspect</div><div id="cell-inspector" class="cell-inspector" hidden><span id="cell-detail"></span><button id="grow-selected" class="primary">Grow from this cell</button><button id="pin-selected">Pin this cell</button><button id="close-inspector" aria-label="Close cell inspector">×</button></div><div id="sculpt-hud" class="sculpt-hud" hidden>
+          <div class="sculpt-hud-header">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:14px;">🧱</span>
+              <strong>3D Envelope Sculptor</strong>
+            </div>
+            <span id="sculpt-count" class="badge" style="background:#ecfdf5;color:#065f46;font-size:11px;font-weight:700;">All cells active</span>
+            <button id="sculpt-close" type="button" class="icon-button" aria-label="Close sculpt mode" style="margin-left:auto;font-size:14px;">✕</button>
+          </div>
+          <div class="sculpt-hud-body">
+            <div class="sculpt-hud-row">
+              <span class="sculpt-hud-label">ACTION:</span>
+              <div class="segmented" id="sculpt-action-group" style="flex:1;">
+                <button type="button" data-sculpt-action="add" class="active" title="Click grid to add active cells">➕ Add (+)</button>
+                <button type="button" data-sculpt-action="erase" title="Click grid to carve out empty air">➖ Carve (−)</button>
+                <button type="button" data-sculpt-action="toggle" title="Click grid to toggle">🔄 Toggle</button>
+              </div>
+            </div>
+            <div class="sculpt-hud-row" style="margin-top:4px;">
+              <span class="sculpt-hud-label">LAYER Y:</span>
+              <div style="display:flex;align-items:center;gap:6px;flex:1;">
+                <button type="button" id="sculpt-layer-down" class="small" style="padding:3px 8px;">▼ Down</button>
+                <span style="font-size:12px;font-weight:700;min-width:44px;text-align:center;">Y = <span id="sculpt-layer-display">0</span></span>
+                <button type="button" id="sculpt-layer-up" class="small" style="padding:3px 8px;">▲ Up</button>
+                <button type="button" id="sculpt-fill-layer" class="small" style="margin-left:auto;" title="Activate all cells on this Y level">Fill Layer</button>
+                <button type="button" id="sculpt-clear-layer" class="small" title="Carve out all cells on this Y level">Clear Layer</button>
+              </div>
+            </div>
+            <div class="sculpt-hud-row" style="margin-top:4px;">
+              <span class="sculpt-hud-label">PRESETS:</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;flex:1;">
+                <button type="button" class="small" data-envelope-preset="full">Full Box</button>
+                <button type="button" class="small" data-envelope-preset="l_shape" style="font-weight:600;color:#047857;">L-Shape</button>
+                <button type="button" class="small" data-envelope-preset="courtyard">Courtyard</button>
+                <button type="button" class="small" data-envelope-preset="stepped">Stepped</button>
+                <button type="button" class="small" data-envelope-preset="empty" style="color:#b91c1c;">Clear All</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button type="button" id="sculpt-apply" class="primary full" style="padding:6px;font-weight:700;justify-content:center;">✔ Done &amp; Generate Within Envelope</button>
+            </div>
+          </div>
+        </div>
+        <div id="empty-state" class="empty-state" hidden><strong>A space for possibilities.</strong><span>Set your grid and generate an assembly.</span></div></div>
+      <div class="simulation-bar"><div class="simulation-buttons"><button id="play" aria-label="Play simulation">▶ Play</button><button id="stop" aria-label="Stop simulation" disabled>■ Stop</button><button id="single-step" title="Start or advance a step simulation">Step</button><button id="reset-simulation" aria-label="Reset collapse simulation">↺</button></div><label class="speed-control">Speed<input id="animation-speed" type="range" min="1" max="60" step="1" value="8"><output id="speed-value" for="animation-speed">8 steps/s</output></label><span id="simulation-status" role="status" aria-live="polite">Preparing your workspace…</span><button id="export-final" disabled title="Export entire solved assembly as a single merged mesh OBJ">Export Single Mesh (OBJ)</button><div class="export-menu"><button id="export-open" aria-expanded="false">More exports ↓</button><div id="export-options" hidden><button data-export="selective-modal" style="font-weight:700;color:#1e40af;background:#eff6ff;" title="Open Selective Export Studio: choose which modules to export, and single mesh vs separated">🎯 Selective Export Studio...</button><button data-export="closed-obj" style="font-weight:700;color:#047857;" title="Export assembly guaranteed 100% closed watertight manifold for 3D printing">🔒 Export Closed Watertight Mesh · OBJ</button><button data-export="open-obj" style="font-weight:700;color:#0284c7;" title="Export assembly with open hollow tubes/channels across connected cells">🔓 Export Open Shell Mesh · OBJ</button><button data-export="single-obj" style="font-weight:700;color:#047857;" title="Export all placed cells combined into ONE single unified mesh">⭐ Single Merged Mesh · OBJ</button><button data-export="module-grouped-obj" style="font-weight:600;color:#0f766e;" title="Export separated by module type into Rhino / Blender layers">🧩 Separated by Module Type · OBJ</button><button data-export="obj" title="Export individual meshes for each cell">Multi-Object (Per Cell) · OBJ</button><button data-export="single-module" title="Export the currently selected module piece">Selected Module · OBJ</button><button data-export="layout">Final cells + voids · JSON</button><button data-export="png">View · PNG</button><button data-export="csv">Module counts · CSV</button></div></div></div>
+      <div class="outcomes-header"><div><span class="section-label">OUTCOMES</span><span id="outcome-summary" class="quiet">Compare seeded variations</span></div><span id="result-metrics" class="quiet tabular"></span></div>
+      <div id="outcomes" class="outcome-grid" aria-label="Generated outcomes"></div>
+      <!-- WFC Assembly Summary & Module Usage Bill of Materials (BOM) -->
+      <div id="wfc-assembly-summary" class="wfc-assembly-summary" hidden>
+        <div class="summary-header">
+          <div class="summary-title-wrap">
+            <span style="font-size:14px;">📊</span>
+            <span>WFC ASSEMBLY SUMMARY · MODULE USAGE (BOM)</span>
+            <span id="summary-headline-stats" class="summary-headline-stats">0 placed</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="summary-seed-info" class="quiet" style="font-size:10px;font-family:var(--mono);"></span>
+            <button type="button" id="btn-export-summary-csv" class="small" style="font-size:10px;padding:3px 8px;font-weight:600;background:#f0fdf4;border:1px solid #10b981;color:#065f46;" title="Download module usage count as CSV table">📥 Export CSV</button>
+          </div>
+        </div>
+        <div id="summary-module-chips" class="summary-module-chips"></div>
+      </div>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    </section>
+    <aside class="library panel" aria-label="Module library">
+      <div class="panel-heading"><div><span class="eyebrow">MODULE LIBRARY</span><span id="module-count" class="quiet">6 modules</span></div><div style="display:flex;gap:4px;"><button id="btn-align-100-all" type="button" class="small" style="font-size:10px;padding:3px 7px;background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700;" title="Snap all modules to 100x100x100 mm modular cell grid (scale 1:1, lock rotations, smooth connection)">📐 Align 100mm Grid</button><button id="btn-balance-all-50-top" type="button" class="small" style="font-size:10px;padding:3px 7px;background:#f0fdf4;border-color:#86efac;color:#166534;font-weight:700;" title="Set all modules to 50% probability factor">⚖ All 50%</button><button id="add-mesh" class="small">+ Add meshes</button></div></div>
+      <div id="mesh-drop" class="mesh-drop" role="button" tabindex="0" aria-label="Import OBJ, STL or GLB meshes"><span>Bring your own geometry</span><span class="quiet">Drop OBJ, STL or GLB · up to 25 MB/file</span></div>
+      <div id="module-list" class="module-grid" aria-label="Available modules"></div>
+      <div id="module-undo" class="module-undo" hidden><span id="module-undo-text"></span><button id="undo-delete" type="button">Undo</button></div>
+      <div class="separator"></div>
+      <form id="module-editor" autocomplete="off">
+        <div class="editor-heading">
+          <span class="section-label">MODULE PROPERTIES</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="btn-open-module-cube-studio" class="small primary" style="padding:3px 8px;font-size:10px;font-weight:600;background:#166534;border-color:#166534;" title="Open isolated 3D viewer in 3x3x3 cube to set rules">🧊 3D 3×3×3 Rules</button>
+            <label class="switch"><input id="module-enabled" type="checkbox" checked>Enabled</label>
+          </div>
+        </div>
+        <div class="module-title-row"><label class="field">Name<input id="module-name" maxlength="80"></label><div style="display:flex;gap:4px;align-items:flex-end;"><button type="button" id="btn-reload-module-mesh" class="small" style="font-weight:600;padding:4px 8px;font-size:10px;background:#eff6ff;border:1px solid #3b82f6;color:#1d4ed8;" title="Replace or reload this module with a newer version of its 3D mesh (.obj, .stl, .glb) without losing any rules, sockets, weights or colors">🔄 Reload Mesh</button><input type="file" id="reload-module-file" accept=".obj,.stl,.glb,.gltf" style="display:none;"><button type="button" id="btn-export-this-module" class="small" style="font-weight:600;padding:4px 8px;font-size:10px;background:#f0fdf4;border:1px solid #10b981;color:#065f46;" title="Export this single module as a standalone OBJ mesh">📦 Export Mesh</button><button id="delete-selected-module" type="button" class="delete-button">Delete module</button></div></div>
+        <label class="field">Tile colour for rules<select id="module-rule-colour"><option value="orange">Orange</option><option value="purple">Purple</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="void">Void · empty tile</option></select></label><p id="module-rule-note" class="hint">Every mesh uses one tile colour. The colour determines which neighbours it can touch.</p>
+        <!-- Dedicated Geometry Structure Form Card -->
+        <div class="module-structure-card" style="border:1px solid #c9ded0;background:#fcfefc;border-radius:8px;padding:10px;margin:8px 0 10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:11px;color:var(--ink);">GEOMETRY STRUCTURE</strong>
+            <span id="module-form-badge" style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:#e8f4eb;color:#1e623b;">■ Solid</span>
+          </div>
+          <p class="hint" style="margin:0 0 8px;font-size:10px;">Choose whether this piece is a solid block, an open hollow tube, or an open skeletal frame.</p>
+          <div style="display:flex;gap:4px;margin-bottom:6px;">
+            <button type="button" class="small active form-choice-btn" data-form="solid" style="flex:1;padding:5px 4px;font-size:10px;font-weight:600;">■ Solid</button>
+            <button type="button" class="small form-choice-btn" data-form="hollow" style="flex:1;padding:5px 4px;font-size:10px;font-weight:600;" title="Open hollow tube with open ends">▢ Hollow Tube</button>
+            <button type="button" class="small form-choice-btn" data-form="frame" style="flex:1;padding:5px 4px;font-size:10px;font-weight:600;" title="Open skeletal frame with open window apertures">⚡ Open Frame</button>
+          </div>
+          <div style="display:flex;gap:4px;margin-top:6px;">
+            <button type="button" id="btn-make-all-hollow" class="small" style="flex:1;padding:3px 6px;font-size:10px;font-weight:600;background:#f0fdf4;border:1px solid #10b981;color:#065f46;" title="Convert all modular pieces in this assembly to open hollow tubes">▢ Make All Hollow</button>
+            <button type="button" id="btn-make-all-solid" class="small" style="flex:1;padding:3px 6px;font-size:10px;" title="Reset all modular pieces to solid blocks">■ Make All Solid</button>
+          </div>
+        </div>
+        <!-- Dedicated Module Probability Factor Card -->
+        <div class="module-probability-card" style="border:1px solid #c9ded0;background:#fcfefc;border-radius:8px;padding:10px;margin:8px 0 10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:11px;color:var(--ink);">PROBABILITY FACTOR</strong>
+            <span id="module-prob-display" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;background:#e8f4eb;color:#1e623b;">50%</span>
+          </div>
+          <p class="hint" style="margin:0 0 8px;font-size:10px;">Spawn likelihood relative to other modules. Baseline is 50% for all modules.</p>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input id="module-prob-slider" type="range" min="0" max="100" step="1" value="50" style="flex:1;accent-color:var(--green);cursor:pointer;">
+            <div style="display:flex;align-items:center;gap:2px;min-width:62px;">
+              <input id="module-prob-input" type="number" min="0" max="100" step="1" value="50" style="width:48px;padding:4px 6px;font-size:11px;font-weight:700;text-align:right;border:1px solid var(--line);border-radius:4px;">
+              <span style="font-size:11px;font-weight:600;color:var(--ink);">%</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+            <span class="quiet" style="font-size:10px;">Presets:</span>
+            <button type="button" class="small prob-preset-btn" data-prob="10" style="padding:2px 6px;font-size:10px;">10%</button>
+            <button type="button" class="small prob-preset-btn" data-prob="25" style="padding:2px 6px;font-size:10px;">25%</button>
+            <button type="button" class="small prob-preset-btn active" data-prob="50" style="padding:2px 6px;font-size:10px;font-weight:700;">50%</button>
+            <button type="button" class="small prob-preset-btn" data-prob="75" style="padding:2px 6px;font-size:10px;">75%</button>
+            <button type="button" class="small prob-preset-btn" data-prob="100" style="padding:2px 6px;font-size:10px;">100%</button>
+            <button type="button" id="btn-balance-all-50" class="small" style="margin-left:auto;padding:3px 8px;font-size:10px;font-weight:600;background:#e8f4eb;border-color:#10b981;color:#1e623b;" title="Reset all modules in the project to 50% probability factor">⚖ Balance All to 50%</button>
+          </div>
+          <input id="module-weight" type="hidden" value="0.5">
+        </div>
+        <div class="two-columns"><label class="field">Module colour<input id="module-color" type="color"></label><div id="module-palette" class="palette compact" aria-label="Module reference colours" style="margin-top:18px;"></div></div>
+        <div class="two-columns"><label class="field">Fit inside cell <span>1 = 100% fit</span><input id="module-scale" type="number" min="0.05" max="1" step="0.05"></label><label class="field">Polygon scale slider <span>5% – 100%</span><input id="module-scale-slider" type="range" min="0.05" max="1" step="0.01" value="1" style="accent-color:var(--green);margin-top:4px;"></label></div>
+        <!-- Dedicated Module Rotation Control -->
+        <div class="module-rotation-card" style="border:1px solid #c9ded0;background:#fcfefc;border-radius:8px;padding:10px;margin:8px 0 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:11px;color:var(--ink);">MODULE ROTATION &amp; ORIENTATION</strong>
+            <span id="rotation-badge" style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;background:#e8f4eb;color:#1e623b;">🔒 Fixed (0°)</span>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" id="btn-rot-fixed" class="small active" style="flex:1;padding:6px;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;">
+              🔒 Fixed (No Rotate)
+            </button>
+            <button type="button" id="btn-rot-auto" class="small" style="flex:1;padding:6px;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;">
+              🔄 Auto-Rotate (4 ways)
+            </button>
+          </div>
+
+          <div id="fixed-turn-container" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:#f3f7f3;border-radius:6px;">
+            <span class="quiet" style="font-size:10px;font-weight:600;">Fixed Angle:</span>
+            <div class="turn-button-group" style="display:flex;gap:4px;flex:1;">
+              <button type="button" class="small active" data-turn-choice="0" style="flex:1;padding:4px;font-size:10px;font-weight:600;">0°</button>
+              <button type="button" class="small" data-turn-choice="1" style="flex:1;padding:4px;font-size:10px;font-weight:600;">90°</button>
+              <button type="button" class="small" data-turn-choice="2" style="flex:1;padding:4px;font-size:10px;font-weight:600;">180°</button>
+              <button type="button" class="small" data-turn-choice="3" style="flex:1;padding:4px;font-size:10px;font-weight:600;">270°</button>
+            </div>
+          </div>
+
+          <p id="rotation-status-text" class="hint" style="margin:6px 0 0;font-size:10px;">
+            This piece is strictly locked at <strong>0°</strong>. The solver will NEVER rotate it.
+          </p>
+          <input id="module-rotations" type="checkbox" style="display:none;" aria-hidden="true">
+        </div>
+
+        <!-- 100x100x100 Cell Alignment & Offsets -->
+        <div id="module-alignment-panel" class="module-alignment-card" style="border:1px solid #c9ded0;background:#fcfefc;border-radius:8px;padding:10px;margin:8px 0 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:11px;color:var(--ink);">100×100×100 CELL SNAPPING &amp; ALIGNMENT</strong>
+            <span id="align-badge" style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;background:#ecfdf5;color:#065f46;">100mm Box</span>
+          </div>
+          <p class="hint" style="margin:0 0 8px;font-size:10px;">Snap module to touch cell faces or fine-tune offsets so adjacent parts connect seamlessly.</p>
+          
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">
+            <button type="button" class="small" data-align-preset="center" style="font-size:10px;padding:3px 6px;">Center (0,0)</button>
+            <button type="button" class="small" data-align-preset="bottom" style="font-size:10px;padding:3px 6px;font-weight:600;color:#065f46;background:#ecfdf5;border-color:#10b981;">⬇ Bottom (−Y)</button>
+            <button type="button" class="small" data-align-preset="floor_corner" style="font-size:10px;padding:3px 6px;font-weight:700;color:#1e40af;background:#eff6ff;border-color:#3b82f6;" title="Snap elbow to cell floor and back-left corner">🧱 Floor + Corner (Elbow)</button>
+            <button type="button" class="small" data-align-preset="corner_xz_min" style="font-size:10px;padding:3px 6px;">Corner (−X, −Z)</button>
+            <button type="button" class="small" data-align-preset="corner_xz_max" style="font-size:10px;padding:3px 6px;">Corner (+X, +Z)</button>
+            <button type="button" class="small" data-align-preset="shift50" style="font-size:10px;padding:3px 6px;" title="Shift by -50mm if modeled in [0,100] CAD box">📐 [0 to 100] Box Shift</button>
+            <button type="button" class="small" data-align-preset="top" style="font-size:10px;padding:3px 6px;">⬆ Top (+Y)</button>
+            <button type="button" class="small" data-align-preset="left" style="font-size:10px;padding:3px 6px;">⬅ Left (−X)</button>
+            <button type="button" class="small" data-align-preset="right" style="font-size:10px;padding:3px 6px;">➡ Right (+X)</button>
+            <button type="button" class="small" data-align-preset="back" style="font-size:10px;padding:3px 6px;">↗ Back (−Z)</button>
+            <button type="button" class="small" data-align-preset="front" style="font-size:10px;padding:3px 6px;">↙ Front (+Z)</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+            <label class="field" style="margin:0;">
+              <span style="font-size:10px;">Offset X (mm)</span>
+              <input id="module-offset-x" type="number" step="1" min="-100" max="100" value="0" style="font-size:11px;padding:3px 5px;">
+            </label>
+            <label class="field" style="margin:0;">
+              <span style="font-size:10px;">Offset Y (mm)</span>
+              <input id="module-offset-y" type="number" step="1" min="-100" max="100" value="0" style="font-size:11px;padding:3px 5px;">
+            </label>
+            <label class="field" style="margin:0;">
+              <span style="font-size:10px;">Offset Z (mm)</span>
+              <input id="module-offset-z" type="number" step="1" min="-100" max="100" value="0" style="font-size:11px;padding:3px 5px;">
+            </label>
+          </div>
+        </div>
+        <div id="module-socket-controls" class="face-connectivity-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="section-label" style="margin:0;">3D FACE CONNECTIVITY &amp; NEIGHBORS</span>
+            <div style="display:flex;gap:4px;">
+              <button type="button" id="btn-open-3d-studio" class="small primary" style="padding:3px 7px;font-size:10px;font-weight:600;">🕹️ 3D Studio</button>
+              <button type="button" id="btn-open-matrix-dialog" class="small" style="padding:3px 7px;font-size:10px;">📐 Full Matrix</button>
+            </div>
+          </div>
+          
+          <div id="face-rules-mode-banner" class="face-rules-banner" style="display:none;">
+            <span>Using <strong>Face Socket Rules</strong> for individual module connections.</span>
+            <button type="button" id="btn-activate-face-rules" class="small primary" style="padding:3px 6px;font-size:10px;">Apply to Solver</button>
+          </div>
+
+          <div class="face-mode-tabs" role="tablist">
+            <button type="button" id="tab-btn-pair" class="active" data-face-tab="pair">🔗 Connect 2 Faces</button>
+            <button type="button" id="tab-btn-cube" data-face-tab="cube">🧊 Cube Net</button>
+            <button type="button" id="tab-btn-3d" data-face-tab="3d" style="background:#edf7ef;color:#186134;font-weight:700;">🕹️ 3D Interactive View</button>
+          </div>
+
+          <!-- TAB 1: CONNECT 2 FACES DIRECTLY -->
+          <div id="panel-two-face-connect" class="two-face-box">
+            <div style="margin-bottom:8px;">
+              <strong style="font-size:12px;color:var(--ink);">Direct 2-Face Linker</strong>
+              <p class="hint" style="margin-top:2px;">Select Face 1 and Face 2 to connect them so they snap together in 3D.</p>
+            </div>
+            
+            <div class="pair-picker-grid">
+              <div class="pair-picker-card">
+                <strong>FACE 1 (Piece A)</strong>
+                <label class="field" style="margin-bottom:6px;">Module
+                  <select id="pair-module-1"></select>
+                </label>
+                <label class="field" style="margin:0;">Side / Face
+                  <select id="pair-face-1">
+                    <option value="0">+X Right</option>
+                    <option value="1">−X Left</option>
+                    <option value="2">+Y Top</option>
+                    <option value="3">−Y Bottom</option>
+                    <option value="4">+Z Front</option>
+                    <option value="5">−Z Back</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="pair-picker-card">
+                <strong>FACE 2 (Piece B)</strong>
+                <label class="field" style="margin-bottom:6px;">Module
+                  <select id="pair-module-2"></select>
+                </label>
+                <label class="field" style="margin:0;">Side / Face
+                  <select id="pair-face-2">
+                    <option value="1">−X Left</option>
+                    <option value="0">+X Right</option>
+                    <option value="3">−Y Bottom</option>
+                    <option value="2">+Y Top</option>
+                    <option value="5">−Z Back</option>
+                    <option value="4">+Z Front</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <button type="button" id="btn-connect-pair" class="primary full" style="justify-content:center;padding:9px;font-weight:600;">
+              🔗 Connect These 2 Faces
+            </button>
+
+            <div class="connected-pairs-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="section-label" style="margin:0;font-size:9px;">ACTIVE FACE CONNECTIONS</span>
+                <span id="active-pairs-count" class="quiet" style="font-size:10px;">0 connections</span>
+              </div>
+              <div id="active-pairs-list" class="active-pairs-list">
+                <p class="hint" style="margin:4px 0;">No direct face pairs connected yet.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: CUBE NET (6 FACES) & PRESETS -->
+          <div id="panel-cube-net-view" style="display:none;">
+          <div class="face-presets-bar">
+            <span class="quiet" style="font-size:10px;font-weight:600;display:block;margin-bottom:3px;">QUICK CONNECTIVITY PRESETS</span>
+            <div class="preset-buttons">
+              <button type="button" data-preset="unlock_vertical" class="small" style="font-weight:700;color:#065f46;background:#ecfdf5;border-color:#10b981;" title="Unlock Top (+Y) and Bottom (-Y) connectors on all modules">🔓 Unlock Top/Bottom</button>
+              <button type="button" data-preset="cross3d" class="small" title="All 6 faces connected">➕ 6-Way Cross</button>
+              <button type="button" data-preset="linear" class="small" title="+X and -X connected">➖ Beam (X)</button>
+              <button type="button" data-preset="column" class="small" title="+Y and -Y connected">↕️ Column (Y)</button>
+              <button type="button" data-preset="planar" class="small" title="+X, -X, +Z, -Z connected">🔲 Flat (X/Z)</button>
+              <button type="button" data-preset="closed" class="small" title="Solid wall on all faces">🛑 Solid (0)</button>
+            </div>
+          </div>
+
+          <div style="border:1px dashed #c0d8c8;border-radius:6px;padding:8px;background:#f9fcf8;margin-bottom:10px;">
+            <span class="section-label" style="margin:0 0 6px;font-size:9px;">ROUTE 2 FACES ON THIS MODULE</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="self-face-1" style="font-size:11px;padding:4px;">
+                <option value="0">+X Right</option><option value="1">−X Left</option><option value="2">+Y Top</option><option value="3">−Y Bottom</option><option value="4">+Z Front</option><option value="5">−Z Back</option>
+              </select>
+              <span>⇄</span>
+              <select id="self-face-2" style="font-size:11px;padding:4px;">
+                <option value="1">−X Left</option><option value="0">+X Right</option><option value="3">−Y Bottom</option><option value="2">+Y Top</option><option value="5">−Z Back</option><option value="4">+Z Front</option>
+              </select>
+              <button type="button" id="btn-connect-self-2faces" class="small primary" style="font-size:10px;padding:5px 8px;white-space:nowrap;">Link 2 Faces</button>
+            </div>
+          </div>
+
+          <div class="cube-net-container">
+            <span class="section-label" style="font-size:9px;margin:8px 0 6px;">CELL FACE SELECTOR (CLICK A FACE TO CONFIGURE)</span>
+            <div class="cube-net">
+              <div class="cube-net-row top-row">
+                <button type="button" class="cube-face-btn" data-face-idx="2">
+                  <span class="face-dir">+Y Top</span>
+                  <span class="face-tag" data-tag-idx="2">0</span>
+                </button>
+              </div>
+              <div class="cube-net-row mid-row">
+                <button type="button" class="cube-face-btn" data-face-idx="1">
+                  <span class="face-dir">−X Left</span>
+                  <span class="face-tag" data-tag-idx="1">0</span>
+                </button>
+                <button type="button" class="cube-face-btn" data-face-idx="5">
+                  <span class="face-dir">−Z Back</span>
+                  <span class="face-tag" data-tag-idx="5">0</span>
+                </button>
+                <button type="button" class="cube-face-btn active" data-face-idx="0">
+                  <span class="face-dir">+X Right</span>
+                  <span class="face-tag" data-tag-idx="0">0</span>
+                </button>
+                <button type="button" class="cube-face-btn" data-face-idx="4">
+                  <span class="face-dir">+Z Front</span>
+                  <span class="face-tag" data-tag-idx="4">0</span>
+                </button>
+              </div>
+              <div class="cube-net-row bottom-row">
+                <button type="button" class="cube-face-btn" data-face-idx="3">
+                  <span class="face-dir">−Y Bottom</span>
+                  <span class="face-tag" data-tag-idx="3">0</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="face-inspector" class="face-inspector-card">
+            <div class="face-inspector-header">
+              <strong id="inspect-face-title">+X Right Face</strong>
+              <span id="inspect-face-desc" class="quiet" style="font-size:10px;">Meets the Left (−X) side of neighbor cell</span>
+            </div>
+            
+            <div style="margin-top:8px;">
+              <span class="quiet" style="font-size:10px;font-weight:600;display:block;margin-bottom:3px;">FACE CONNECTOR TYPE</span>
+              <div class="face-type-toggles" style="display:flex;gap:4px;">
+                <button type="button" class="small" data-set-face-type="conn">🟢 Connector (A)</button>
+                <button type="button" class="small" data-set-face-type="wall">⚪ Solid Wall (0)</button>
+                <button type="button" class="small" data-set-face-type="any">🔵 Any (*)</button>
+              </div>
+            </div>
+
+            <div class="two-columns" style="align-items:center;margin-top:8px;gap:8px;">
+              <label class="field" style="margin:0;">Custom Socket Tag
+                <input id="inspect-socket-input" maxlength="24" style="font-family:var(--mono);font-size:11px;padding:5px 7px;">
+              </label>
+              <button type="button" id="btn-sync-opposite-face" class="small" style="height:32px;align-self:flex-end;">Mirror opposite side</button>
+            </div>
+
+            <div class="separator" style="margin:10px 0;"></div>
+
+            <div class="face-allowed-modules-section">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="section-label" style="margin:0;font-size:9px;">ALLOWED MODULES ON THIS SIDE</span>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" id="btn-allow-all-face-modules" class="small" style="padding:2px 6px;font-size:9px;">Allow all</button>
+                  <button type="button" id="btn-block-all-face-modules" class="small" style="padding:2px 6px;font-size:9px;">Block all</button>
+                </div>
+              </div>
+              <div id="face-allowed-modules-list" class="face-modules-list"></div>
+            </div>
+          </div>
+
+          <!-- Hidden fallback for legacy queries -->
+          <div id="face-inputs" class="socket-grid" style="display:none;" aria-hidden="true"></div>
+          </div>
+        </div>
+        <label class="field">Spatial weight <span>multiplies base weight</span><input id="module-formula" class="mono" placeholder="1" spellcheck="false"></label>
+        <label class="field">Placement rule <span>true = allowed</span><input id="module-placement" class="mono" placeholder="true" spellcheck="false"></label>
+        <div class="two-columns"><label class="field">Minimum count<input id="module-min" type="number" min="0" value="0"></label><label class="field">Maximum count<input id="module-max" type="number" min="0" placeholder="No limit"></label></div>
+        <div id="mesh-info" class="mesh-info quiet"></div><button id="remove-module" type="button" class="delete-button full">Delete module</button>
+      </form>
+    </aside>
+  </main>
+  <input id="mesh-file" type="file" accept=".obj,.stl,.glb,.gltf" multiple hidden><input id="project-file" type="file" accept=".json" hidden>
+  <dialog id="help-dialog"><button id="help-close" class="dialog-close" aria-label="Close guide">×</button><span class="eyebrow">A QUICK START</span><h2>Start with a rule.<br>See where it leads.</h2><ol><li><strong>Set your grid.</strong> X and Z form the plan; Y adds layers in 3D.</li><li><strong>Choose your modules.</strong> Import meshes or edit the starter pieces. Match labels on connecting faces.</li><li><strong>Shape the rules.</strong> Set weights, placement formulas, count limits and pinned cells.</li><li><strong>Generate outcomes.</strong> Compare seeds, or use Step and Play to watch collapse.</li><li><strong>Keep the result.</strong> Save a project including imported meshes, or export the assembly as OBJ.</li></ol><p>Weights bias selection. Minimum and maximum counts impose hard limits. Changes apply on your next generation. Meshes are fitted proportionally to one cell.</p><button id="help-done" class="primary full">Start exploring</button></dialog>
+  <dialog id="connection-matrix-dialog" class="matrix-dialog">
+    <button id="matrix-dialog-close" class="dialog-close" aria-label="Close matrix">×</button>
+    <span class="eyebrow">3D MODULE CONNECTIVITY</span>
+    <h2>Face Connection Matrix</h2>
+    <p class="hint">Click any cell to toggle its face between <strong>Open Connector (A)</strong> and <strong>Solid Wall (0)</strong>. Sockets on meeting faces connect adjacent cells.</p>
+    <div style="overflow-x:auto;max-height:60vh;margin:12px 0;">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>+X (Right)</th>
+            <th>−X (Left)</th>
+            <th>+Y (Top)</th>
+            <th>−Y (Bottom)</th>
+            <th>+Z (Front)</th>
+            <th>−Z (Back)</th>
+          </tr>
+        </thead>
+        <tbody id="matrix-dialog-tbody"></tbody>
+      </table>
+    </div>
+    <button id="matrix-dialog-done" class="primary full" style="justify-content:center;margin-top:14px;">Done &amp; Update Solver</button>
+  </dialog>
+  <!-- Selective & Multi-Object Export Studio Dialog -->
+  <dialog id="selective-export-dialog" class="matrix-dialog" style="max-width:560px;padding:24px;border-radius:12px;background:#ffffff;border:1px solid #c9ded0;box-shadow:0 8px 30px rgba(0,0,0,0.12);">
+    <button id="selective-export-close" class="dialog-close" aria-label="Close export dialog">×</button>
+    <span class="eyebrow" style="color:#166534;background:#e8f4eb;padding:3px 8px;border-radius:4px;font-weight:700;">🎯 CUSTOM EXPORT STUDIO</span>
+    <h2 style="margin:8px 0 4px;font-size:18px;">Selective &amp; Multi-Object Export</h2>
+    <p class="hint" style="margin-bottom:14px;">Select exactly which modules or layers to export, and choose between a single welded mesh or separated parts.</p>
+
+    <!-- Section 1: Module Selection -->
+    <div style="background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:12px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:11px;color:var(--ink);">1. CHOOSE MODULES TO EXPORT:</strong>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btn-export-select-all" class="small" style="font-size:10px;padding:2px 8px;">Select All</button>
+          <button type="button" id="btn-export-deselect-all" class="small" style="font-size:10px;padding:2px 8px;">Deselect All</button>
+        </div>
+      </div>
+      <div id="export-module-checkboxes" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));gap:6px;max-height:180px;overflow-y:auto;">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Section 2: Story / Layer Filter -->
+    <div style="background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:12px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:11px;color:var(--ink);">2. STORY / LAYER FILTER (Y-AXIS):</strong>
+      </div>
+      <div id="export-layer-selector" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-layer-mode" value="all" checked style="accent-color:var(--green);"> All Stories / Full Height
+        </label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-layer-mode" value="single" style="accent-color:var(--green);"> Single Story:
+        </label>
+        <select id="export-single-layer-select" style="font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid #c9ded0;" disabled>
+          <!-- Populated dynamically -->
+        </select>
+      </div>
+    </div>
+
+    <!-- Section 3: Mesh Structure / Separation -->
+    <div style="background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:12px;margin-bottom:18px;">
+      <strong style="font-size:11px;color:var(--ink);display:block;margin-bottom:8px;">3. MESH STRUCTURE &amp; SEPARATION:</strong>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-structure-mode" value="single" checked style="accent-color:var(--green);margin-top:2px;">
+          <div>
+            <strong style="color:var(--ink);">⭐ Single Unified Mesh (.obj)</strong>
+            <p class="hint" style="margin:2px 0 0;font-size:10px;">All selected modules welded into ONE single mesh object (<code>o WFC_Assembly_SingleMesh</code>). Best for 3D printing, physics, or rendering.</p>
+          </div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-structure-mode" value="module" style="accent-color:var(--green);margin-top:2px;">
+          <div>
+            <strong style="color:var(--ink);">🧩 Separated by Module Type (.obj)</strong>
+            <p class="hint" style="margin:2px 0 0;font-size:10px;">Named objects per module (<code>o Module_Beam</code>, <code>o Module_Column</code>). In Rhino or Blender, each module is an independent layer/object.</p>
+          </div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-structure-mode" value="cell" style="accent-color:var(--green);margin-top:2px;">
+          <div>
+            <strong style="color:var(--ink);">▦ Separated by Individual Cell Instance (.obj)</strong>
+            <p class="hint" style="margin:2px 0 0;font-size:10px;">Every placed cell is its own named object (<code>o cell_0</code>, <code>o cell_1</code>). Maximum granularity for fabrication.</p>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Section 4: Mesh Closure / Manifold Type -->
+    <div style="background:#f8faf8;border:1px solid #d4dfd4;border-radius:8px;padding:12px;margin-bottom:18px;">
+      <strong style="font-size:11px;color:var(--ink);display:block;margin-bottom:8px;">4. MESH CLOSURE / MANIFOLD FORM:</strong>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-closure-mode" value="closed" checked style="accent-color:var(--green);margin-top:2px;">
+          <div>
+            <strong style="color:var(--ink);">■ Closed Mesh (100% Watertight Solid)</strong>
+            <p class="hint" style="margin:2px 0 0;font-size:10px;">Guarantees planar end-caps on all connection sockets and closed manifold geometry. Recommended for 3D printing (Cura, PrusaSlicer, Bambu) and CAD solid booleans.</p>
+          </div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-closure-mode" value="open" style="accent-color:var(--green);margin-top:2px;">
+          <div>
+            <strong style="color:var(--ink);">▢ Open Mesh (Continuous Hollow Channels)</strong>
+            <p class="hint" style="margin:2px 0 0;font-size:10px;">Continuous open channels and ports with interior passageways connected seamlessly across cells without internal barrier walls.</p>
+          </div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-closure-mode" value="frame" style="accent-color:var(--green);margin-top:2px;">
+          <div>
+            <strong style="color:var(--ink);">⚡ Open Frame (Skeletal Struts)</strong>
+            <p class="hint" style="margin:2px 0 0;font-size:10px;">Lattice strut framing.</p>
+          </div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;cursor:pointer;">
+          <input type="radio" name="export-closure-mode" value="default" style="accent-color:var(--green);margin-top:2px;">
+          <div>
+            <strong style="color:var(--ink);">↺ Module Default</strong>
+            <p class="hint" style="margin:2px 0 0;font-size:10px;">Use each module's own individual configured structure setting.</p>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display:flex;gap:8px;">
+      <button type="button" id="btn-execute-selective-export" class="primary full" style="flex:2;padding:10px;font-size:12px;font-weight:700;justify-content:center;">📦 Download Filtered OBJ</button>
+      <button type="button" id="btn-cancel-selective-export" class="small" style="flex:1;justify-content:center;">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog id="connection-3d-dialog" class="studio-3d-dialog">
+    <div class="studio-3d-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="eyebrow" style="margin:0;background:#e8f4eb;color:#166534;padding:3px 8px;border-radius:4px;font-weight:700;">🧊 3D 3×3×3 CUBE STUDIO</span>
+        <h2 style="margin:0;font-size:17px;font-weight:700;color:var(--ink);">Individual Module Connection &amp; Rules</h2>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="quiet" style="font-size:11px;font-weight:600;">ACTIVE MODULE:</span>
+          <select id="studio-center-module" style="font-weight:700;padding:5px 10px;font-size:12px;border-radius:6px;border:1px solid #c9ded0;background:#fff;"></select>
+        </div>
+        <button type="button" id="studio-3d-fit" class="small" title="Reset 3D Camera">🎯 Center View</button>
+        <button type="button" id="studio-3d-close" class="dialog-close" aria-label="Close 3D Studio">×</button>
+      </div>
+    </div>
+
+    <div class="studio-3d-body">
+      <!-- 3D Viewport with Orbit, Pan, Zoom -->
+      <div class="studio-3d-viewport-container">
+        <div id="studio-3d-canvas" class="studio-3d-canvas"></div>
+        
+        <div class="studio-3d-hints-badge">
+          <span>🖱️ <strong>Left-Drag:</strong> Orbit / Rotate</span> · 
+          <span>🖱️ <strong>Right-Drag:</strong> Pan</span> · 
+          <span>⚙️ <strong>Scroll:</strong> Zoom</span> · 
+          <span>👆 <strong>Click any 3D neighbor tile:</strong> Configure Rules</span>
+        </div>
+
+        <div class="studio-3d-legend">
+          <span class="legend-item" style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#166534;"><i style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:2px;"></i> 🟢 Allowed / Connected</span>
+          <span class="legend-item" style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#1d4ed8;"><i style="display:inline-block;width:10px;height:10px;background:#3b82f6;border-radius:2px;"></i> 🔵 Any (* connects to anything)</span>
+          <span class="legend-item" style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#4b5563;"><i style="display:inline-block;width:10px;height:10px;background:#9ca3af;border-radius:2px;"></i> ⚪ Solid Wall (0 closed)</span>
+          <span class="legend-item" style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#991b1b;"><i style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;"></i> 🔴 Blocked</span>
+        </div>
+      </div>
+
+      <!-- Studio Sidebar: Active Side Rules & Module List -->
+      <div class="studio-3d-sidebar">
+        <!-- 3x3x3 Center Module Info -->
+        <div class="studio-card">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div id="studio-center-swatch" style="width:18px;height:18px;border-radius:4px;background:#3b82f6;flex-shrink:0;"></div>
+            <div style="flex:1;min-width:0;">
+              <span class="quiet" style="font-size:9px;font-weight:700;letter-spacing:0.5px;">ISOLATED IN 3×3×3 CUBE</span>
+              <strong id="studio-center-name" style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Module 1</strong>
+            </div>
+            <span class="quiet" style="font-size:10px;font-family:var(--mono);">pos (0,0,0)</span>
+          </div>
+        </div>
+
+        <!-- Explosion Gap Slider -->
+        <div class="studio-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="font-size:11px;">EXPLOSION GAP (VIEW FACES)</strong>
+            <button type="button" id="studio-zero-gap-btn" class="small" style="font-size:9px;padding:2px 6px;margin-left:auto;margin-right:6px;background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700;" title="Snap surrounding cubes flush to test face-to-face connection">🔗 Snap Flush (0 Gap)</button>
+            <span id="studio-gap-value" class="quiet" style="font-size:10px;font-weight:700;color:var(--green);">40%</span>
+          </div>
+          <input type="range" id="studio-gap-slider" min="0" max="1" step="0.05" value="0.4" style="accent-color:var(--green);width:100%;">
+          <span class="quiet" style="font-size:9px;display:block;margin-top:2px;">Slide to 0% to snap flush; slide higher to view faces.</span>
+        </div>
+
+        <!-- 26 Surrounding Cubes Filter & Layer Selector -->
+        <div class="studio-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:11px;">SURROUNDING 3×3×3 CUBES</strong>
+            <span id="studio-cubes-count" class="quiet" style="font-size:10px;font-weight:700;color:var(--green);">26 Cubes</span>
+          </div>
+          <div class="studio-filter-toggles" style="display:flex;gap:3px;margin-bottom:8px;">
+            <button type="button" class="small active" data-studio-filter="all" style="flex:1;font-size:9px;padding:4px 2px;">🧊 All 26</button>
+            <button type="button" class="small" data-studio-filter="faces" style="flex:1;font-size:9px;padding:4px 2px;">🔲 6 Faces</button>
+            <button type="button" class="small" data-studio-filter="edges" style="flex:1;font-size:9px;padding:4px 2px;">📏 12 Edges</button>
+            <button type="button" class="small" data-studio-filter="corners" style="flex:1;font-size:9px;padding:4px 2px;">📐 8 Corners</button>
+          </div>
+
+          <!-- Layer Tabs & 3x3 Pad (Collapsible for Maximum Screen Space) -->
+          <details id="details-layer-pad" open style="border-top:1px dashed #d4e2d8;padding-top:4px;margin-top:4px;">
+            <summary style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:9px;font-weight:700;color:#166534;user-select:none;">
+              <span>LAYER 3×3 MATRIX PAD</span>
+              <span style="font-size:8px;color:#64748b;">▾ toggle</span>
+            </summary>
+            <div style="margin-top:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span class="quiet" style="font-size:9px;font-weight:700;">SELECT LAYER</span>
+                <div class="layer-tab-group" style="display:flex;gap:2px;">
+                  <button type="button" class="small layer-tab-btn" data-layer="1" style="padding:1px 5px;font-size:9px;">Top (+Y)</button>
+                  <button type="button" class="small layer-tab-btn" data-layer="0" style="padding:1px 5px;font-size:9px;">Mid (Y=0)</button>
+                  <button type="button" class="small layer-tab-btn active" data-layer="-1" style="padding:1px 5px;font-size:9px;font-weight:700;">Btm (−Y)</button>
+                </div>
+              </div>
+              <div id="studio-layer-grid" class="studio-layer-grid" style="display:grid;grid-template-columns:repeat(3, 1fr);gap:2px;"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Selected Cube Rules Inspector -->
+        <div class="studio-card studio-inspector-card" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          <div style="border-bottom:1px solid #e2ece4;padding-bottom:6px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">
+              <span id="studio-inspect-type-pill" style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:#e8f4eb;color:#166534;letter-spacing:0.4px;">FACE NEIGHBOR</span>
+              <span id="studio-inspect-socket-badge" class="face-tag conn" style="font-size:10px;">A</span>
+            </div>
+            <strong id="studio-inspect-title" style="font-size:13px;color:var(--ink);display:block;">−Y Bottom Face Rules</strong>
+            <span id="studio-inspect-desc" class="quiet" style="font-size:10px;display:block;margin-top:2px;">Meets the Top (+Y) face of the cell directly below</span>
+          </div>
+
+          <!-- Face-specific Connector Type Toggles -->
+          <div id="studio-face-controls">
+            <span class="quiet" style="font-size:10px;font-weight:700;display:block;margin-bottom:4px;">FACE CONNECTOR TYPE</span>
+            <div class="face-type-toggles" style="display:flex;gap:4px;">
+              <button type="button" id="studio-type-conn" class="small active" data-studio-type="conn" style="flex:1;font-size:10px;padding:5px 2px;">🟢 Connector (A)</button>
+              <button type="button" id="studio-type-wall" class="small" data-studio-type="wall" style="flex:1;font-size:10px;padding:5px 2px;">⚪ Solid Wall (0)</button>
+              <button type="button" id="studio-type-any" class="small" data-studio-type="any" style="flex:1;font-size:10px;padding:5px 2px;">🔵 Any (*)</button>
+            </div>
+            <button type="button" id="studio-unlock-vertical-btn" class="small" style="margin-top:6px;width:100%;font-size:10px;padding:6px;background:#ecfdf5;border:1px solid #10b981;color:#065f46;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;" title="Unlock both Top (+Y) and Bottom (-Y) connectors across modules">
+              <span>🔓 Unlock Top (+Y) &amp; Bottom (−Y)</span>
+            </button>
+
+            <!-- Custom Socket Tag & Mirroring -->
+            <div style="display:flex;align-items:flex-end;gap:6px;margin-top:8px;">
+              <label class="field" style="margin:0;flex:1;">
+                <span style="font-size:10px;font-weight:600;">Socket Tag</span>
+                <input id="studio-socket-tag-input" maxlength="24" style="font-family:var(--mono);font-size:11px;padding:4px 6px;">
+              </label>
+              <button type="button" id="studio-mirror-opposite" class="small" style="font-size:10px;padding:5px 8px;white-space:nowrap;height:28px;">Mirror opposite side</button>
+            </div>
+          </div>
+
+          <!-- Edge/Corner specific Surrounding Cell Controls -->
+          <div id="studio-surrounding-controls" style="display:none;">
+            <span class="quiet" style="font-size:10px;font-weight:700;display:block;margin-bottom:4px;">SURROUNDING CELL RULE</span>
+            <div class="surrounding-type-toggles" style="display:grid;grid-template-columns:repeat(2, 1fr);gap:4px;">
+              <button type="button" id="studio-surr-allowed" class="small active" data-surr-type="custom" style="font-size:10px;padding:5px 2px;">🟢 Allowed Modules</button>
+              <button type="button" id="studio-surr-any" class="small" data-surr-type="any" style="font-size:10px;padding:5px 2px;">🔵 Any Module (*)</button>
+              <button type="button" id="studio-surr-void" class="small" data-surr-type="void" style="font-size:10px;padding:5px 2px;">⚪ Void / Empty</button>
+              <button type="button" id="studio-surr-blocked" class="small" data-surr-type="blocked" style="font-size:10px;padding:5px 2px;">🔴 Blocked (None)</button>
+            </div>
+          </div>
+
+          <div class="separator" style="margin:4px 0;"></div>
+
+          <!-- Allowed Modules Multi-Select Section (Spacious Viewport) -->
+          <div style="flex:1;display:flex;flex-direction:column;min-height:280px;margin-top:4px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span id="studio-allowed-section-title" class="section-label" style="margin:0;font-size:11px;font-weight:700;color:#166534;">ALLOWED MODULES ON THIS SIDE</span>
+                <span id="studio-allowed-count" style="font-size:10px;font-weight:700;color:#15803d;background:#dcfce7;padding:1px 6px;border-radius:10px;font-family:var(--mono);"></span>
+              </div>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <button type="button" id="studio-allow-all-btn" class="small" style="padding:2px 6px;font-size:10px;font-weight:600;">Allow all</button>
+                <button type="button" id="studio-block-all-btn" class="small" style="padding:2px 6px;font-size:10px;font-weight:600;">Block all</button>
+                <button type="button" id="btn-toggle-expand-modules" class="small" style="padding:2px 6px;font-size:10px;font-weight:600;background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;" title="Toggle taller viewport">⤢ Expand View</button>
+              </div>
+            </div>
+            <input type="text" id="studio-mod-filter-input" placeholder="🔍 Quick search modules by name..." style="font-size:10px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;width:100%;box-sizing:border-box;margin-bottom:6px;">
+            <div id="studio-allowed-modules-list" class="face-modules-list" style="overflow-y:auto;min-height:260px;max-height:450px;flex:1;display:flex;flex-direction:column;gap:3px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="studio-3d-footer">
+      <span class="quiet" style="font-size:11px;">Changes update 3D connectivity and WFC solver rules in real time.</span>
+      <button type="button" id="studio-3d-done" class="primary" style="padding:7px 20px;font-weight:600;">Done &amp; Return to Viewport</button>
+    </div>
+  </dialog>
+
+  <dialog id="cell-studio-dialog" class="studio-3d-dialog cell-studio-dialog">
+    <div class="studio-3d-header">
+      <div class="studio-3d-title">
+        <span style="font-size:16px;">🧱</span>
+        <strong>3D Cell &amp; Architectural Envelope Studio</strong>
+        <span id="cs-header-count" class="face-tag" style="background:#ecfdf5;color:#065f46;font-weight:700;padding:2px 8px;border-radius:4px;">Full Grid</span>
+      </div>
+      <div class="header-actions" style="margin-left:auto;display:flex;align-items:center;gap:6px;">
+        <div class="segmented" id="cs-brush-mode-group" style="margin-right:4px;">
+          <button type="button" data-cs-mode="add" class="active" title="Add active cell">➕ Add</button>
+          <button type="button" data-cs-mode="erase" title="Carve empty air/void">➖ Carve</button>
+          <button type="button" data-cs-mode="toggle" title="Toggle cell">🔄 Toggle</button>
+          <button type="button" data-cs-mode="pin" title="Click to pin module">📌 Pin</button>
+        </div>
+        <div class="segmented" id="cs-brush-size-group" style="margin-right:6px;" title="Brush size">
+          <button type="button" data-cs-size="1" class="active">1×1</button>
+          <button type="button" data-cs-size="2">2×2</button>
+          <button type="button" data-cs-size="3">3×3</button>
+        </div>
+        <button type="button" id="cs-cam-fit" class="small" title="Center camera on building envelope">🎯 Center</button>
+        <button type="button" id="cs-cam-top" class="small" title="Top view (Floor plan perspective)">📐 Top</button>
+        <button type="button" id="cs-cam-persp" class="small active" title="3D Perspective view">🧊 3D</button>
+        <button type="button" id="cs-dialog-close" class="dialog-close" aria-label="Close studio">×</button>
+      </div>
+    </div>
+
+    <div class="studio-3d-body">
+      <!-- Left/Center 3D Viewport -->
+      <div class="studio-3d-viewport-container" style="flex:1 1 0;min-width:0;position:relative;overflow:hidden;height:100%;">
+        <div id="cell-studio-canvas" class="studio-3d-canvas" style="width:100%;height:100%;display:block;"></div>
+        <div class="cs-hints-badge" style="position:absolute;top:12px;left:12px;background:rgba(255,255,255,0.94);padding:6px 12px;border-radius:20px;font-size:11px;border:1px solid #c8dcd0;box-shadow:0 2px 8px rgba(0,0,0,0.06);z-index:10;white-space:nowrap;pointer-events:none;">
+          <span>🖱️ Left-Drag: Orbit · Right-Drag: Pan · Scroll: Zoom · Click to Sculpt</span>
+        </div>
+        <div id="cs-hover-badge" class="cs-hints-badge" style="position:absolute;top:12px;right:12px;left:auto;background:rgba(22,101,52,0.92);color:#fff;padding:6px 12px;border-radius:20px;font-size:11px;z-index:10;white-space:nowrap;display:none;pointer-events:none;">
+          <span id="cs-hover-coord">Cell (0, 0, 0)</span>
+        </div>
+        <div class="cs-legend-bar" style="position:absolute;bottom:12px;left:12px;top:auto;height:auto;max-height:42px;display:flex;flex-direction:row;align-items:center;gap:12px;background:rgba(255,255,255,0.94);padding:6px 12px;border-radius:8px;border:1px solid #c8dcd0;box-shadow:0 2px 8px rgba(0,0,0,0.06);font-size:11px;z-index:10;white-space:nowrap;pointer-events:none;">
+          <span style="display:flex;align-items:center;gap:4px;"><i style="display:inline-block;width:10px;height:10px;background:#10b981;border-radius:2px;"></i> Active (WFC)</span>
+          <span style="display:flex;align-items:center;gap:4px;"><i style="display:inline-block;width:10px;height:10px;background:#e2e8f0;border:1px solid #94a3b8;border-radius:2px;"></i> Carved Air (Void)</span>
+          <span style="display:flex;align-items:center;gap:4px;"><i style="display:inline-block;width:10px;height:10px;background:#f97316;border-radius:2px;"></i> Pinned Module</span>
+          <span style="display:flex;align-items:center;gap:4px;"><i style="display:inline-block;width:10px;height:10px;background:#10b981;border-bottom:2px solid #047857;border-radius:2px;"></i> Active Floor Guide</span>
+        </div>
+      </div>
+
+      <!-- Right Tools & Inspector Sidebar -->
+      <div class="studio-3d-sidebar" style="width:380px;min-width:380px;max-width:380px;flex:0 0 380px;flex-shrink:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;box-sizing:border-box;background:#ffffff;border-left:1px solid var(--line);">
+        <!-- Card 1: 2D Floor Plan Matrix -->
+        <div class="studio-card" style="background:#fff;border:1px solid #d4dfd4;border-radius:8px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12px;color:var(--ink);">📐 2D Floor Plan (Floor <span id="cs-floor-display">0</span>)</strong>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button type="button" id="cs-floor-down" class="small" style="padding:2px 6px;">▼ Down</button>
+              <button type="button" id="cs-floor-up" class="small" style="padding:2px 6px;">▲ Up</button>
+            </div>
+          </div>
+          <div id="cs-floor-matrix-container" style="display:flex;justify-content:center;margin-bottom:8px;max-height:160px;overflow:auto;"></div>
+          <div style="display:flex;gap:4px;">
+            <button type="button" id="cs-floor-fill" class="small" style="flex:1;">Fill Floor</button>
+            <button type="button" id="cs-floor-clear" class="small" style="flex:1;">Clear Floor</button>
+            <button type="button" id="cs-floor-copy-all" class="small" style="flex:1;" title="Copy this floor's layout to all layers">Copy to All</button>
+          </div>
+        </div>
+
+        <!-- Card 2: Architectural Typology Presets -->
+        <div class="studio-card" style="background:#fff;border:1px solid #d4dfd4;border-radius:8px;padding:10px;">
+          <strong style="font-size:12px;color:var(--ink);display:block;margin-bottom:6px;">🏛 Architectural Presets</strong>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+            <button type="button" class="small" data-cs-preset="full">Full Box</button>
+            <button type="button" class="small" data-cs-preset="l_shape" style="font-weight:600;color:#047857;">L-Shape</button>
+            <button type="button" class="small" data-cs-preset="u_shape">U-Shape</button>
+            <button type="button" class="small" data-cs-preset="h_shape">H-Shape</button>
+            <button type="button" class="small" data-cs-preset="atrium">O-Atrium</button>
+            <button type="button" class="small" data-cs-preset="cross">Cross (+)</button>
+            <button type="button" class="small" data-cs-preset="t_shape">T-Shape</button>
+            <button type="button" class="small" data-cs-preset="stepped" style="font-weight:600;color:#1e40af;">Stepped</button>
+            <button type="button" class="small" data-cs-preset="tower">Tower</button>
+            <button type="button" class="small" data-cs-preset="twin_towers">Twin Towers</button>
+            <button type="button" class="small" data-cs-preset="checkerboard">Porous</button>
+            <button type="button" class="small" data-cs-preset="wedge">Slanted</button>
+            <button type="button" class="small" data-cs-preset="perimeter">Shell</button>
+            <button type="button" class="small" data-cs-preset="empty" style="color:#b91c1c;">Clear All</button>
+          </div>
+        </div>
+
+        <!-- Card 3: Massing Operations & Symmetry -->
+        <div class="studio-card" style="background:#fff;border:1px solid #d4dfd4;border-radius:8px;padding:10px;">
+          <strong style="font-size:12px;color:var(--ink);display:block;margin-bottom:6px;">⚡ Symmetry &amp; Transforms</strong>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+            <button type="button" id="cs-op-mirror-x" class="small">Mirror X ↔</button>
+            <button type="button" id="cs-op-mirror-z" class="small">Mirror Z ↕</button>
+            <button type="button" id="cs-op-invert" class="small" title="Invert massing: active becomes air, air becomes active">Invert (Flip)</button>
+            <button type="button" id="cs-op-extrude-up" class="small" title="Copy active cells up one floor">Extrude Up ↑</button>
+            <button type="button" id="cs-op-expand" class="small" title="Expand active envelope by 1 voxel shell">Dilate (+1)</button>
+            <button type="button" id="cs-op-shrink" class="small" title="Shrink active envelope by 1 voxel shell">Erode (−1)</button>
+          </div>
+        </div>
+
+        <!-- Card 4: Cell Properties & Pinning Inspector -->
+        <div class="studio-card" style="background:#fff;border:1px solid #d4dfd4;border-radius:8px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:12px;color:var(--ink);">🔍 Selected Cell Inspector</strong>
+            <span id="cs-cell-coord-badge" class="quiet" style="font-family:var(--mono);font-size:11px;">(0, 0, 0)</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <button type="button" id="cs-cell-toggle-active" class="small primary" style="flex:1;">Toggle Active / Void</button>
+          </div>
+          <div style="margin-top:6px;border-top:1px solid #eef2ee;padding-top:6px;">
+            <label class="field" style="font-size:11px;margin-bottom:4px;">Pin Module to this Cell:
+              <select id="cs-cell-pin-module" style="font-size:11px;margin-top:2px;"></select>
+            </label>
+            <div style="display:flex;gap:4px;align-items:center;margin-top:4px;">
+              <span class="quiet" style="font-size:10px;">Rot:</span>
+              <button type="button" class="small active" data-cs-pin-turn="0">0°</button>
+              <button type="button" class="small" data-cs-pin-turn="1">90°</button>
+              <button type="button" class="small" data-cs-pin-turn="2">180°</button>
+              <button type="button" class="small" data-cs-pin-turn="3">270°</button>
+              <button type="button" id="cs-cell-apply-pin" class="small primary" style="margin-left:auto;">Pin</button>
+              <button type="button" id="cs-cell-remove-pin" class="small" title="Unpin cell">×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="studio-3d-footer" style="display:flex;justify-content:space-between;align-items:center;">
+      <span id="cs-footer-stats" class="quiet" style="font-size:11px;">Grid: 8 × 4 × 8 · 64 active · 192 void</span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="cs-footer-reset" class="small" style="padding:6px 12px;">Reset Full Grid</button>
+        <button type="button" id="cs-footer-cancel" class="small" style="padding:6px 12px;">Cancel</button>
+        <button type="button" id="cs-footer-apply" class="primary" style="padding:7px 22px;font-weight:700;">✔ Apply &amp; Generate WFC Assembly</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/surface-cubes-app.js"></script>
+</body>
+</html>

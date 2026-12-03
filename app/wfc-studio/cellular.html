@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WFC Cellular Morphogenesis Lab - Generative Wave Function Collapse across Triangular, Voronoi, and Cubic 3D Cellular Modules.">
+  <title>WFC Cellular - Triangular &amp; Voronoi Morphogenesis</title>
+  <link rel="stylesheet" href="./src/wfc-cells.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Top App Header -->
+  <header class="app-header">
+    <a class="brand" href="./wfc-cells.html" aria-label="WFC Cellular Home">
+      <span class="brand-symbol">⬡</span>
+      <span>WFC<span style="color:var(--primary);font-weight:800;">CELLULAR</span></span>
+      <span class="brand-badge">NON-CUBIC ENGINE</span>
+    </a>
+    <span class="header-divider"></span>
+    <span class="header-tagline">Triangular &amp; Voronoi Cellular Wave Function Collapse</span>
+
+    <!-- Link to return to parent app -->
+    <a href="./index.html" class="header-nav-link" title="Open WFC Studio Pavilion Architecture">
+      <span>←</span>
+      <span>Back to WFC Studio</span>
+    </a>
+
+    <div class="header-actions">
+      <button id="btn-export-obj" class="btn btn-small" title="Export complete assembly to OBJ format">
+        <span>💾 Export OBJ</span>
+      </button>
+      <button id="btn-export-json" class="btn btn-small" title="Export cellular graph to JSON format">
+        <span>📋 Export JSON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="workspace">
+    
+    <!-- LEFT PANEL: Lattice & Growth Setup -->
+    <aside class="panel" aria-label="Lattice & Growth Controls">
+      <div class="panel-header">
+        <span class="eyebrow">CELLULAR TOPOLOGY</span>
+        <span id="stat-lattice-badge" class="brand-badge">VORONOI</span>
+      </div>
+
+      <!-- Lattice Typology Switcher -->
+      <div class="segmented" aria-label="Lattice Mode">
+        <button data-lattice="voronoi" class="active">🫧 Voronoi</button>
+        <button data-lattice="triangular">📐 Triangular</button>
+        <button data-lattice="cube">🧊 Fixed Cube</button>
+      </div>
+
+      <!-- Quick 1-Click Archetype Presets -->
+      <div class="preset-grid">
+        <button data-preset="voronoi_organic" class="preset-btn" title="Centroidal Lloyd-relaxed 3D Voronoi foam">
+          🫧 Organic Voronoi
+        </button>
+        <button data-preset="voronoi_kelvin" class="preset-btn" title="Lord Kelvin's 14-faceted truncated octahedra space-filling BCC foam">
+          ⬡ Kelvin 14-Cell
+        </button>
+        <button data-preset="tri_prisms" class="preset-btn" title="Layered equilateral triangular prism space-frame">
+          📐 Triangular Prisms
+        </button>
+        <button data-preset="tri_octet" class="preset-btn" title="Space-filling alternating tetrahedra and octahedra honeycomb">
+          🔺 Octet Deltahedra
+        </button>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Voronoi Parameters Panel -->
+      <div id="panel-voronoi-params">
+        <div class="panel-header">
+          <span class="eyebrow">VORONOI FOAM PARAMETERS</span>
+        </div>
+        <label class="field">Distribution Typology
+          <select id="sel-voronoi-type">
+            <option value="organic" selected>Organic Foam (Lloyd Centroidal Relaxation)</option>
+            <option value="kelvin">Kelvin Truncated Octahedron (BCC Lattice)</option>
+            <option value="columnar">Hexagonal Columnar (Basalt Prism Cells)</option>
+          </select>
+        </label>
+        <div class="two-col">
+          <label class="field">Number of Cells
+            <input id="inp-voronoi-count" type="number" min="8" max="120" step="2" value="34">
+          </label>
+          <label class="field">Lloyd Relaxation Steps
+            <input id="inp-voronoi-relax" type="number" min="0" max="8" step="1" value="4">
+          </label>
+        </div>
+      </div>
+
+      <!-- Triangular Parameters Panel -->
+      <div id="panel-tri-params" hidden>
+        <div class="panel-header">
+          <span class="eyebrow">TRIANGULAR MODULES PARAMETERS</span>
+        </div>
+        <label class="field">Lattice System
+          <select id="sel-tri-type">
+            <option value="prism" selected>Equilateral Triangular Prisms (5-Face)</option>
+            <option value="octet">Octet-Truss Deltahedral (Tetra + Octa)</option>
+          </select>
+        </label>
+        <div class="three-col">
+          <label class="field">Rows (Z)
+            <input id="inp-tri-rows" type="number" min="2" max="8" value="4">
+          </label>
+          <label class="field">Cols (X)
+            <input id="inp-tri-cols" type="number" min="2" max="8" value="5">
+          </label>
+          <label class="field">Layers (Y)
+            <input id="inp-tri-layers" type="number" min="1" max="6" value="3">
+          </label>
+        </div>
+      </div>
+
+      <!-- Cube Parameters Panel -->
+      <div id="panel-cube-params" hidden>
+        <div class="panel-header">
+          <span class="eyebrow">FIXED CUBE PARAMETERS</span>
+        </div>
+        <div class="three-col">
+          <label class="field">X (Width)
+            <input id="inp-cube-nx" type="number" min="2" max="8" value="4">
+          </label>
+          <label class="field">Y (Layers)
+            <input id="inp-cube-ny" type="number" min="1" max="6" value="3">
+          </label>
+          <label class="field">Z (Depth)
+            <input id="inp-cube-nz" type="number" min="2" max="8" value="4">
+          </label>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Exploded View Slider -->
+      <div class="field">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span>Exploded View Radial Offset</span>
+          <span id="val-exploded" style="color:var(--primary);font-family:var(--mono);">0%</span>
+        </div>
+        <input id="slider-exploded" type="range" min="0" max="1" step="0.02" value="0">
+        <small style="color:var(--ink-muted);font-weight:400;margin-top:2px;">
+          Spreads cells radially apart to inspect internal facet socket connections.
+        </small>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- WFC Growth Dynamics -->
+      <div class="panel-header">
+        <span class="eyebrow">WFC CELLULAR GROWTH ENGINE</span>
+      </div>
+
+      <label class="field">Morphogenesis Propagation
+        <select id="sel-growth-mode">
+          <option value="frontier" selected>🌊 Active Frontier (Outward Growth from Seed)</option>
+          <option value="entropy">📉 Lowest Entropy (Classical Global WFC)</option>
+        </select>
+      </label>
+
+      <button id="btn-pick-seed" type="button" class="btn btn-block" style="margin-bottom:8px;">
+        🎯 Pick Growth Seed in 3D
+      </button>
+
+      <div class="two-col" style="margin-bottom:8px;">
+        <label class="field">Random Seed
+          <input id="inp-seed" type="number" value="42" readonly>
+        </label>
+        <button id="btn-new-seed" type="button" class="btn" style="margin-top:20px;height:34px;">
+          🎲 New Seed
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- CENTER STAGE: 3D Viewport & Simulation Bar -->
+    <section class="stage" aria-label="3D Viewport">
+      <!-- Stage Toolbar -->
+      <div class="stage-toolbar">
+        <div class="toolbar-group">
+          <button data-view="perspective" class="toolbar-btn active">Perspective</button>
+          <button data-view="top" class="toolbar-btn">Top</button>
+          <button data-view="front" class="toolbar-btn">Front</button>
+          <button data-view="right" class="toolbar-btn">Right</button>
+          <button id="btn-fit-view" class="toolbar-btn">Fit</button>
+        </div>
+
+        <div class="toolbar-group" style="font-size:11px;">
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input id="toggle-outer-shells" type="checkbox" checked> Polyhedra
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input id="toggle-internals" type="checkbox" checked> Hubs &amp; Pipes
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input id="toggle-wireframe" type="checkbox" checked> Wireframe
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input id="toggle-sockets" type="checkbox"> Sockets
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;margin-left:8px;">
+            <input id="toggle-dark-mode" type="checkbox"> Dark CAD
+          </label>
+        </div>
+      </div>
+
+      <!-- 3D Canvas Container -->
+      <div id="viewport-canvas-container" class="viewport-canvas">
+        <!-- Floating HUD -->
+        <div class="viewport-hud">
+          <div class="hud-item">
+            <span class="hud-label">TOTAL CELLS:</span>
+            <span id="stat-total-cells" class="hud-val">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">COLLAPSED:</span>
+            <span id="stat-collapsed" class="hud-val" style="color:var(--primary);">0 / 0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">ACTIVE FRONTIER:</span>
+            <span id="stat-frontier" class="hud-val" style="color:var(--cyan);">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">STATUS:</span>
+            <span id="stat-status" class="hud-val">READY</span>
+          </div>
+        </div>
+
+        <!-- Floating Cell Inspector Card -->
+        <div id="inspector-card" class="inspector-card" hidden>
+          <div class="inspector-card-header">
+            <strong style="font-size:12px;">Cell Inspector <span id="insp-cell-id" style="color:var(--primary);">#0</span></strong>
+            <span id="insp-module-badge" class="brand-badge">COLLAPSED</span>
+          </div>
+          <table class="inspector-table">
+            <tbody>
+              <tr><td>Centroid</td><td id="insp-centroid">(0.0, 0.0, 0.0)</td></tr>
+              <tr><td>Neighbors</td><td id="insp-neighbors-count">0 cells</td></tr>
+              <tr><td>Volume</td><td id="insp-volume">0.0 m³</td></tr>
+              <tr><td>Assigned</td><td id="insp-module-name" style="color:var(--orange);">Hub Core</td></tr>
+            </tbody>
+          </table>
+          <div class="two-col" style="margin-top:6px;">
+            <button id="btn-inspect-seed" type="button" class="btn btn-small btn-primary" title="Start WFC outward growth from this cell">
+              🎯 Grow From Here
+            </button>
+            <select id="sel-pin-module" style="font-size:11px;padding:4px;">
+              <option value="">Pin Module...</option>
+              <option value="mod_hub">Hub Core Node</option>
+              <option value="mod_conduit">Branch Conduit</option>
+              <option value="mod_membrane">Porous Membrane</option>
+              <option value="mod_shell">Crystal Shell</option>
+              <option value="mod_void">Void Chamber</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hover Status Bar -->
+        <div style="position:absolute;bottom:10px;left:16px;font-size:11px;color:var(--ink-muted);background:rgba(255,255,255,0.85);padding:3px 8px;border-radius:4px;pointer-events:none;">
+          <span id="lbl-hover-status">Hover over a cell in 3D to inspect</span>
+        </div>
+      </div>
+
+      <!-- Bottom Simulation Controls Bar -->
+      <div class="sim-bar">
+        <div class="sim-buttons">
+          <button id="btn-play" class="btn btn-primary" style="min-width:80px;">
+            ▶ Play
+          </button>
+          <button id="btn-step" class="btn" title="Advance cellular growth by 1 cell">
+            ⏭ Step
+          </button>
+          <button id="btn-solve-all" class="btn" title="Complete full collapse immediately">
+            ⚡ Solve All
+          </button>
+          <button id="btn-reset" class="btn" title="Reset cellular lattice back to superpositions">
+            ↺ Reset
+          </button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap;">
+          <span>Speed</span>
+          <input id="slider-speed" type="range" min="1" max="60" value="12" style="width:70px;accent-color:var(--primary);">
+          <span id="val-speed" style="font-family:var(--mono);min-width:55px;">12 steps/s</span>
+        </div>
+
+        <div class="sim-progress-box">
+          <div class="progress-track">
+            <div id="progress-bar-fill" class="progress-fill"></div>
+          </div>
+          <span id="progress-bar-label" style="font-family:var(--mono);font-size:11px;color:var(--ink-muted);min-width:35px;">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Cellular Module Library -->
+    <aside class="panel panel-right" aria-label="Cellular Module Library">
+      <div class="panel-header">
+        <span class="eyebrow">CELLULAR MODULE LIBRARY</span>
+      </div>
+      <p style="font-size:11px;color:var(--ink-muted);line-height:1.5;margin-bottom:12px;">
+        Each cell in the lattice collapses to one of these morphological typologies constrained by neighbor shared facets.
+      </p>
+
+      <!-- Module 1: Hub Core -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <span class="module-color-dot" style="background:#ea580c;"></span>
+          <span class="module-name">Hub Core Node (Minimal Surface)</span>
+        </div>
+        <p class="module-desc">
+          Catenoid sleeve node with ports opening at shared face centers towards each neighbor cell.
+        </p>
+        <div class="module-weight-row">
+          <span>Weight</span>
+          <input id="slider-weight-mod_hub" type="range" min="0.1" max="3.0" step="0.1" value="1.2">
+          <span id="val-weight-mod_hub" style="font-family:var(--mono);">1.2</span>
+        </div>
+      </div>
+
+      <!-- Module 2: Branch Conduit -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <span class="module-color-dot" style="background:#7c3aed;"></span>
+          <span class="module-name">Branch Conduit Pipe</span>
+        </div>
+        <p class="module-desc">
+          Continuous tubular conduit spanning contiguous cells. Creates continuous vascular channels.
+        </p>
+        <div class="module-weight-row">
+          <span>Weight</span>
+          <input id="slider-weight-mod_conduit" type="range" min="0.1" max="3.0" step="0.1" value="1.0">
+          <span id="val-weight-mod_conduit" style="font-family:var(--mono);">1.0</span>
+        </div>
+      </div>
+
+      <!-- Module 3: Porous Membrane -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <span class="module-color-dot" style="background:#059669;"></span>
+          <span class="module-name">Porous Membrane Infill</span>
+        </div>
+        <p class="module-desc">
+          Biological gyroid / trabecular lattice for structural dampening and air/light permeation.
+        </p>
+        <div class="module-weight-row">
+          <span>Weight</span>
+          <input id="slider-weight-mod_membrane" type="range" min="0.1" max="3.0" step="0.1" value="0.9">
+          <span id="val-weight-mod_membrane" style="font-family:var(--mono);">0.9</span>
+        </div>
+      </div>
+
+      <!-- Module 4: Crystal Shell -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <span class="module-color-dot" style="background:#0891b2;"></span>
+          <span class="module-name">Crystalline Shell Panel</span>
+        </div>
+        <p class="module-desc">
+          Beveled polyhedral shell with perimeter struts and faceted cladding panels.
+        </p>
+        <div class="module-weight-row">
+          <span>Weight</span>
+          <input id="slider-weight-mod_shell" type="range" min="0.1" max="3.0" step="0.1" value="0.8">
+          <span id="val-weight-mod_shell" style="font-family:var(--mono);">0.8</span>
+        </div>
+      </div>
+
+      <!-- Module 5: Open Void -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <span class="module-color-dot" style="background:#94a3b8;"></span>
+          <span class="module-name">Open Void Chamber</span>
+        </div>
+        <p class="module-desc">
+          Negative architectural space for internal courtyards, lightwells, and spatial circulation.
+        </p>
+        <div class="module-weight-row">
+          <span>Weight</span>
+          <input id="slider-weight-mod_void" type="range" min="0.1" max="3.0" step="0.1" value="0.5">
+          <span id="val-weight-mod_void" style="font-family:var(--mono);">0.5</span>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Adjacency Rules Summary -->
+      <div class="panel-header">
+        <span class="eyebrow">FACET ADJACENCY RULES</span>
+      </div>
+      <div style="font-size:11px;color:var(--ink-muted);line-height:1.6;background:#f8fafc;padding:10px;border-radius:6px;border:1px solid var(--border);">
+        <p>• <b>Hub Nodes</b> connect to Conduits, Membranes, or other Hubs.</p>
+        <p>• <b>Conduit Pipes</b> must align across contiguous neighbor facets to form vascular networks.</p>
+        <p>• <b>Porous Membranes</b> weld to Hubs and Shells.</p>
+        <p>• <b>Voids</b> cluster to form continuous open spatial atriums.</p>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Main JavaScript App -->
+  <script type="module" src="./src/wfc-cells-app.js"></script>
+</body>
+</html>

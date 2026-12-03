@@ -1,0 +1,320 @@
+{
+  "app": "WFC Studio",
+  "version": 1,
+  "project": {
+    "version": 1,
+    "appearanceVersion": 1,
+    "colourRuleVersion": 1,
+    "colourRules": {
+      "version": 2,
+      "enabled": false,
+      "horizontal": [
+        [
+          true,
+          false,
+          true,
+          true,
+          true
+        ],
+        [
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "vertical": [
+        [
+          false,
+          true,
+          false,
+          false,
+          true
+        ],
+        [
+          true,
+          false,
+          false,
+          false,
+          true
+        ],
+        [
+          false,
+          false,
+          false,
+          true,
+          true
+        ],
+        [
+          false,
+          false,
+          true,
+          false,
+          true
+        ],
+        [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    "colourPins": [],
+    "simulation": {
+      "speed": 12
+    },
+    "cellColors": {},
+    "gradient": {
+      "enabled": false,
+      "preset": "palette",
+      "axis": "x",
+      "reverse": false,
+      "start": "#F8B878",
+      "end": "#9AD0D3"
+    },
+    "view": {
+      "lighting": "shaded",
+      "shadows": true,
+      "voids": "hidden",
+      "fill": "solid"
+    },
+    "name": "Open Meandering Path (Zero Closed Loops / Just Goes)",
+    "grid": {
+      "nx": 5,
+      "ny": 5,
+      "nz": 5,
+      "size": 0.025,
+      "dimension": "3d",
+      "boundary": "open"
+    },
+    "seed": 22,
+    "outcomeCount": 16,
+    "functions": "# Named functions can be used in module weight and placement formulas.\nband(u) = 0.5 + 0.5 * sin(u * PI * 4)\nedge(x, z) = x == 0 || z == 0 || x == nx - 1 || z == nz - 1",
+    "growFromPins": false,
+    "growthOrigin": null,
+    "firstCell": null,
+    "pins": [],
+    "blocked": [],
+    "envelope": {
+      "enabled": false,
+      "activeCells": []
+    },
+    "socketPairs": [
+      {
+        "a": "A",
+        "b": "A"
+      }
+    ],
+    "connectedFacePairs": [],
+    "modules": [
+      {
+        "id": "void",
+        "name": "Void / Open Air",
+        "kind": "void",
+        "sockets": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "weight": 2.6,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": false,
+        "color": "#94a3b8",
+        "geometry": null
+      },
+      {
+        "id": "beam",
+        "name": "Straight Beam (H)",
+        "kind": "beam",
+        "sockets": [
+          "A",
+          "A",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "weight": 2.2,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": true,
+        "color": "#f59e0b",
+        "geometry": null
+      },
+      {
+        "id": "vbeam",
+        "name": "Straight Shaft (V)",
+        "kind": "vbeam",
+        "sockets": [
+          "0",
+          "0",
+          "A",
+          "A",
+          "0",
+          "0"
+        ],
+        "weight": 1.6,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": false,
+        "color": "#f97316",
+        "geometry": null
+      },
+      {
+        "id": "elbow",
+        "name": "Elbow Corner (H)",
+        "kind": "elbow",
+        "sockets": [
+          "A",
+          "0",
+          "0",
+          "0",
+          "A",
+          "0"
+        ],
+        "weight": 1.8,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": true,
+        "color": "#a855f7",
+        "geometry": null
+      },
+      {
+        "id": "velbow_up",
+        "name": "Vertical Elbow Up",
+        "kind": "velbow_up",
+        "sockets": [
+          "A",
+          "0",
+          "A",
+          "0",
+          "0",
+          "0"
+        ],
+        "weight": 1.4,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": true,
+        "color": "#d946ef",
+        "geometry": null
+      },
+      {
+        "id": "velbow_down",
+        "name": "Vertical Elbow Down",
+        "kind": "velbow_down",
+        "sockets": [
+          "A",
+          "0",
+          "0",
+          "A",
+          "0",
+          "0"
+        ],
+        "weight": 1.4,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": true,
+        "color": "#c026d3",
+        "geometry": null
+      },
+      {
+        "id": "tee",
+        "name": "T-junction (Horizontal)",
+        "kind": "tee",
+        "sockets": [
+          "A",
+          "A",
+          "0",
+          "0",
+          "A",
+          "0"
+        ],
+        "weight": 0,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": true,
+        "color": "#22c55e",
+        "geometry": null
+      },
+      {
+        "id": "hub",
+        "name": "Cross (Horizontal)",
+        "kind": "hub",
+        "sockets": [
+          "A",
+          "A",
+          "0",
+          "0",
+          "A",
+          "A"
+        ],
+        "weight": 0,
+        "placement": "true",
+        "formula": "1",
+        "enabled": true,
+        "min": 0,
+        "max": null,
+        "scale": 1,
+        "rotations": false,
+        "color": "#06b6d4",
+        "geometry": null
+      }
+    ]
+  }
+}

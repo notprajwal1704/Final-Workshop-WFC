@@ -1,0 +1,12 @@
+{
+  "name": "wfc-form-finder",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Tile library, WFC assembly, final modules and gravity workbench",
+  "scripts": {
+    "start": "node app/curve-studio/serve.mjs",
+    "test:gravity": "node tests/frame-physics.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

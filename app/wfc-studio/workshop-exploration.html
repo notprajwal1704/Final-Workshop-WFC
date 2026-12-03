@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" class="workshop-frame">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WFC options</title>
+  <link rel="stylesheet" href="./src/workshop-theme.css">
+  <link rel="stylesheet" href="./src/workshop-exploration.css">
+  <link rel="stylesheet" href="./src/workshop-storyboard.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+  <main>
+    <section class="stage">
+      <div class="toolbar">
+        <label>Geometry
+          <select id="geometry-mode">
+            <option value="surfaces" selected>Match Tile Design</option>
+            <option value="reference">Reference surfaces</option>
+            <option value="lines">Centrelines</option>
+          </select>
+        </label>
+        <label>Colour view
+          <select id="colour-mode">
+            <option value="layers">By layer</option>
+            <option value="variants">By layer + tile variation</option>
+            <option value="valency">By tile type</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="show-voxels" checked> Voxel boxes</label>
+        <label><input type="checkbox" id="show-grid" checked> Ground grid</label>
+        <button id="fit" type="button">Fit</button>
+        <button id="top-view" type="button">Top view</button>
+      </div>
+      <div id="viewport"></div>
+      <div id="playback" class="toolbar" aria-label="WFC collapse playback">
+        <button id="play" type="button" disabled>Play collapse</button>
+        <button id="step" type="button" disabled>Step</button>
+        <button id="rewind" type="button" disabled>Reset</button>
+        <label>Speed
+          <select id="playback-speed"><option value="6">Slow</option><option value="12" selected>Normal</option><option value="30">Fast</option></select>
+        </label>
+        <output id="playback-status" aria-label="Collapse step"></output>
+      </div>
+      <p id="status" role="status">Loading solved options…</p>
+    </section>
+    <aside>
+      <h2>Explore solved options</h2>
+      <section class="explore-shortcuts" aria-label="Featured outcomes">
+        <button id="find-seed-seven" type="button" disabled>Watch Seed 7 <small>Seed Compare rank #7 · Seed 694667228 · 20 tiles</small></button>
+        <h3>Stiffest saved options</h3>
+        <div id="stability-picks" aria-label="Stiffest options by scale"></div>
+        <p id="stability-method" class="hint" role="status"></p>
+      </section>
+      <div id="groups" aria-label="Option groups"></div>
+      <div id="options" aria-label="Options in this group"></div>
+      <p class="hint" id="description"></p>
+      <div id="legend" aria-label="Colour legend"></div>
+      <button id="watch-story" type="button" disabled>Watch full sequence</button>
+      <button id="open-design" type="button" disabled>Open in Tile Design</button>
+      <button id="download" type="button" disabled>Download model JSON</button>
+    </aside>
+  </main>
+  <script type="module" src="./src/workshop-exploration.js"></script>
+</body>
+</html>

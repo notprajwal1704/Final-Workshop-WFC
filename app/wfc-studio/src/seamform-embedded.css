@@ -1,0 +1,733 @@
+:root.seamform-embedded {
+    --haulix-bg: #eef0f4;
+    --haulix-surface: #fff;
+    --haulix-surface-muted: #f8fafc;
+    --haulix-border: #cbd5e1;
+    --haulix-border-hover: #94a3b8;
+    --haulix-ink-primary: #0f172a;
+    --haulix-ink-secondary: #334155;
+    --haulix-ink-muted: #475569;
+    --haulix-accent: #55555e;
+    --haulix-accent-hover: #42424a;
+    --haulix-accent-subtle: #eef0f4;
+    --seamform-dot: #cbd5e1;
+    --ink: var(--haulix-ink-primary);
+    --muted: var(--haulix-ink-muted);
+    --line: var(--haulix-border);
+    font-family: system-ui, sans-serif !important;
+}
+
+:root.seamform-embedded[data-seamform-theme="dark"] {
+    color-scheme: dark;
+    --haulix-bg: #111216;
+    --haulix-surface: #222229;
+    --haulix-surface-muted: #282930;
+    --haulix-border: #464550;
+    --haulix-border-hover: #686571;
+    --haulix-ink-primary: #f3f0ed;
+    --haulix-ink-secondary: #d4d0cf;
+    --haulix-ink-muted: #bbb8c0;
+    --haulix-accent: #b8b8be;
+    --haulix-accent-hover: #d0d0d4;
+    --haulix-accent-subtle: #303036;
+    --seamform-dot: #353643;
+}
+
+.seamform-embedded :is(button, input, select, textarea) {
+    font-family: system-ui, sans-serif !important;
+}
+
+.seamform-embedded .app-header {
+    min-height: 50px;
+    height: auto !important;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 0 12px !important;
+    background: var(--haulix-surface) !important;
+    color: var(--haulix-ink-primary) !important;
+}
+
+.seamform-embedded .workspace {
+    background: radial-gradient(circle, var(--seamform-dot) .8px, transparent .9px)
+        0 0 / 18px 18px var(--haulix-bg) !important;
+    height: 100% !important;
+    min-height: 0;
+    gap: 10px !important;
+    padding: 10px !important;
+}
+
+.seamform-embedded .workspace > :is(.panel, .stage) {
+    background: var(--haulix-surface) !important;
+    color: var(--haulix-ink-primary);
+    border-radius: 10px !important;
+}
+
+.seamform-embedded .workspace :is(.stage-toolbar, .library-segmented-tabs, #mesh-drop),
+.seamform-embedded .workspace :is(.small, .tabs button, .lib-seg-btn, .module-cube-btn, .delete-module-card, #btn-collapse-setup, #btn-collapse-library),
+.seamform-embedded .workspace :is(input:not([type="checkbox"], [type="range"], [type="radio"]), select, textarea) {
+    background: var(--haulix-surface-muted) !important;
+    border-color: var(--haulix-border) !important;
+    color: var(--haulix-ink-primary) !important;
+    box-shadow: none !important;
+}
+
+.seamform-embedded .workspace .module-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 5px !important;
+}
+
+.seamform-embedded .module-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26px;
+    align-items: center;
+    gap: 3px 5px;
+}
+
+.seamform-embedded .module-item .module-card {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+    min-height: 39px;
+    padding: 3px !important;
+    text-align: left;
+    height: auto;
+    border-radius: 6px !important;
+    border-color: var(--haulix-border) !important;
+    background: var(--haulix-surface) !important;
+    box-shadow: none !important;
+}
+
+.seamform-embedded .module-item .module-card.active {
+    border-color: var(--haulix-accent) !important;
+    background: var(--haulix-accent-subtle) !important;
+}
+
+.seamform-embedded .module-card img {
+    width: 34px;
+    height: 30px !important;
+    padding: 1px !important;
+    border-radius: 4px;
+    background: var(--haulix-surface-muted) !important;
+}
+
+.seamform-embedded .module-card > span {
+    padding: 2px 3px !important;
+}
+
+.seamform-embedded .module-card .module-prob-tag,
+.seamform-embedded .module-card .module-usage-tag {
+    position: static !important;
+    border: 0 !important;
+    background: var(--haulix-surface-muted) !important;
+    color: var(--haulix-ink-muted) !important;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.seamform-embedded .module-card .module-usage-tag {
+    grid-column: 3;
+}
+
+.seamform-embedded .module-item .delete-module-card {
+    position: static;
+    margin: 0;
+}
+
+.seamform-embedded .module-item .module-cube-btn {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin: 0 !important;
+}
+
+.seamform-embedded #load-seamform-tiles {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 7px 9px;
+    background: var(--haulix-accent-subtle);
+    border: 1px solid var(--haulix-border);
+    border-radius: 6px;
+    color: var(--haulix-ink-primary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.seamform-embedded #load-seamform-tiles:hover {
+    border-color: var(--haulix-accent);
+}
+
+.seamform-embedded body {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    height: 100dvh;
+    overflow-x: hidden;
+}
+
+@media (max-width: 850px) {
+    .seamform-embedded body {
+        display: block;
+        height: auto;
+    }
+
+    .seamform-embedded .workspace {
+        height: auto !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .seamform-embedded .workspace > .library {
+        display: block;
+    }
+}
+
+.seamform-embedded .app-header :is(#btn-quick-save-project, #btn-quick-open-project, #btn-quick-obj, #btn-save-editor, #help-open),
+.seamform-embedded .workspace :is(.primary, .simulation-buttons button, #export-final, #export-open, .app-panel-btn) {
+    background: var(--haulix-surface-muted) !important;
+    border: 1px solid var(--haulix-border) !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    color: var(--haulix-ink-primary) !important;
+}
+
+.seamform-embedded .app-header :is(button, .small):hover,
+.seamform-embedded .workspace :is(.primary, .simulation-buttons button, #export-final, #export-open):hover {
+    border-color: var(--haulix-accent) !important;
+}
+
+.seamform-embedded .app-header :is(.brand span, .hdr-metrics-chip span, .hdr-metrics-chip strong),
+.seamform-embedded .workspace .hint {
+    color: var(--haulix-ink-secondary) !important;
+}
+
+.seamform-embedded :is(.hdr-metrics-chip, .outcome-card, .outcome-caption, .outcome-card .result-placeholder) {
+    background: var(--haulix-surface-muted) !important;
+    border-color: var(--haulix-border) !important;
+    color: var(--haulix-ink-primary) !important;
+}
+
+.seamform-embedded .outcome-card.active {
+    border-color: var(--haulix-accent) !important;
+    box-shadow: none;
+}
+
+.seamform-embedded :is(#add-mesh, #mesh-drop, .delete-module-card, .danger-quiet) {
+    display: none !important;
+}
+
+.seamform-embedded .module-item {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.seamform-embedded .seamform-voxel-size {
+    margin: 3px 0 10px;
+}
+
+/* Seamform's Top workspace exposes the viewport and the module rules library. */
+.seamform-embedded :is(.app-header, .workspace > .setup, .stage-toolbar,
+    .viewport-quick-tools, .simulation-bar, .library-segmented-tabs,
+    #lib-pane-properties, #btn-collapse-library, #btn-balance-all-50-top,
+    #wfc-hybrid-hud, #cell-inspector) {
+    display: none !important;
+}
+
+.seamform-embedded body {
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.seamform-embedded .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 300px) !important;
+}
+
+.seamform-embedded .workspace > .stage {
+    min-height: 0;
+    padding: 10px !important;
+}
+
+.seamform-embedded .workspace .outcome-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.seamform-embedded .seamform-top-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.seamform-embedded .seamform-top-tools button {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 6px 10px !important;
+    font-size: 11px !important;
+}
+
+.seamform-embedded .seamform-top-tools :is(.seamform-voxel-size, #simulation-status) {
+    flex: 0 1 auto;
+    margin: 0 2px;
+    color: var(--haulix-ink-muted);
+    font-size: 10px;
+}
+
+.seamform-embedded .workspace #viewport {
+    flex: 0 0 auto !important;
+    height: clamp(300px, 61dvh, 740px) !important;
+    min-height: 0 !important;
+    border-color: var(--haulix-border) !important;
+}
+
+.seamform-embedded :is(#cell-studio-dialog, #connection-3d-dialog) {
+    background: var(--haulix-surface);
+    border-color: var(--haulix-border);
+    color: var(--haulix-ink-primary);
+}
+
+@media (max-width: 760px) {
+    .seamform-embedded .workspace {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .seamform-embedded .workspace .outcome-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+.seamform-embedded body,
+.seamform-embedded .workspace {
+    background: transparent !important;
+}
+
+.seamform-embedded .workspace {
+    display: block !important;
+    height: 100dvh !important;
+    padding: 0 !important;
+}
+
+.seamform-embedded .workspace > .stage {
+    position: relative;
+    display: block;
+    height: 100%;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border-radius: 15px !important;
+}
+
+.seamform-embedded .workspace #viewport {
+    height: 100% !important;
+    border: 0 !important;
+    border-radius: inherit;
+}
+
+.seamform-embedded .viewport-label {
+    top: 10px;
+    left: 12px;
+    padding: 5px 9px;
+    background: var(--haulix-surface);
+    border: 1px solid var(--haulix-border);
+    border-radius: 7px;
+    color: var(--haulix-ink-primary);
+}
+
+.seamform-embedded .seamform-top-tools {
+    position: absolute;
+    z-index: 3;
+    top: 11px;
+    right: 12px;
+    left: 12px;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.seamform-embedded .seamform-top-tools > * {
+    pointer-events: auto;
+    background: var(--haulix-surface) !important;
+}
+
+.seamform-embedded .seamform-top-tools :is(.seamform-voxel-size, #simulation-status) {
+    padding: 5px 7px;
+    border: 1px solid var(--haulix-border);
+    border-radius: 6px;
+}
+
+.seamform-embedded .seamform-floating {
+    position: absolute;
+    z-index: 4;
+    width: min(285px, 42vw);
+    background: var(--haulix-surface);
+    border: 1px solid var(--haulix-border);
+    border-radius: 12px;
+    color: var(--haulix-ink-primary);
+    box-shadow: 0 8px 22px #0002;
+    font-size: 11px;
+}
+
+.seamform-embedded .seamform-floating > summary {
+    cursor: pointer;
+    padding: 8px 10px;
+    font-weight: 700;
+}
+
+.seamform-embedded .seamform-floating > summary::after {
+    content: '+';
+    float: right;
+    color: var(--haulix-ink-muted);
+}
+
+.seamform-embedded .seamform-floating[open] > summary {
+    border-bottom: 1px solid var(--haulix-border);
+}
+
+.seamform-embedded .seamform-floating[open] > summary::after {
+    content: '?';
+}
+
+.seamform-embedded .seamform-floating-body {
+    max-height: 35dvh;
+    padding: 9px;
+    overflow: auto;
+}
+
+.seamform-embedded .seamform-grid-panel { top: 49px; left: 12px; }
+.seamform-embedded .seamform-outliner-panel { top: 49px; right: 12px; }
+.seamform-embedded .seamform-outcomes-panel { bottom: 12px; right: 12px; width: min(440px, 49vw); }
+
+.seamform-embedded .seamform-grid-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.seamform-embedded .seamform-grid-fields input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 4px;
+}
+
+.seamform-embedded .seamform-grid-controls .cell-total {
+    margin: 4px 0 0;
+    padding: 2px 0 0;
+    border: 0;
+}
+
+.seamform-embedded .seamform-grid-controls .cell-total strong {
+    font-size: 13px;
+}
+
+.seamform-embedded .seamform-floating .library {
+    display: block !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.seamform-embedded .seamform-floating :is(.camera-tabs, .outcomes-header, .wfc-assembly-summary, .summary-module-card) {
+    background: var(--haulix-surface) !important;
+    color: var(--haulix-ink-primary) !important;
+    border-color: var(--haulix-border) !important;
+}
+
+.seamform-embedded .seamform-outcomes-panel .outcomes-header {
+    margin: 0 0 6px;
+}
+
+.seamform-embedded .seamform-outcomes-panel .outcome-grid {
+    min-height: 0;
+}
+
+@media (max-width: 760px) {
+    .seamform-embedded .seamform-top-tools { top: 6px; }
+    .seamform-embedded .viewport-label { display: none; }
+    .seamform-embedded :is(.seamform-grid-panel, .seamform-outliner-panel) { top: 74px; }
+    .seamform-embedded .seamform-outcomes-panel .outcome-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+.seamform-embedded .seamform-floating > summary {
+    list-style: none;
+}
+
+.seamform-embedded .seamform-floating > summary::-webkit-details-marker {
+    display: none;
+}
+
+.seamform-embedded .stage > .notice {
+    right: max(50%, 320px);
+    left: 12px;
+    bottom: 58px;
+    max-width: 285px;
+    background: var(--haulix-surface);
+    border-color: var(--haulix-border);
+    color: var(--haulix-ink-primary);
+}
+
+.seamform-embedded #sculpt-hud {
+    top: auto;
+    bottom: 52px;
+    width: min(390px, calc(100vw - 24px));
+    padding: 9px 11px;
+    background: var(--haulix-surface) !important;
+    border-color: var(--haulix-border) !important;
+    color: var(--haulix-ink-primary);
+}
+
+.seamform-embedded #sculpt-hud :is(.sculpt-hud-header, .sculpt-hud-label, #sculpt-count, #sculpt-close) {
+    color: var(--haulix-ink-primary) !important;
+    border-color: var(--haulix-border) !important;
+}
+
+.seamform-embedded #sculpt-hud :is(.segmented, #sculpt-count, #sculpt-close) {
+    background: var(--haulix-surface-muted) !important;
+}
+
+.seamform-embedded #sculpt-hud .segmented button {
+    color: var(--haulix-ink-primary) !important;
+}
+
+.seamform-embedded #sculpt-hud .segmented button.active,
+.seamform-embedded #btn-open-sculpt-pane[aria-pressed="true"] {
+    background: var(--haulix-accent-subtle) !important;
+    border-color: var(--haulix-accent) !important;
+}
+
+.seamform-embedded .stage:has(.seamform-sculpting) > .seamform-floating {
+    visibility: hidden;
+}
+
+.seamform-embedded #btn-open-sculpt-pane {
+    flex: 0 0 auto !important;
+}
+
+.seamform-embedded #sculpt-hud {
+    max-height: calc(100% - 12px);
+    overflow: auto;
+}
+
+.seamform-embedded .seamform-drag-handle {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.seamform-embedded .seamform-drag-handle:active {
+    cursor: grabbing;
+}
+
+.seamform-embedded .seamform-drag-handle::before {
+    content: '⠿';
+    color: var(--haulix-ink-muted);
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-sidebar {
+    width: min(375px, 43vw);
+    min-width: 0;
+}
+
+.seamform-embedded #connection-3d-dialog :is(.studio-3d-header, .studio-3d-footer,
+    .studio-3d-sidebar, .studio-3d-legend, .studio-3d-hints-badge, .studio-card) {
+    background: var(--haulix-surface) !important;
+    border-color: var(--haulix-border) !important;
+    color: var(--haulix-ink-primary) !important;
+    box-shadow: none !important;
+}
+
+.seamform-embedded #connection-3d-dialog :is(.studio-3d-header, .studio-3d-footer,
+    .studio-3d-sidebar, .studio-3d-legend, .studio-3d-hints-badge) :is(span, strong, p, label, h2, h3) {
+    color: var(--haulix-ink-primary) !important;
+}
+
+.seamform-embedded #connection-3d-dialog :is(.studio-card, .studio-module-row) {
+    background: var(--haulix-surface-muted) !important;
+    border-color: var(--haulix-border) !important;
+}
+
+.seamform-embedded #connection-3d-dialog :is(button, select, input:not([type="range"], [type="checkbox"])) {
+    background: var(--haulix-surface-muted) !important;
+    border-color: var(--haulix-border) !important;
+    color: var(--haulix-ink-primary) !important;
+    box-shadow: none !important;
+}
+
+.seamform-embedded #connection-3d-dialog button:is(.active, [aria-pressed="true"], :hover) {
+    background: var(--haulix-accent-subtle) !important;
+    border-color: var(--haulix-accent) !important;
+}
+
+.seamform-embedded #connection-3d-dialog :is(input[type="range"], input[type="checkbox"]) {
+    accent-color: var(--haulix-accent) !important;
+}
+
+.seamform-embedded .workspace > .stage,
+.seamform-embedded .workspace #viewport {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.seamform-embedded body {
+    overflow: hidden;
+}
+
+.seamform-embedded #sculpt-hud {
+    left: 12px;
+    bottom: 12px;
+    transform: none;
+    animation: none;
+}
+
+.seamform-embedded #sculpt-hud .sculpt-hud-row > div {
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.seamform-embedded #sculpt-fill-layer {
+    margin-left: 0 !important;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-header {
+    padding-right: 43px;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-header .eyebrow {
+    background: var(--haulix-surface-muted) !important;
+    border: 1px solid var(--haulix-border);
+}
+
+.seamform-embedded body {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.seamform-embedded .workspace {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+}
+
+.seamform-embedded #connection-3d-dialog.seamform-inline-rules[open] {
+    position: absolute;
+    z-index: 12;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: inherit;
+    box-shadow: none;
+}
+
+.seamform-embedded .seamform-rules-open > :not(#connection-3d-dialog) {
+    visibility: hidden;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-header {
+    min-height: 43px;
+    padding: 7px 42px 7px 12px;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-header h2 {
+    margin: 0;
+    font-size: 13px !important;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-viewport-container {
+    min-width: 0;
+}
+
+.seamform-embedded #connection-3d-dialog.seamform-rules-hide-inspector .studio-3d-sidebar {
+    display: none;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-footer {
+    padding: 6px 12px;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-footer .primary {
+    margin: 0;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-legend {
+    gap: 3px;
+    font-size: 10px;
+}
+
+.seamform-embedded #connection-3d-dialog .studio-3d-sidebar :is(span, label, div)[style*="background:#"]:not(#studio-center-swatch) {
+    background: var(--haulix-surface-muted) !important;
+    border-color: var(--haulix-border) !important;
+    color: var(--haulix-ink-primary) !important;
+}
+
+.seamform-embedded :is(#sculpt-hud, #connection-3d-dialog) button:focus-visible {
+    outline: 2px solid var(--haulix-accent);
+    outline-offset: 1px;
+}
+
+.seamform-embedded #connection-3d-dialog :is(.face-tag, #studio-inspect-type-pill, .studio-mod-thumb-box) {
+    background: var(--haulix-surface-muted) !important;
+    border-color: var(--haulix-border) !important;
+    color: var(--haulix-ink-primary) !important;
+}
+
+.seamform-embedded #connection-3d-dialog #studio-3d-done {
+    margin: 0;
+    padding: 5px 10px !important;
+    width: auto;
+    flex: none;
+}
+
+.seamform-output-native .workspace > .stage,
+.seamform-output-native .workspace #viewport {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.seamform-output-native #viewport > canvas {
+    opacity: 0;
+}
+
+:root.seamform-output-native {
+    background: transparent !important;
+}
+
+
+.seamform-embedded .seamform-subdivision-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid var(--haulix-border);
+}
+
+.seamform-embedded .seamform-subdivision-control select {
+    width: auto;
+    min-width: 72px;
+    padding: 4px 6px;
+    font-size: 11px;
+}
+
+.seamform-embedded .seamform-grid-controls .seamform-voxel-size {
+    display: grid;
+    grid-template-columns: 1fr 8ch;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+.seamform-embedded .seamform-grid-controls .seamform-voxel-size input {
+    width: 100%;
+    padding: 5px;
+    color: var(--haulix-ink-primary);
+}
+.seamform-embedded .seamform-support-control {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 7px;
+}

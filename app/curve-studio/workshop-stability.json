@@ -1,0 +1,281 @@
+{
+  "method": "static-fixed-base",
+  "settings": {
+    "E": 69000000000,
+    "density": 2700,
+    "radius": 0.02,
+    "poisson": 0.33,
+    "support": "fixed",
+    "damping": 0.04,
+    "push": 10
+  },
+  "heights": {
+    "9": [
+      {
+        "style": "rhythm",
+        "seed": 799005,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.0006220588204163801,
+          "gravityX": 0.0006018729611486986,
+          "gravityZ": 0.0006458661584629019
+        },
+        "peak": 0.0006458661584629019,
+        "relative": 0.00014352581299175598,
+        "dofs": 1380
+      },
+      {
+        "style": "rhythm",
+        "seed": 1427377,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.0006699266020368543,
+          "gravityX": 0.0006857697297646054,
+          "gravityZ": 0.0006424640127095416
+        },
+        "peak": 0.0006857697297646054,
+        "relative": 0.00015239327328102342,
+        "dofs": 1362
+      },
+      {
+        "style": "more",
+        "seed": 5912958,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.001121965556868807,
+          "gravityX": 0.0010678177781943707,
+          "gravityZ": 0.001152458546875709
+        },
+        "peak": 0.001152458546875709,
+        "relative": 0.00025610189930571313,
+        "dofs": 1356
+      },
+      {
+        "style": "rhythm",
+        "seed": 1217920,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.0011036305119217899,
+          "gravityX": 0.001110042626559891,
+          "gravityZ": 0.0011590789228712623
+        },
+        "peak": 0.0011590789228712623,
+        "relative": 0.00025757309397139163,
+        "dofs": 1350
+      },
+      {
+        "style": "random",
+        "seed": 7962046,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.004511147665214546,
+          "gravityX": 0.004732574204551373,
+          "gravityZ": 0.004408883185239997
+        },
+        "peak": 0.004732574204551373,
+        "relative": 0.0010516831565669717,
+        "dofs": 1308
+      },
+      {
+        "style": "random",
+        "seed": 8551479,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.007693886870727699,
+          "gravityX": 0.007968158273221308,
+          "gravityZ": 0.00761274876782663
+        },
+        "peak": 0.007968158273221308,
+        "relative": 0.0017707018384936239,
+        "dofs": 1320
+      },
+      {
+        "style": "random",
+        "seed": 8687502,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.008561588842330884,
+          "gravityX": 0.008408065919887776,
+          "gravityZ": 0.008810317021391905
+        },
+        "peak": 0.008810317021391905,
+        "relative": 0.001957848226975979,
+        "dofs": 1344
+      },
+      {
+        "style": "more",
+        "seed": 5640912,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.025163540867023302,
+          "gravityX": 0.02551073115076799,
+          "gravityZ": 0.02604681769182568
+        },
+        "peak": 0.02604681769182568,
+        "relative": 0.005788181709294595,
+        "dofs": 1374
+      },
+      {
+        "style": "more",
+        "seed": 4688751,
+        "cells": 81,
+        "height": 4.5,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.145539634781967,
+          "gravityX": 0.14291523326699376,
+          "gravityZ": 0.1463227957595278
+        },
+        "peak": 0.1463227957595278,
+        "relative": 0.032516176835450626,
+        "dofs": 1362
+      }
+    ],
+    "18": [
+      {
+        "style": "rhythm",
+        "seed": 1009363,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.0035943102687535844,
+          "gravityX": 0.00344090366764695,
+          "gravityZ": 0.003655457038004071
+        },
+        "peak": 0.003655457038004071,
+        "relative": 0.0004061618931115634,
+        "dofs": 2784
+      },
+      {
+        "style": "rhythm",
+        "seed": 695174,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.0064331496986853726,
+          "gravityX": 0.006640476462674706,
+          "gravityZ": 0.006487112041019963
+        },
+        "peak": 0.006640476462674706,
+        "relative": 0.0007378307180749673,
+        "dofs": 2778
+      },
+      {
+        "style": "rhythm",
+        "seed": 66801,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.011612130159734214,
+          "gravityX": 0.012264767069472004,
+          "gravityZ": 0.011858511900228873
+        },
+        "peak": 0.012264767069472004,
+        "relative": 0.0013627518966080005,
+        "dofs": 2718
+      },
+      {
+        "style": "random",
+        "seed": 9094889,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.044912228511394287,
+          "gravityX": 0.04245770606795129,
+          "gravityZ": 0.04921253654676348
+        },
+        "peak": 0.04921253654676348,
+        "relative": 0.005468059616307054,
+        "dofs": 2658
+      },
+      {
+        "style": "more",
+        "seed": 5050797,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.06498337241902562,
+          "gravityX": 0.06291026097248582,
+          "gravityZ": 0.06646834876430274
+        },
+        "peak": 0.06646834876430274,
+        "relative": 0.007385372084922527,
+        "dofs": 2772
+      },
+      {
+        "style": "random",
+        "seed": 9412276,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.12253212709697885,
+          "gravityX": 0.12768466064953624,
+          "gravityZ": 0.12196270741089231
+        },
+        "peak": 0.12768466064953624,
+        "relative": 0.014187184516615138,
+        "dofs": 2706
+      },
+      {
+        "style": "random",
+        "seed": 9366935,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.2610573199020795,
+          "gravityX": 0.2604636802737073,
+          "gravityZ": 0.2561762235800559
+        },
+        "peak": 0.2610573199020795,
+        "relative": 0.02900636887800883,
+        "dofs": 2652
+      },
+      {
+        "style": "more",
+        "seed": 5141479,
+        "cells": 162,
+        "height": 9,
+        "valid": true,
+        "peaks": {
+          "gravity": 0.3572128713724651,
+          "gravityX": 0.37304631470189825,
+          "gravityZ": 0.35852498465903526
+        },
+        "peak": 0.37304631470189825,
+        "relative": 0.04144959052243314,
+        "dofs": 2784
+      },
+      {
+        "style": "more",
+        "seed": 5912276,
+        "cells": 162,
+        "height": 9,
+        "valid": false,
+        "reason": "Displacement exceeded the beam model range"
+      }
+    ]
+  }
+}

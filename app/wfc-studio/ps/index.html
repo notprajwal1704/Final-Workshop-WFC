@@ -1,0 +1,408 @@
+<!doctype html><html lang="en"><head>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#d97706">
+  <link rel="manifest" href="./manifest.json">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connected Cubes — PS system 4</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body>
+  <header class="app-header">
+    <a class="brand" href="./index.html" aria-label="PS System 4 Form Finding home">
+      <span class="brand-symbol" aria-hidden="true" style="color:#d97706;">⚡</span>
+      <span>FORM<span class="brand-light" style="color:#b45309;font-weight:800;">FINDING</span><span style="font-size:11px;font-weight:600;color:#64748b;margin-left:4px;">PS SYSTEM 4</span></span>
+    </a>
+    <span class="header-divider"></span>
+    <span class="tagline">Continuous Face-to-Face Spatial Lattice &amp; Attached Cube Aggregation → Dynamic Relaxation</span>
+    <div class="header-actions">
+      <a href="../cube-connected.html" class="small" target="_blank" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;padding:5px 12px;border-radius:6px;background:#2563eb;color:#ffffff;" title="Switch to Connected Cubes Lattice">🔗 Connected Cubes →</a>
+      <a href="../surface-cubes.html" class="small" target="_blank" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;padding:5px 12px;border-radius:6px;background:#7c3aed;color:#ffffff;" title="Switch to Cube Faces & Minimal Surface">📄 Minimal Surface</a>
+      <a href="./index.html" class="small" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;padding:5px 12px;border-radius:6px;background:linear-gradient(135deg,#d97706,#b45309);color:#ffffff;box-shadow:0 1px 3px rgba(217,119,6,0.3);" title="Active: Form Finding Dynamic Relaxation">⚡ Form Finding (PS 4) ★</a>
+      <button type="button" id="ps-save-editor-btn-header" class="small primary" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:5px 12px;border-radius:6px;background:#d97706;border:1px solid #b45309;color:#ffffff;box-shadow:0 1px 3px rgba(217,119,6,0.3);cursor:pointer;" title="Open Dynamic Relaxation Save Editor &amp; Snapshots">💾 Save Editor</button>
+    </div>
+  </header>
+  <div class="app-sub-banner">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px;">⚡</span>
+      <div>
+        <strong style="color:#b45309;font-size:12px;">DYNAMIC RELAXATION ACTIVE:</strong>
+        <span style="color:#92400e;">Imported 3D spatial geometry · Tension-spring relaxation network · Inverted funicular compression vault.</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="top-seed-badge" style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:3px 10px;border-radius:12px;font-weight:800;font-size:11px;">Seed —</span>
+      <button type="button" id="top-reload-btn" class="small" style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:6px;border:1px solid #f59e0b;background:#ffffff;color:#b45309;font-weight:700;font-size:11px;cursor:pointer;">🔄 Reload WFC</button>
+      <button type="button" id="top-convert-btn" class="small primary" style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:6px;border:none;background:#2563eb;color:#ffffff;font-weight:700;font-size:11px;cursor:pointer;">⚡ Convert Graph</button>
+      <button type="button" id="ps-save-editor-btn-banner" class="small" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;border:1.5px solid #f59e0b;background:#fff7ed;color:#b45309;font-weight:700;font-size:11px;cursor:pointer;" title="Open Simulation Save Editor">💾 Save Editor</button>
+    </div>
+  </div>
+  <div class="workspace-wrapper">
+<aside>
+<div id="connected-cubes-panel" class="preset-controls" style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1.5px solid #3b82f6;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 2px 6px rgba(37,99,235,0.08);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#1e40af;font-size:12px;">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;"></span>
+      IMPORTED WFC ASSEMBLY
+    </span>
+    <span id="cc-status-badge" style="background:#2563eb;color:#ffffff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:12px;">Connecting...</span>
+  </div>
+  <p id="cc-status-desc" class="hint" style="color:#1e3a8a;margin-bottom:10px;font-size:11px;font-weight:500;">
+    Parametric 25 mm continuous spatial lattice from WFC Studio.
+  </p>
+  <div style="margin-bottom:8px;">
+    <label class="field-label" style="font-size:11px;color:#1e3a8a;margin-bottom:4px;display:block;">Structural Graph Representation:</label>
+    <select id="cc-graph-mode" style="width:100%;font-size:11px;padding:6px;border:1px solid #93c5fd;border-radius:6px;background:#ffffff;font-weight:600;color:#1e40af;">
+      <option value="geometry_edges" selected>Tube Geometry Edges (3D Spatial Cage) ⭐</option>
+      <option value="centerline">Centerline Skeleton (1D Axial Framework)</option>
+      <option value="wireframe">Cube Box Frame (Cell Envelope)</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:6px;">
+    <button type="button" id="cc-reload-btn" class="small" style="flex:1;padding:6px;border-radius:6px;border:1px solid #93c5fd;background:#ffffff;color:#1e40af;font-weight:600;cursor:pointer;">🔄 Reload from WFC</button>
+    <button type="button" id="cc-convert-btn" class="small primary" style="flex:1;padding:6px;border-radius:6px;border:none;background:#2563eb;color:#ffffff;font-weight:700;cursor:pointer;">⚡ Convert to Graph</button>
+  </div>
+</div>
+<div id="legacy-wfc-section" style="display:none;">
+<details class="stage-panel family-panel" open><summary>Tile family &amp; structural unit</summary><section><label class="field-label" for="tile-family">Tile family</label><select id="tile-family"><option value="CONNECTED_CUBES" selected>🔗 Connected Cubes WFC (from Studio)</option><option value="D">D — Magic Cube + blue / green connectors</option><option value="B">B — Schwarz D diamond + connectors</option><option value="C">C — Schwarz D cubic-cut + connectors</option><option value="A">A — Tetrahedron junction + connectors</option></select><label class="field-label" for="preview-tile">Structural tile preview</label><select id="preview-tile"><option value="D">Junction</option><option value="H">Horizontal connector</option><option value="V">Vertical connector</option></select><div id="tile-preview"></div><p id="tile-info" class="hint pre"></p><p id="cube-face-info" class="hint pre" hidden></p></section></details><div class="preset-controls"><label class="field-label" for="preset-select">Reference profiles · seeds 1–20</label><select id="preset-select"><option value="0">Custom settings</option></select><p class="hint" id="preset-status">Loading actual test results…</p><button id="revalidate">Revalidate Current</button></div>
+<details id="wfc-panel" class="stage-panel" open><summary><span>01</span> WFC <small>X × Y × Z</small></summary><section><div class="section-title">Assembly dimensions <span>100 mm cells · top X/Y</span></div><div class="dimensions"><label>X <input id="nx" type="number" min="1" max="12" value="3" step="1" aria-label="X horizontal width"><small>WIDTH</small></label><label>Y <input id="ny" type="number" min="1" max="12" value="3" step="1" aria-label="Y horizontal depth"><small>DEPTH</small></label><label>Z <input id="nz" type="number" min="1" max="12" value="3" step="1" aria-label="Z height and layer count"><small>LAYERS</small></label></div><p class="hint" id="size-note">300 × 300 × 100 mm · 9 cells</p><details class="stack-panel" open><summary>Stacking &amp; layers</summary><label class="field-label" for="stack-mode">Stacking arrangement</label><select id="stack-mode"><option value="regular">Regular</option><option value="inverted">Inverted pyramid</option><option value="custom">Custom layer widths / depths</option></select><p class="hint">X / Y set the common envelope (top width/depth for inverted pyramids); Z is layer count. Every cell remains 100 mm. Layers are bottom → top.</p><div id="taper-fields" class="field-grid" hidden><label>Remove per X side / layer<input id="remove-x" type="number" min="0" max="5" step="1" value="1"></label><label>Remove per Y side / layer<input id="remove-y" type="number" min="0" max="5" step="1" value="1"></label></div><div id="layer-table" class="layer-table"></div><div id="stack-diagram" aria-label="Layer profile preview"></div><p id="profile-info" class="hint pre"></p><button id="preview-stack">Preview Stack</button><label class="check-row"><input id="show-preview" type="checkbox" checked>Show stacking preview</label></details>
+<details class="stack-panel"><summary>Aggregation preferences &amp; seed cell</summary><div class="field-grid"><label>Junction density<input id="junction-density" type="number" min=".1" max="4" step=".1" value="1.5"></label><label>Max connector run<input id="max-run" type="number" min="1" max="12" step="1" value="3"></label><label>Branching preference<input id="branching" type="number" min="0" max="1" step=".1" value=".5"></label></div><label class="field-label" for="symmetry">Symmetry preference</label><select id="symmetry"><option value="none">None</option><option value="prefer-x">Prefer mirrored X topology</option><option value="mirror-x">Require mirrored X topology</option></select><p class="hint">Density, branch and run-length settings guide seeded choices. Valid interfaces take priority. Strict mirrors may be impossible for a central seed; choose an off-plane seed if needed.</p><label class="field-label" for="seed-mode">Start junction</label><select id="seed-mode"><option value="central">Central active cell</option><option value="top">Top centre</option><option value="selected">Selected active cell</option></select><div id="seed-cell-fields" class="field-grid" hidden><label>X cell<input id="seed-x" type="number" min="1" max="12" value="1"></label><label>Y cell<input id="seed-y" type="number" min="1" max="12" value="1"></label><label>Z cell<input id="seed-z" type="number" min="1" max="12" value="1"></label></div></details><label class="seed-label" for="seed">Random seed</label><input id="seed" type="text" maxlength="80" value="4" spellcheck="false"><button id="generate" class="primary">↻ Generate / Restart</button><div class="playback"><button id="play">▶ Play</button><button id="step">Step →</button></div><div class="speed-label"><label for="speed">Collapse speed</label><output id="speed-value">30 / s</output></div><input id="speed" type="range" min="1" max="240" value="30"><label class="grid-label"><input id="grid" type="checkbox" checked> Show cell grid <span>100 mm</span></label><label class="check-row"><input id="connection-debug" type="checkbox">Connection debug</label><p id="connection-debug-info" class="hint pre" aria-live="polite" hidden></p><div class="compact-families"><span><i class="dot pink"></i>D junction</span><span><i class="dot blue"></i>H link</span><span><i class="dot sage"></i>V link</span><span><i class="dot void"></i>Void</span></div></section></details>
+</div>
+<details id="graph-panel" class="stage-panel" open><summary><span>01</span> Welded Structural Graph</summary><section><button id="convert-graph" disabled>Convert to Graph</button><label class="check-row"><input id="interior-only" type="checkbox" title="Legacy render filter; structural boundary/perimeter connections are always retained"> Interior Edges Only</label><p class="hint pre" id="graph-info">Complete WFC, then convert its frozen mesh.</p><div class="layer-counts"><span>Render vertices <b id="render-vertex-count">—</b></span><span>Structural graph nodes <b id="structural-node-count">0</b></span><span>Simulation particles <b id="simulation-particle-count">0</b></span></div><button id="chain-example" class="quiet">Two-support chain example ↗</button></section></details>
+<details id="support-panel" class="stage-panel" open><summary><span>02</span> Fixed Supports &amp; Boundary Pins</summary><section><label class="field-label" for="support-mode">Support preset</label><select id="support-mode"><option value="ground" selected>Base / Ground Floor Nodes (Z = Z_min) ⭐</option><option value="degree12">Original graph valency 1 or 2</option><option value="endpoints">Endpoints (valency 1) + manual supports</option><option value="all_corners">Exterior Corners (valency &le; 3)</option></select><p class="hint">Preset applies to original nodes only. Added chain particles stay free.</p><label class="check-row"><input id="pick-supports" type="checkbox" checked> Click original vertices to pin / unpin</label>
+<label class="check-row" style="color:#2563eb;font-weight:600;"><input id="drag-select-mode" type="checkbox"> ⬚ Drag / Marquee select vertices (Shift + Drag)</label><div class="inline"><input id="support-ids" type="text" placeholder="Vertex IDs, e.g. v0 v12" aria-label="Manual support vertex IDs"><button id="toggle-ids">Toggle</button></div><button id="reset-supports">Reset Supports</button><button type="button" id="btn-auto-pin" class="small" style="font-weight:700;color:#1e40af;background:#eff6ff;border:1px solid #93c5fd;margin-top:6px;width:100%;cursor:pointer;">⚓ Auto-Pin Base Supports (All Components)</button><button type="button" id="btn-unpin-intermediate" class="small" style="font-weight:600;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;margin-top:4px;width:100%;cursor:pointer;" title="Unpins all intermediate degree-2 vertices so cables hang as continuous natural curves between anchors">🔓 Unpin Intermediate Nodes (Continuous Curve)</button><p id="support-info" class="hint pre">No graph yet.</p><p id="selected-node" class="hint pre">Select an original vertex to see its valency and pin state.</p>
+<div id="selected-anchor-card" style="display:none;background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:10px;margin-top:8px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <strong style="font-size:12px;color:#166534;display:flex;align-items:center;gap:6px;">
+      <span id="anchor-badge-dot" style="display:inline-block;width:10px;height:10px;background:#d49a32;border:2px solid #fff;box-shadow:0 0 0 1px #d49a32;border-radius:50%;"></span>
+      <span id="anchor-node-name">Vertex #v0</span>
+    </strong>
+    <span id="anchor-pin-badge" style="font-size:10px;padding:2px 6px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700;">Fixed Anchor</span>
+  </div>
+  <p style="font-size:11px;color:#475569;margin:0 0 8px 0;">Move this anchor point in 3D to control &amp; sculpt geometry live:</p>
+  <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:6px;">
+    <div>
+      <label style="font-size:10px;font-weight:700;color:#0369a1;display:block;">X (mm)</label>
+      <input type="number" id="anchor-pos-x" step="5" style="width:100%;padding:4px;font-size:11px;border:1px solid #94a3b8;border-radius:4px;">
+    </div>
+    <div>
+      <label style="font-size:10px;font-weight:700;color:#15803d;display:block;">Y (mm)</label>
+      <input type="number" id="anchor-pos-y" step="5" style="width:100%;padding:4px;font-size:11px;border:1px solid #94a3b8;border-radius:4px;">
+    </div>
+    <div>
+      <label style="font-size:10px;font-weight:700;color:#7c3aed;display:block;">Z Height (mm)</label>
+      <input type="number" id="anchor-pos-z" step="5" style="width:100%;padding:4px;font-size:11px;border:1px solid #94a3b8;border-radius:4px;">
+    </div>
+  </div>
+  <div style="display:flex;gap:4px;margin-bottom:8px;">
+    <button type="button" class="small" id="anchor-btn-z-up" style="flex:1;" title="Lift anchor up 10mm">Z +10mm ↑</button>
+    <button type="button" class="small" id="anchor-btn-z-dn" style="flex:1;" title="Lower anchor down 10mm">Z −10mm ↓</button>
+    <button type="button" class="small" id="anchor-btn-z-up50" style="flex:1;" title="Lift anchor up 50mm">Z +50mm ⇈</button>
+  </div>
+  <div style="display:flex;gap:6px;">
+    <button type="button" id="anchor-btn-toggle-pin" class="small" style="flex:1;">Toggle Pin / Free</button>
+    <button type="button" id="anchor-btn-relax" class="small primary" style="flex:1;background:#15803d;border-color:#15803d;color:#fff;font-weight:700;" title="Re-relax network live">⚡ Re-Relax</button>
+  </div>
+</div>
+<p id="degree-histogram" class="hint histogram"></p></section></details>
+<details id="spring-panel" class="stage-panel" open><summary><span>03</span> Dynamic Relaxation &amp; Form Finding</summary><section><div class="field-grid"><label>Gravity Z <small>m/s²</small><input id="gravity" type="number" min="-30" max="0" value="-9.81" step=".1"></label><label>Spring Stiffness <small>EA · N</small><input id="stiffness" type="number" min=".01" max="10000" value="100" step="10"></label><label>Damping <small>0–0.95</small><input id="damping" type="number" min="0" max=".95" value=".08" step=".01"></label><label>Slack Factor <small>rest / original</small><input id="slack" type="number" min="1" max="2" value="1.08" step=".01"></label></div><label class="check-row" style="color:#0f766e;font-weight:700;margin:6px 0;" title="Spans a single continuous catenary curve directly from one anchor point to another, skipping intermediate orthogonal voxel corners"><input id="macro-chains" type="checkbox"> 〰 Single Direct Curve Between Anchors</label><label class="field-label" for="subdivision-mode">Spring-chain subdivision</label><select id="subdivision-mode"><option value="segments">Segments per structural edge</option><option value="length">Target segment length</option></select><label class="field-label" for="segments">Segments per edge</label><input id="segments" type="number" min="2" max="64" step="1" value="8"><label class="field-label" for="resolution">Chain Resolution — target segment length, mm</label><input id="resolution" type="number" min="1" max="200" value="10" step="1"><label class="check-row experimental"><input id="zero-rest" type="checkbox"> Zero Rest Length — Geometric Relaxation</label><p id="experimental-note" class="hint" hidden>Experimental constant-k relaxation; not the physical positive-rest hanging-chain model.</p><label class="field-label" for="force-tolerance">Absolute residual-force tolerance · N</label><input id="force-tolerance" type="number" min="0.00000001" max="100" step=".0001" value=".001"><p id="system-size" class="hint">No spring system yet.</p><button id="build-system" class="primary" disabled>Build Spring System</button><div class="playback"><button id="ps-run" disabled>▶ Run</button><button id="ps-step" disabled>Step →</button></div>
+<div class="ps-speed-control-box" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin:8px 0;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+    <strong style="font-size:11px;color:#1e293b;text-transform:uppercase;letter-spacing:0.5px;">⚡ Simulation Speed</strong>
+    <span id="ps-speed-display" style="font-size:11px;font-weight:700;color:#2563eb;">25× Turbo</span>
+  </div>
+  <input type="range" id="ps-speed-slider" min="1" max="100" value="25" style="width:100%;height:6px;cursor:pointer;">
+  <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:4px;margin-top:6px;">
+    <button type="button" class="small ps-speed-btn" data-speed="1" style="font-size:10px;padding:4px 2px;">1×</button>
+    <button type="button" class="small ps-speed-btn" data-speed="5" style="font-size:10px;padding:4px 2px;">5×</button>
+    <button type="button" class="small ps-speed-btn active" data-speed="25" style="font-size:10px;padding:4px 2px;background:#2563eb;color:#fff;font-weight:700;">25× Turbo</button>
+    <button type="button" class="small ps-speed-btn" data-speed="100" style="font-size:10px;padding:4px 2px;background:#7c3aed;color:#fff;font-weight:700;">100× Hyper</button>
+  </div>
+</div>
+<div style="display:flex;gap:6px;margin-bottom:6px;">
+  <button id="ps-solve" class="primary" style="flex:1;background:#2563eb;font-weight:700;" disabled title="Solve to equilibrium at hyper speed">⚡ Relax to Equilibrium</button>
+  <button id="ps-instant-solve" class="primary" style="flex:1;background:#ea580c;border-color:#ea580c;color:#fff;font-weight:700;" disabled title="Reach equilibrium in under 150ms">🚀 Instant Solve</button>
+</div>
+<button id="test-current" disabled>Test Current Shape · no movement</button><div class="test-status"><b id="test-state">Current shape not tested</b><p id="test-metrics" class="pre">Test evaluates the existing positions; Relax creates a separate result.</p></div><button id="flip-form" disabled>Flip Form</button><div class="field-grid"><label>Flip plane Z · mm<input id="flip-plane" type="number" step="10" value="150"></label><label>Downward load factor<input id="flip-load-factor" type="number" min="0" max="3" step=".1" value="1"></label></div><button id="test-flipped" disabled>Test Flipped Form</button><div class="test-status"><b id="flip-state">Compression preview not created</b><p id="flip-metrics" class="pre">Reflection alone does not verify a compression structure.</p></div><button id="ps-reset" disabled>Reset Simulation</button><div class="sim-status"><b id="ps-state">Waiting for graph</b><p id="ps-metrics" class="pre">Build a spring system after selecting supports.</p></div><p class="hint">Dynamic Relaxation · tension-only hanging chains · physical self-weight · artificial solver masses · no floor collision.</p></section></details>
+<details class="stage-panel" open><summary>View &amp; output</summary><section><label class="field-label" for="result-view">View</label><select id="result-view"><option value="assembly">Tile assembly</option><option value="original">Original structural graph / chains</option><option value="hanging">Relaxed hanging network</option><option value="flipped">Flipped compression-form preview</option></select><p id="view-provenance" class="hint pre"></p><div class="visibility"><label><input id="show-mesh" type="checkbox" checked>Original Mesh</label><label id="mesh-opacity-wrap" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;" title="Adjust 3D Mesh Opacity (10% Ghost to 100% Solid)">Opacity: <input id="mesh-opacity" type="range" min="10" max="100" value="75" style="width:55px;height:12px;cursor:pointer;vertical-align:middle;"></label><label><input id="show-graph" type="checkbox">Original Graph</label><label><input id="show-particles" type="checkbox" checked>Original Vertices</label><label><input id="show-inserted" type="checkbox" checked>Inserted Chain Particles</label><label><input id="show-residuals" type="checkbox">Residual colours</label><label><input id="show-plane" type="checkbox" checked>Flip plane</label><label><input id="show-supports" type="checkbox" checked>Fixed Supports</label><label><input id="show-springs" type="checkbox" checked>Simulated Springs</label><label><input id="show-cell-boxes" type="checkbox">Cell Boxes</label></div><div class="display-sliders"><label>Particle Size <input id="particle-size" type="range" min="2" max="9" value="4" step=".5"></label><label>Spring Line Width <input id="spring-width" type="range" min=".5" max="5" value="1.7" step=".1"></label></div><button id="fit-view">Frame View</button><div class="ps-legend"><span class="red">● Original nodes</span><span class="yellow">— Original edges</span><span class="cable">— Simulated chains</span><span class="amber">◉ Supports</span></div><div class="output"><button id="export" disabled title="Original WFC mesh OBJ + MTL">↗ Export Mesh OBJ <small>+ MTL</small></button><label class="field-label" for="export-stage">Export stage separately</label><select id="export-stage"><option value="original">Original</option><option value="hanging">Relaxed hanging</option><option value="flipped">Flipped compression preview</option></select><button id="export-result-obj" disabled>↗ Export Stage OBJ · cable lines</button><button id="export-json" disabled>↗ Export Graph / Simulation JSON</button><button id="export-jpeg">Export JPEG · current viewport</button><button id="record">● Record Video</button><button id="folder" class="quiet">Select Save Folder…</button><p class="hint" id="save-note">Browser downloads until a folder is selected.</p></div>
+
+<div class="rhino-export-panel" style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:8px;padding:10px;margin-top:10px;margin-bottom:8px;">
+  <strong style="font-size:11px;color:#1e40af;display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+    <span>🦏</span> RHINO 3D EXPORTS (MM / Z-UP)
+  </strong>
+  <p class="hint" style="color:#1e3a8a;margin:0 0 8px;font-size:10px;line-height:1.4;">
+    Direct Rhino-compatible curve lines &amp; point entities with layer groups.
+  </p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+    <button type="button" id="btn-rhino-lines" class="small primary" style="background:#2563eb;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;" title="Export 3D Lines (Curves) to Rhino OBJ">
+      <span>📐</span> Rhino Lines (.OBJ)
+    </button>
+    <button type="button" id="btn-rhino-points" class="small primary" style="background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;" title="Export Support &amp; Node Points to Rhino OBJ">
+      <span>📍</span> Rhino Points (.OBJ)
+    </button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+    <button type="button" id="btn-rhino-xyz" class="small" style="background:#fff;border-color:#93c5fd;color:#1e40af;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;" title="Export Points XYZ / CSV coordinates table">
+      <span>📊</span> Points (.XYZ)
+    </button>
+    <button type="button" id="btn-rhino-full" class="small" style="background:#fff;border-color:#93c5fd;color:#1e40af;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;" title="Export Complete Multi-Layer Model (Lines + Points + Mesh) to Rhino">
+      <span>📦</span> Full Model (.OBJ)
+    </button>
+  </div>
+</div>
+</section></details><footer>100 mm units · connected Z layers<br>Metres internally · self-weight cable model</footer></aside>
+<main><div class="view-heading"><span>TILE FAMILY → WFC → GRAPH → DYNAMIC RELAXATION → FLIPPED PREVIEW</span><b id="view-size">3 × 3 × 3</b><p id="reference-label"></p></div>
+
+<div class="ps-viewport-toolbar" role="toolbar" aria-label="3D Viewport Controls">
+  <div class="view-btn-group">
+    <button type="button" id="btn-cam-persp" class="view-btn active" title="3D Perspective / Isometric view">📐 Perspective</button>
+    <button type="button" id="btn-cam-top" class="view-btn" title="Top view (Floor plan, looking down along Z)">🗺 Top</button>
+    <button type="button" id="btn-cam-front" class="view-btn" title="Front view (Elevation, looking along Y)">🏢 Front</button>
+  </div>
+  <div class="toolbar-separator"></div>
+  <div class="view-btn-group">
+    <button type="button" id="btn-cam-fit" class="view-btn" title="Frame &amp; Center view on structure">🎯 Fit View</button>
+    <button type="button" id="btn-zoom-in" class="view-btn icon-btn" title="Zoom In (+)">🔍+</button>
+    <button type="button" id="btn-zoom-out" class="view-btn icon-btn" title="Zoom Out (−)">🔍−</button>
+    <button type="button" id="btn-cam-reset" class="view-btn icon-btn" title="Reset Camera View">↺</button>
+  </div>
+  <div class="toolbar-separator"></div>
+  <div class="view-btn-group">
+    <button type="button" id="btn-box-select" class="view-btn" title="Toggle Drag / Marquee Selection of vertices (or hold Shift + Drag anytime)">⬚ Drag Select</button>
+  </div>
+  <div class="toolbar-separator"></div>
+  <div class="view-btn-group">
+    <button type="button" id="top-btn-rhino-lines" class="view-btn rhino-btn" title="Quick Export Rhino Lines (.OBJ)">🦏 Rhino Lines</button>
+    <button type="button" id="top-btn-rhino-points" class="view-btn rhino-btn" title="Quick Export Rhino Points (.OBJ)">📍 Points</button>
+  </div>
+  <div class="toolbar-separator"></div>
+  <div class="view-btn-group">
+    <button type="button" id="top-btn-instant" class="view-btn" style="background:#fff7ed;color:#c2410c;border-color:#fed7aa;font-weight:700;" title="Instantly solve relaxation to equilibrium">⚡ Instant Solve</button>
+    <button type="button" id="top-btn-hyper" class="view-btn" style="background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe;font-weight:700;" title="100× Hyper simulation speed">🚀 100× Hyper</button>
+  </div>
+</div>
+
+
+<div id="viewport" aria-label="Interactive 3D form-finding viewport">
+  <div id="selection-marquee" class="selection-marquee"></div>
+  <!-- FLOATING 3D ANCHOR MOVER HUD -->
+  <div id="viewport-anchor-hud" class="viewport-anchor-hud" style="display:none;position:absolute;top:14px;right:14px;z-index:45;background:rgba(255,255,255,0.96);backdrop-filter:blur(10px);border:1.5px solid #d97706;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.18);padding:12px;width:270px;font-family:system-ui,-apple-system,sans-serif;color:#1e293b;pointer-events:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:12px;color:#92400e;display:flex;align-items:center;gap:6px;">
+        <span id="hud-anchor-dot" style="display:inline-block;width:10px;height:10px;background:#d49a32;border:2px solid #fff;box-shadow:0 0 0 1.5px #d49a32;border-radius:50%;"></span>
+        <span id="hud-anchor-title">Point #v0</span>
+      </strong>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <span id="hud-anchor-badge" style="font-size:10px;padding:2px 6px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700;">Fixed Anchor</span>
+        <button type="button" id="hud-btn-close" style="background:none;border:none;cursor:pointer;font-size:14px;font-weight:700;color:#94a3b8;padding:0 4px;" title="Close HUD">✕</button>
+      </div>
+    </div>
+    
+    <p style="font-size:10.5px;color:#64748b;margin:0 0 6px 0;">Move points to control &amp; sculpt geometry live:</p>
+
+    <!-- Live Z Height Slider -->
+    <div style="margin-bottom:8px;background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
+        <label style="font-size:10px;font-weight:700;color:#0369a1;">Live Height Scrub (Z)</label>
+        <span id="hud-z-val" style="font-size:11px;font-weight:800;color:#0284c7;">0.0 mm</span>
+      </div>
+      <input type="range" id="hud-slider-z" min="-200" max="1000" step="2" style="width:100%;accent-color:#0284c7;cursor:ew-resize;">
+    </div>
+
+    <!-- Nudge Steppers -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px;">
+      <button type="button" id="hud-btn-z-up" class="small" style="font-size:10px;font-weight:700;padding:4px 2px;background:#f0fdf4;border:1px solid #86efac;color:#166534;" title="Nudge Z up 10mm">Z +10 ↑</button>
+      <button type="button" id="hud-btn-z-dn" class="small" style="font-size:10px;font-weight:700;padding:4px 2px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;" title="Nudge Z down 10mm">Z −10 ↓</button>
+      <button type="button" id="hud-btn-z-up50" class="small" style="font-size:10px;font-weight:700;padding:4px 2px;background:#dcfce7;border:1px solid #4ade80;color:#15803d;" title="Nudge Z up 50mm">Z +50 ⇈</button>
+      <button type="button" id="hud-btn-z-dn50" class="small" style="font-size:10px;font-weight:700;padding:4px 2px;background:#fee2e2;border:1px solid #f87171;color:#b91c1c;" title="Nudge Z down 50mm">Z −50 ⇊</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
+      <button type="button" id="hud-btn-x-dn" class="small" style="font-size:10px;padding:3px 2px;" title="X -10mm">X −10 ◄</button>
+      <button type="button" id="hud-btn-x-up" class="small" style="font-size:10px;padding:3px 2px;" title="X +10mm">X +10 ►</button>
+      <button type="button" id="hud-btn-y-dn" class="small" style="font-size:10px;padding:3px 2px;" title="Y -10mm">Y −10 ↙</button>
+      <button type="button" id="hud-btn-y-up" class="small" style="font-size:10px;padding:3px 2px;" title="Y +10mm">Y +10 ↗</button>
+    </div>
+
+    <!-- Action Row -->
+    <div style="display:flex;gap:4px;margin-bottom:4px;">
+      <button type="button" id="hud-btn-toggle-pin" class="small primary" style="flex:1;font-size:10px;font-weight:700;padding:4px 6px;background:#f59e0b;border-color:#f59e0b;color:#fff;">Toggle Pin 📍</button>
+      <button type="button" id="hud-btn-connect" class="small primary" style="flex:1;font-size:10px;font-weight:700;padding:4px 6px;background:#2563eb;border-color:#2563eb;color:#fff;" title="Connect this point to another point with a single direct curve">➕ Add Curve 〰</button>
+    </div>
+    <button type="button" id="hud-btn-relax" class="small primary full" style="font-size:10px;font-weight:700;padding:5px 6px;background:#15803d;border-color:#15803d;color:#fff;">⚡ Live Re-Relax System</button>
+  </div>
+</div><div class="view-key"><span class="point"></span>unresolved &nbsp; void = empty <b id="ps-stage">WFC</b></div><div class="axis"><span>X</span><span>Y</span><span>Z ↑</span></div><div id="notification" role="status" aria-live="polite"></div><div class="status"><div class="progress"><i id="progress"></i></div><div class="status-top"><b id="state">Loading source geometry…</b><span id="counts">0 / 9 resolved</span></div><p id="event">Preparing the Schwarz preset</p><div class="status-bottom"><span id="stats">0 decisions · 0 backtracks</span><span>Orbit: drag &nbsp; Pan: right drag &nbsp; Zoom: scroll</span></div></div></main></div>
+
+  <!-- DYNAMIC RELAXATION SAVE EDITOR MODAL -->
+  <dialog id="ps-save-editor-dialog" class="ps-save-editor-dialog">
+    <div class="ps-se-header">
+      <div class="ps-se-title-wrap">
+        <span class="ps-se-icon">💾</span>
+        <div>
+          <h3>Dynamic Relaxation · Save Editor &amp; Form Snapshots</h3>
+          <p>Edit physics parameters, manage support anchors, inspect/edit simulation state JSON, and save relaxation snapshots.</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="ps-se-badge" class="ps-slot-badge" style="padding:4px 10px;font-size:11px;">Hanging · 0 particles · 0 pins</span>
+        <button type="button" id="ps-se-close" class="dialog-close" aria-label="Close" style="background:none;border:none;font-size:24px;line-height:1;cursor:pointer;color:#64748b;">×</button>
+      </div>
+    </div>
+
+    <div class="ps-se-tabs">
+      <button type="button" class="ps-se-tab-btn active" data-ps-tab="params">⚙ Physics Parameters</button>
+      <button type="button" class="ps-se-tab-btn" data-ps-tab="supports">⚓ Support Anchors / Pins</button>
+      <button type="button" class="ps-se-tab-btn" data-ps-tab="json">📝 Raw State JSON</button>
+      <button type="button" class="ps-se-tab-btn" data-ps-tab="slots">🗂 Relaxation Snapshots (1 to 5)</button>
+      <button type="button" class="ps-se-tab-btn" data-ps-tab="wfc">🔗 Import WFC Assembly</button>
+    </div>
+
+    <div class="ps-se-body">
+      <!-- PANE 1: PHYSICS PARAMETERS -->
+      <div id="ps-se-pane-params" class="ps-se-pane active">
+        <div class="ps-se-grid-2">
+          <!-- Left: Cable & Dynamic Relaxation -->
+          <div class="ps-se-section-box">
+            <div class="ps-se-section-title">
+              <span>⚡</span> Cable &amp; Tension Physics
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-gravity">Self-Weight Gravity (m/s²)</label>
+              <input type="number" id="ps-se-gravity" step="0.1" value="9.81">
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-stiffness">Spring Axial Stiffness (N/m)</label>
+              <input type="number" id="ps-se-stiffness" step="500" value="50000">
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-damping">Kinetic Damping Ratio</label>
+              <input type="number" id="ps-se-damping" step="0.01" min="0" max="1" value="0.20">
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-slack">Cable Slack Factor (Rest Length Mult)</label>
+              <input type="number" id="ps-se-slack" step="0.01" min="0.1" max="2" value="1.00">
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-tolerance">Force Absolute Tolerance (N)</label>
+              <input type="number" id="ps-se-tolerance" step="0.5" min="0.1" max="100" value="10">
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+              <input type="checkbox" id="ps-se-zero-rest" style="width:16px;height:16px;">
+              <label for="ps-se-zero-rest" style="font-size:12px;font-weight:600;color:#334155;cursor:pointer;">Zero Rest Length (Minimal Surfaces Mode)</label>
+            </div>
+          </div>
+
+          <!-- Right: Discretization & Compression Inversion -->
+          <div class="ps-se-section-box">
+            <div class="ps-se-section-title">
+              <span>📐</span> Discretization &amp; Compression Flipped Form
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-subdiv-mode">Chain Discretization Mode</label>
+              <select id="ps-se-subdiv-mode">
+                <option value="direct">Target Segment Length (mm)</option>
+                <option value="uniform">Uniform Segments Count</option>
+              </select>
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-resolution">Target Segment Length (mm)</label>
+              <input type="number" id="ps-se-resolution" step="1" value="50">
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-segments">Uniform Segments Count per Edge</label>
+              <input type="number" id="ps-se-segments" step="1" min="1" max="20" value="4">
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-flip-plane">Compression Inversion Plane Z (mm)</label>
+              <input type="number" id="ps-se-flip-plane" step="1" value="100">
+            </div>
+            <div class="ps-se-field">
+              <label for="ps-se-load-factor">Flipped Form Downward Load Factor</label>
+              <input type="number" id="ps-se-load-factor" step="0.1" min="0" max="5" value="1.0">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANE 2: FIXED SUPPORTS & PINS -->
+      <div id="ps-se-pane-supports" class="ps-se-pane">
+        <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:12px;color:#1e293b;text-transform:uppercase;letter-spacing:0.5px;">Active Fixed Support Node Anchors</strong>
+          <span id="ps-se-pins-count" class="pill" style="background:#fef3c7;color:#92400e;font-weight:700;border:1px solid #fde68a;">0 fixed pins</span>
+        </div>
+        <div id="ps-se-pins-chips" class="ps-pin-chips-container"></div>
+
+        <div style="display:flex;gap:8px;margin-bottom:16px;">
+          <input type="text" id="ps-se-pin-input" placeholder="Add node IDs (e.g. 0, 4, 18, 25)" style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+          <button type="button" id="ps-se-pin-add" class="small primary" style="background:#2563eb;font-weight:700;padding:8px 14px;">+ Add Pin(s)</button>
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <strong style="font-size:11px;color:#475569;text-transform:uppercase;margin-bottom:8px;display:block;">Quick Preset Anchors:</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="ps-se-preset-autobase" class="small primary" style="background:#2563eb;font-weight:700;">⚓ Auto-Pin Base (All Disconnected Parts)</button>
+            <button type="button" id="ps-se-preset-ground" class="small">Ground Nodes (Z-Min)</button>
+            <button type="button" id="ps-se-preset-perimeter" class="small">Perimeter Boundary</button>
+            <button type="button" id="ps-se-preset-corners" class="small">Corner Nodes</button>
+            <button type="button" id="ps-se-preset-clear" class="small" style="color:#ef4444;margin-left:auto;">🗑 Clear All Pins</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANE 3: RAW STATE JSON EDITOR -->
+      <div id="ps-se-pane-json" class="ps-se-pane">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <button type="button" id="ps-se-json-refresh" class="small" style="font-weight:600;">🔄 Pull Current State</button>
+          <button type="button" id="ps-se-json-format" class="small" style="font-weight:600;">✨ Format</button>
+          <button type="button" id="ps-se-json-copy" class="small" style="font-weight:600;">📋 Copy JSON</button>
+          <button type="button" id="ps-se-json-download" class="small" style="font-weight:700;background:#fffbeb;color:#b45309;border-color:#fde68a;">💾 Download .JSON</button>
+          <button type="button" id="ps-se-json-upload-btn" class="small" style="font-weight:600;">📂 Open .JSON File…</button>
+          <input type="file" id="ps-se-json-file" accept=".json" hidden>
+          <span id="ps-se-json-status" style="margin-left:auto;font-size:11px;font-weight:700;color:#059669;">✓ Valid State JSON</span>
+        </div>
+        <textarea id="ps-se-json-text" class="ps-se-textarea" spellcheck="false" placeholder="Simulation state JSON..."></textarea>
+      </div>
+
+      <!-- PANE 4: SIMULATION SNAPSHOT SLOTS (1 TO 5) -->
+      <div id="ps-se-pane-slots" class="ps-se-pane">
+        <p class="hint" style="color:#64748b;margin:0 0 14px;font-size:12px;">
+          Save form-finding relaxation checkpoints. Instantly restore node positions, cable tensions, and boundary supports without re-running long calculations.
+        </p>
+        <div id="ps-se-slots-list"></div>
+      </div>
+
+      <!-- PANE 5: IMPORT WFC ASSEMBLY -->
+      <div id="ps-se-pane-wfc" class="ps-se-pane">
+        <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:14px;margin-bottom:12px;">
+          <strong style="color:#1d4ed8;font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+            <span>🔗</span> Direct Import from WFC Connected Studio
+          </strong>
+          <p style="color:#1e40af;font-size:12px;margin:0 0 10px;line-height:1.45;">
+            Paste any WFC project save JSON or upload a saved <code>.json</code> file. This will convert the connected cubes assembly into a 3D structural graph with base supports.
+          </p>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <button type="button" id="ps-se-wfc-upload-btn" class="small" style="font-weight:600;">📂 Upload WFC File…</button>
+            <input type="file" id="ps-se-wfc-file" accept=".json" hidden>
+            <button type="button" id="ps-se-wfc-pull-active" class="small" style="font-weight:600;background:#ffffff;border-color:#93c5fd;color:#1e40af;">🔄 Read Active Draft from Browser Storage</button>
+          </div>
+          <textarea id="ps-se-wfc-text" class="ps-se-textarea" style="height:200px;" spellcheck="false" placeholder="Paste WFC Studio project JSON here..."></textarea>
+          <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+            <span id="ps-se-wfc-summary" style="font-size:12px;font-weight:600;color:#1e40af;"></span>
+            <button type="button" id="ps-se-wfc-convert-btn" class="primary" style="background:#2563eb;font-weight:700;padding:8px 18px;cursor:pointer;">⚡ Convert &amp; Rebuild Simulation Graph</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ps-se-footer">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="ps-se-msg" style="font-size:12px;font-weight:700;color:#d97706;"></span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="ps-se-cancel" class="small" style="padding:7px 14px;">Close</button>
+        <button type="button" id="ps-se-apply" class="primary" style="background:#d97706;border-color:#d97706;color:#ffffff;font-weight:700;padding:8px 20px;cursor:pointer;">⚡ Apply &amp; Re-Simulate</button>
+      </div>
+    </div>
+  </dialog>
+
+<script type="module" src="app.mjs"></script></body></html>
+
+
+
+

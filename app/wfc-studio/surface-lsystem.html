@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Curved Surface L-System Studio</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel-bg: rgba(15, 23, 42, 0.92);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --accent-glow: rgba(6, 182, 212, 0.4);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --card-bg: rgba(30, 41, 59, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar: Controls & Rules */
+    #sidebar {
+      width: 440px;
+      min-width: 380px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border-right: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.6);
+    }
+
+    .header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .header h1 {
+      font-size: 1.22rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+    }
+
+    .header h1 span.badge {
+      font-size: 0.7rem;
+      background: rgba(6, 182, 212, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-content::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.15);
+      border-radius: 4px;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    select, button, input, textarea {
+      font-family: inherit;
+      outline: none;
+    }
+
+    .select-input, .text-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      transition: border-color 0.2s;
+    }
+    .select-input:hover, .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-group-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #03141f;
+      font-weight: 600;
+      border: none;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #22d3ee;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.25);
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+    .control-row label {
+      color: var(--text-muted);
+    }
+    .control-row span.val {
+      font-family: monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 6px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Main 3D Canvas Area */
+    #main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: radial-gradient(circle at 50% 50%, #0f172a 0%, #030712 100%);
+    }
+
+    #webgl-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+    }
+    #webgl-container:active {
+      cursor: grabbing;
+    }
+
+    /* Floating HUDs */
+    .canvas-hud-top {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .hud-badge {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-badge strong {
+      color: #fff;
+      font-family: monospace;
+    }
+
+    .canvas-hud-controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      padding: 8px 14px;
+      border-radius: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      z-index: 5;
+    }
+
+    .hud-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid transparent;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .hud-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,0.2);
+    }
+    .hud-btn.primary {
+      background: var(--accent);
+      color: #030712;
+      width: 44px;
+      height: 44px;
+    }
+    .hud-btn.primary:hover:not(:disabled) {
+      background: #22d3ee;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .hud-separator {
+      width: 1px;
+      height: 22px;
+      background: rgba(255,255,255,0.15);
+      margin: 0 4px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: #1e293b;
+      border: 1px solid var(--panel-border);
+      width: 600px;
+      max-width: 90vw;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+    }
+    .modal-box h2 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .modal-box p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .modal-box ul {
+      margin-left: 20px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    svg.icon {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Left Control Sidebar -->
+  <aside id="sidebar">
+    <div class="header">
+      <h1>
+        Surface L-System <span class="badge">3D Manifold</span>
+      </h1>
+      <p>Curved Shells, Domes & Geodesic Morphogenesis</p>
+    </div>
+
+    <div class="scroll-content">
+      
+      <!-- 3D Surface Geometry Selection -->
+      <div class="card">
+        <div class="section-title">
+          <span>Target Surface Manifold</span>
+          <button class="btn" id="btn-info" style="padding: 2px 6px; font-size: 0.7rem;">Theory</button>
+        </div>
+        <select id="surface-selector" class="select-input">
+          <option value="dome">Architectural Funicular Dome (Paraboloid)</option>
+          <option value="sphere">Spherical Shell (Earth / Geodesic)</option>
+          <option value="torus">Double-Curved Torus (Donut Shell)</option>
+          <option value="cylinder">Cylindrical Column / Tower</option>
+          <option value="hyperboloid">Hyperbolic Paraboloid (Saddle Surface)</option>
+          <option value="mobius">Möbius Ribbon (Non-Orientable)</option>
+        </select>
+        <div id="surface-desc" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; line-height: 1.4;">
+          Double-curved funicular dome. Turtle paths hug the surface normal and wrap radially over the vault.
+        </div>
+      </div>
+
+      <!-- L-System Morphology Preset -->
+      <div class="card">
+        <div class="section-title">L-System Morphology Preset</div>
+        <select id="preset-selector" class="select-input">
+          <optgroup label="Botanical & Creeping Patterns">
+            <option value="ivy_creeper">Surface-Clinging Creeping Ivy</option>
+            <option value="dome_tree">Funicular Radial Vault Ribbing</option>
+            <option value="venation">Leaf / Coral Venation Network</option>
+          </optgroup>
+          <optgroup label="Space-Filling & Tessellations">
+            <option value="dragon_shell">Heighway Dragon on Curved Shell</option>
+            <option value="gosper_hex">Gosper Flowsnake Wrapping</option>
+            <option value="hilbert_3d">Hilbert Space-Filling Grid</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Execution & Stepping -->
+      <div class="card">
+        <div class="section-title">Growth & Recursion Controls</div>
+        <div class="btn-group">
+          <button id="btn-step" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M5 4l12 8-12 8V4z"/></svg>
+            Grow Iteration (+1)
+          </button>
+          <button id="btn-undo" class="btn">
+            Undo (-1)
+          </button>
+        </div>
+        <div class="btn-group-3">
+          <button id="btn-reset" class="btn btn-danger">Reset (Seed)</button>
+          <button id="btn-autorun" class="btn">Auto Grow</button>
+          <button id="btn-fit" class="btn">Recenter</button>
+        </div>
+
+        <div class="control-row" style="margin-top: 14px;">
+          <label>Iteration Level ($n$):</label>
+          <span id="level-val" class="val">4</span>
+        </div>
+        <input type="range" id="level-slider" min="0" max="6" step="1" value="4">
+
+        <div class="control-row">
+          <label>Surface Step Size ($ds$):</label>
+          <span id="step-val" class="val">0.05</span>
+        </div>
+        <input type="range" id="step-slider" min="0.01" max="0.12" step="0.005" value="0.05">
+
+        <div class="control-row">
+          <label>Turn Angle ($\delta$):</label>
+          <span id="angle-val" class="val">25.7°</span>
+        </div>
+        <input type="range" id="angle-slider" min="5" max="90" step="0.5" value="25.7">
+      </div>
+
+      <!-- Surface & Display Settings -->
+      <div class="card">
+        <div class="section-title">Surface Appearance & Camera</div>
+        
+        <div class="control-row">
+          <label>Curvature / Height Factor:</label>
+          <span id="height-val" class="val">1.0</span>
+        </div>
+        <input type="range" id="height-slider" min="0.2" max="2.5" step="0.1" value="1.0">
+
+        <div class="control-row">
+          <label>Surface Offset (Rib Extrusion):</label>
+          <span id="offset-val" class="val">0.02</span>
+        </div>
+        <input type="range" id="offset-slider" min="0.005" max="0.08" step="0.005" value="0.02">
+
+        <label class="toggle-row" style="margin-top: 10px;">
+          <span>Show Surface Wireframe / Mesh</span>
+          <input type="checkbox" id="chk-show-mesh" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Show Surface Normals / Tangent Grid</span>
+          <input type="checkbox" id="chk-show-grid" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Auto-Rotate Turntable</span>
+          <input type="checkbox" id="chk-autorotate" checked>
+        </label>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- Main 3D Canvas Area -->
+  <main id="main-area">
+    <!-- Top HUD Status -->
+    <div class="canvas-hud-top">
+      <div class="hud-badge">
+        <span>Surface:</span>
+        <strong id="hud-surface">Funicular Dome</strong>
+      </div>
+      <div class="hud-badge">
+        <span>Iteration:</span>
+        <strong id="hud-iter">4</strong>
+      </div>
+      <div class="hud-badge">
+        <span>3D Branches / Ribs:</span>
+        <strong id="hud-branches">1,488</strong>
+      </div>
+    </div>
+
+    <!-- WebGL Container -->
+    <div id="webgl-container"></div>
+
+    <!-- Floating HUD controls -->
+    <div class="canvas-hud-controls">
+      <button id="hud-btn-undo" class="hud-btn" title="Undo Growth">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+      </button>
+      <button id="hud-btn-step" class="hud-btn primary" title="Next Growth Level">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button id="hud-btn-reset" class="hud-btn" title="Reset">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- Theory Modal -->
+  <div id="info-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>L-Systems on Curved Surfaces & Manifolds</h2>
+      <p>
+        In standard planar L-systems, the turtle lives on a flat plane. On a <strong>Riemannian manifold</strong> (curved shell or architectural vault), the turtle is constrained to the surface:
+      </p>
+      <ul>
+        <li><strong>Local Tangent Space:</strong> At each surface point $(u,v)$, the turtle's heading $\vec{H}$ is confined to the tangent plane orthogonal to the local surface normal $\vec{N}(u,v)$.</li>
+        <li><strong>Geodesic Stepping:</strong> Instead of stepping through Euclidean 3D space, the turtle follows the shortest curved path along the manifold.</li>
+        <li><strong>Architectural Ribbing:</strong> Used to generate funicular vaults (like Frei Otto & Gaudí's catenary structures), bio-mimetic gridshells, and creeping facade structures.</li>
+      </ul>
+      <button id="modal-close" class="btn btn-primary" style="width: 100%;">Close</button>
+    </div>
+  </div>
+
+  <!-- Three.js + OrbitControls -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* ====================================================================
+       PARAMETRIC SURFACE DEFINITIONS (Manifolds)
+       ==================================================================== */
+    const SURFACES = {
+      dome: {
+        name: "Funicular Dome",
+        description: "Double-curved inverted paraboloid vault. Turtle crawls from the apex or base across the curved surface.",
+        paramFunc: (u, v, heightScale = 1.0) => {
+          // u in [0, 1] (radius from center), v in [0, 2*PI] (angle)
+          const r = u * 2.2;
+          const theta = v * Math.PI * 2;
+          const x = r * Math.cos(theta);
+          const z = r * Math.sin(theta);
+          const y = (2.2 * 2.2 - r * r) * 0.35 * heightScale;
+          return new THREE.Vector3(x, y - 0.8, z);
+        },
+        uDomain: [0, 1],
+        vDomain: [0, 1],
+        seedUV: { u: 0.15, v: 0.25, angle: 0 }
+      },
+      sphere: {
+        name: "Spherical Shell",
+        description: "Riemannian sphere. Turtle turns around the radial normal vector on the sphere's surface.",
+        paramFunc: (u, v, heightScale = 1.0) => {
+          const phi = u * Math.PI; // 0 to PI
+          const theta = v * Math.PI * 2; // 0 to 2*PI
+          const r = 2.0;
+          const x = r * Math.sin(phi) * Math.cos(theta);
+          const y = r * Math.cos(phi) * heightScale;
+          const z = r * Math.sin(phi) * Math.sin(theta);
+          return new THREE.Vector3(x, y, z);
+        },
+        uDomain: [0.1, 0.9],
+        vDomain: [0, 1],
+        seedUV: { u: 0.5, v: 0.5, angle: 0 }
+      },
+      torus: {
+        name: "Double-Curved Torus",
+        description: "Torus shell with positive and negative Gaussian curvature (synclastic and anticlastic zones).",
+        paramFunc: (u, v, heightScale = 1.0) => {
+          const R = 2.0; // Major radius
+          const r = 0.8 * heightScale; // Minor radius
+          const theta = u * Math.PI * 2;
+          const phi = v * Math.PI * 2;
+          const x = (R + r * Math.cos(phi)) * Math.cos(theta);
+          const y = r * Math.sin(phi);
+          const z = (R + r * Math.cos(phi)) * Math.sin(theta);
+          return new THREE.Vector3(x, y, z);
+        },
+        uDomain: [0, 1],
+        vDomain: [0, 1],
+        seedUV: { u: 0.25, v: 0.25, angle: 0 }
+      },
+      cylinder: {
+        name: "Cylindrical Column",
+        description: "Zero Gaussian curvature develops smoothly into vertical ribbed fluting and spiral climbing vine structures.",
+        paramFunc: (u, v, heightScale = 1.0) => {
+          const r = 1.6;
+          const theta = u * Math.PI * 2;
+          const y = (v - 0.5) * 4.0 * heightScale;
+          const x = r * Math.cos(theta);
+          const z = r * Math.sin(theta);
+          return new THREE.Vector3(x, y, z);
+        },
+        uDomain: [0, 1],
+        vDomain: [0.1, 0.9],
+        seedUV: { u: 0.5, v: 0.2, angle: Math.PI / 2 }
+      },
+      hyperboloid: {
+        name: "Hyperbolic Paraboloid (Saddle)",
+        description: "Anticlastic double-curved saddle surface famously used by Félix Candela for thin-shell concrete roofs.",
+        paramFunc: (u, v, heightScale = 1.0) => {
+          const x = (u - 0.5) * 4.0;
+          const z = (v - 0.5) * 4.0;
+          const y = (x * x - z * z) * 0.25 * heightScale;
+          return new THREE.Vector3(x, y, z);
+        },
+        uDomain: [0.1, 0.9],
+        vDomain: [0.1, 0.9],
+        seedUV: { u: 0.5, v: 0.5, angle: 0 }
+      },
+      mobius: {
+        name: "Möbius Ribbon",
+        description: "Non-orientable single-sided surface demonstrating continuous loop crawling.",
+        paramFunc: (u, v, heightScale = 1.0) => {
+          const theta = u * Math.PI * 2;
+          const t = (v - 0.5) * 1.5;
+          const x = (2.0 + t * Math.cos(theta / 2)) * Math.cos(theta);
+          const z = (2.0 + t * Math.cos(theta / 2)) * Math.sin(theta);
+          const y = t * Math.sin(theta / 2) * heightScale * 1.5;
+          return new THREE.Vector3(x, y, z);
+        },
+        uDomain: [0, 1],
+        vDomain: [0.1, 0.9],
+        seedUV: { u: 0.1, v: 0.5, angle: 0 }
+      }
+    };
+
+    /* ====================================================================
+       L-SYSTEM MORPHOLOGY PRESETS
+       ==================================================================== */
+    const LSYSTEM_PRESETS = {
+      ivy_creeper: {
+        axiom: "X",
+        rules: {
+          "X": "F+[[X]-X]-F[-FX]+X",
+          "F": "FF"
+        },
+        angle: 25.0,
+        defaultLevel: 4,
+        maxLevel: 5,
+        defaultStep: 0.04
+      },
+      dome_tree: {
+        axiom: "F",
+        rules: {
+          "F": "FF+[+F-F-F]-[-F+F+F]"
+        },
+        angle: 22.5,
+        defaultLevel: 4,
+        maxLevel: 5,
+        defaultStep: 0.035
+      },
+      venation: {
+        axiom: "Y",
+        rules: {
+          "Y": "X[-FFF][+FFF]FY",
+          "X": "Y[+FFF][-FFF]FX"
+        },
+        angle: 25.7,
+        defaultLevel: 4,
+        maxLevel: 5,
+        defaultStep: 0.03
+      },
+      dragon_shell: {
+        axiom: "FX",
+        rules: {
+          "X": "X+YF+",
+          "Y": "-FX-Y"
+        },
+        angle: 90.0,
+        defaultLevel: 8,
+        maxLevel: 10,
+        defaultStep: 0.04
+      },
+      gosper_hex: {
+        axiom: "A",
+        rules: {
+          "A": "A-B--B+A++AA+B-",
+          "B": "+A-BB--B-A++A+B"
+        },
+        angle: 60.0,
+        defaultLevel: 4,
+        maxLevel: 5,
+        defaultStep: 0.035
+      },
+      hilbert_3d: {
+        axiom: "L",
+        rules: {
+          "L": "+RF-LFL-FR+",
+          "R": "-LF+RFR+FL-"
+        },
+        angle: 90.0,
+        defaultLevel: 4,
+        maxLevel: 6,
+        defaultStep: 0.045
+      }
+    };
+
+    /* ====================================================================
+       MAIN 3D APPLICATION CONTROLLER
+       ==================================================================== */
+    class SurfaceLSystemApp {
+      constructor() {
+        this.currentSurfaceKey = "dome";
+        this.currentPresetKey = "ivy_creeper";
+        this.level = 4;
+        this.stepSize = 0.05;
+        this.angleDeg = 25.7;
+        this.heightScale = 1.0;
+        this.ribOffset = 0.02;
+        this.showMesh = true;
+        this.showGrid = true;
+        this.autoRotate = true;
+
+        this.initDOM();
+        this.initThree();
+        this.buildSurfaceMesh();
+        this.growLSystem();
+        this.animate();
+      }
+
+      initDOM() {
+        this.container = document.getElementById("webgl-container");
+        this.surfaceSelect = document.getElementById("surface-selector");
+        this.surfaceDesc = document.getElementById("surface-desc");
+        this.presetSelect = document.getElementById("preset-selector");
+
+        // Buttons
+        this.btnStep = document.getElementById("btn-step");
+        this.btnUndo = document.getElementById("btn-undo");
+        this.btnReset = document.getElementById("btn-reset");
+        this.btnAutorun = document.getElementById("btn-autorun");
+        this.btnFit = document.getElementById("btn-fit");
+        this.hudBtnStep = document.getElementById("hud-btn-step");
+        this.hudBtnUndo = document.getElementById("hud-btn-undo");
+        this.hudBtnReset = document.getElementById("hud-btn-reset");
+
+        // Sliders
+        this.levelSlider = document.getElementById("level-slider");
+        this.levelVal = document.getElementById("level-val");
+        this.stepSlider = document.getElementById("step-slider");
+        this.stepVal = document.getElementById("step-val");
+        this.angleSlider = document.getElementById("angle-slider");
+        this.angleVal = document.getElementById("angle-val");
+        this.heightSlider = document.getElementById("height-slider");
+        this.heightVal = document.getElementById("height-val");
+        this.offsetSlider = document.getElementById("offset-slider");
+        this.offsetVal = document.getElementById("offset-val");
+
+        // Checkboxes
+        this.chkMesh = document.getElementById("chk-show-mesh");
+        this.chkGrid = document.getElementById("chk-show-grid");
+        this.chkAutoRotate = document.getElementById("chk-autorotate");
+
+        // HUD labels
+        this.hudSurface = document.getElementById("hud-surface");
+        this.hudIter = document.getElementById("hud-iter");
+        this.hudBranches = document.getElementById("hud-branches");
+
+        // Events
+        this.surfaceSelect.addEventListener("change", (e) => {
+          this.currentSurfaceKey = e.target.value;
+          this.surfaceDesc.innerText = SURFACES[this.currentSurfaceKey].description;
+          this.hudSurface.innerText = SURFACES[this.currentSurfaceKey].name;
+          this.buildSurfaceMesh();
+          this.growLSystem();
+        });
+
+        this.presetSelect.addEventListener("change", (e) => {
+          this.currentPresetKey = e.target.value;
+          const p = LSYSTEM_PRESETS[this.currentPresetKey];
+          this.angleDeg = p.angle;
+          this.angleSlider.value = this.angleDeg;
+          this.angleVal.innerText = `${this.angleDeg}°`;
+          this.stepSize = p.defaultStep || 0.05;
+          this.stepSlider.value = this.stepSize;
+          this.stepVal.innerText = this.stepSize;
+          this.level = p.defaultLevel;
+          this.levelSlider.value = this.level;
+          this.levelVal.innerText = this.level;
+          this.growLSystem();
+        });
+
+        this.btnStep.addEventListener("click", () => this.stepLevel(1));
+        this.hudBtnStep.addEventListener("click", () => this.stepLevel(1));
+        this.btnUndo.addEventListener("click", () => this.stepLevel(-1));
+        this.hudBtnUndo.addEventListener("click", () => this.stepLevel(-1));
+        this.btnReset.addEventListener("click", () => this.setLevel(0));
+        this.hudBtnReset.addEventListener("click", () => this.setLevel(0));
+        this.btnFit.addEventListener("click", () => this.resetCamera());
+
+        this.levelSlider.addEventListener("input", (e) => this.setLevel(Number(e.target.value)));
+        this.stepSlider.addEventListener("input", (e) => {
+          this.stepSize = Number(e.target.value);
+          this.stepVal.innerText = this.stepSize;
+          this.growLSystem();
+        });
+        this.angleSlider.addEventListener("input", (e) => {
+          this.angleDeg = Number(e.target.value);
+          this.angleVal.innerText = `${this.angleDeg}°`;
+          this.growLSystem();
+        });
+        this.heightSlider.addEventListener("input", (e) => {
+          this.heightScale = Number(e.target.value);
+          this.heightVal.innerText = this.heightScale;
+          this.buildSurfaceMesh();
+          this.growLSystem();
+        });
+        this.offsetSlider.addEventListener("input", (e) => {
+          this.ribOffset = Number(e.target.value);
+          this.offsetVal.innerText = this.ribOffset;
+          this.growLSystem();
+        });
+
+        this.chkMesh.addEventListener("change", (e) => {
+          this.showMesh = e.target.checked;
+          if (this.surfaceMesh) this.surfaceMesh.visible = this.showMesh;
+        });
+        this.chkGrid.addEventListener("change", (e) => {
+          this.showGrid = e.target.checked;
+          if (this.wireframeMesh) this.wireframeMesh.visible = this.showGrid;
+        });
+        this.chkAutoRotate.addEventListener("change", (e) => {
+          this.autoRotate = e.target.checked;
+          this.controls.autoRotate = this.autoRotate;
+        });
+
+        // Modal
+        const modal = document.getElementById("info-modal");
+        document.getElementById("btn-info").addEventListener("click", () => modal.classList.add("open"));
+        document.getElementById("modal-close").addEventListener("click", () => modal.classList.remove("open"));
+        modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+      }
+
+      initThree() {
+        const w = this.container.clientWidth;
+        const h = this.container.clientHeight;
+
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+        this.camera.position.set(0, 4.5, 6.5);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.container.appendChild(this.renderer.domElement);
+
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.05;
+        this.controls.autoRotate = this.autoRotate;
+        this.controls.autoRotateSpeed = 1.0;
+
+        // Lights
+        const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+        this.scene.add(ambient);
+
+        const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+        dirLight.position.set(5, 10, 7);
+        this.scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0xf43f5e, 0.5);
+        fillLight.position.set(-5, -3, -5);
+        this.scene.add(fillLight);
+
+        // Group for holding L-System geometry
+        this.lsystemGroup = new THREE.Group();
+        this.scene.add(this.lsystemGroup);
+
+        // Resize handler
+        window.addEventListener("resize", () => {
+          const nw = this.container.clientWidth;
+          const nh = this.container.clientHeight;
+          this.camera.aspect = nw / nh;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(nw, nh);
+        });
+      }
+
+      resetCamera() {
+        this.camera.position.set(0, 4.5, 6.5);
+        this.controls.target.set(0, 0, 0);
+        this.controls.update();
+      }
+
+      stepLevel(delta) {
+        const next = this.level + delta;
+        const max = LSYSTEM_PRESETS[this.currentPresetKey].maxLevel || 6;
+        if (next >= 0 && next <= max) {
+          this.setLevel(next);
+        }
+      }
+
+      setLevel(val) {
+        this.level = val;
+        this.levelSlider.value = this.level;
+        this.levelVal.innerText = this.level;
+        this.growLSystem();
+      }
+
+      /* ------------------------------------------------------------------
+         Surface Mesh Construction
+         ------------------------------------------------------------------ */
+      buildSurfaceMesh() {
+        if (this.surfaceMesh) this.scene.remove(this.surfaceMesh);
+        if (this.wireframeMesh) this.scene.remove(this.wireframeMesh);
+
+        const sObj = SURFACES[this.currentSurfaceKey];
+        const uSegs = 48;
+        const vSegs = 48;
+        const geom = new THREE.BufferGeometry();
+        const positions = [];
+        const indices = [];
+
+        for (let i = 0; i <= uSegs; i++) {
+          const u = i / uSegs;
+          for (let j = 0; j <= vSegs; j++) {
+            const v = j / vSegs;
+            const pt = sObj.paramFunc(u, v, this.heightScale);
+            positions.push(pt.x, pt.y, pt.z);
+          }
+        }
+
+        for (let i = 0; i < uSegs; i++) {
+          for (let j = 0; j < vSegs; j++) {
+            const a = i * (vSegs + 1) + j;
+            const b = (i + 1) * (vSegs + 1) + j;
+            const c = (i + 1) * (vSegs + 1) + (j + 1);
+            const d = i * (vSegs + 1) + (j + 1);
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+
+        geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geom.setIndex(indices);
+        geom.computeVertexNormals();
+
+        // Shaded Shell Material
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.4,
+          metalness: 0.2,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.82
+        });
+        this.surfaceMesh = new THREE.Mesh(geom, mat);
+        this.surfaceMesh.visible = this.showMesh;
+        this.scene.add(this.surfaceMesh);
+
+        // Wireframe Overlay
+        const wireMat = new THREE.MeshBasicMaterial({
+          color: 0x06b6d4,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.15
+        });
+        this.wireframeMesh = new THREE.Mesh(geom, wireMat);
+        this.wireframeMesh.visible = this.showGrid;
+        this.scene.add(this.wireframeMesh);
+      }
+
+      /* ------------------------------------------------------------------
+         L-System Growth On Curved Surface Manifold
+         ------------------------------------------------------------------ */
+      growLSystem() {
+        // Clear previous L-System geometry
+        while (this.lsystemGroup.children.length > 0) {
+          const obj = this.lsystemGroup.children[0];
+          this.lsystemGroup.remove(obj);
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) obj.material.dispose();
+        }
+
+        const preset = LSYSTEM_PRESETS[this.currentPresetKey];
+        const surf = SURFACES[this.currentSurfaceKey];
+
+        // 1. Parallel String Rewriting
+        let str = preset.axiom;
+        for (let i = 0; i < this.level; i++) {
+          let next = "";
+          for (let j = 0; j < str.length; j++) {
+            const c = str[j];
+            next += (preset.rules[c] !== undefined) ? preset.rules[c] : c;
+          }
+          str = next;
+          if (str.length > 250000) break;
+        }
+
+        // 2. Surface Turtle Interpreter in (u, v) Manifold Space
+        const rad = (this.angleDeg * Math.PI) / 180;
+        let u = surf.seedUV.u;
+        let v = surf.seedUV.v;
+        let theta = surf.seedUV.angle;
+        let ds = this.stepSize;
+        const stack = [];
+
+        const linePoints = [];
+        const leafPoints = [];
+        let branchCount = 0;
+
+        for (let i = 0; i < str.length; i++) {
+          const char = str[i];
+
+          if (char === "F" || char === "G" || char === "A" || char === "B") {
+            const nu = u + ds * Math.cos(theta);
+            const nv = v + ds * Math.sin(theta);
+
+            // Compute 3D positions on the surface
+            const p1 = this.evalSurfacePoint(surf, u, v, this.ribOffset);
+            const p2 = this.evalSurfacePoint(surf, nu, nv, this.ribOffset);
+
+            linePoints.push(p1.x, p1.y, p1.z);
+            linePoints.push(p2.x, p2.y, p2.z);
+            branchCount++;
+
+            u = nu;
+            v = nv;
+          } else if (char === "+") {
+            theta += rad;
+          } else if (char === "-") {
+            theta -= rad;
+          } else if (char === "[") {
+            stack.push({ u, v, theta, ds });
+            ds *= 0.88;
+          } else if (char === "]") {
+            // Leaf point at branch tip
+            const leafP = this.evalSurfacePoint(surf, u, v, this.ribOffset * 1.5);
+            leafPoints.push(leafP.x, leafP.y, leafP.z);
+
+            if (stack.length > 0) {
+              const state = stack.pop();
+              u = state.u;
+              v = state.v;
+              theta = state.theta;
+              ds = state.ds;
+            }
+          }
+        }
+
+        // Create 3D Rib Lines Geometry
+        if (linePoints.length > 0) {
+          const lineGeom = new THREE.BufferGeometry();
+          lineGeom.setAttribute('position', new THREE.Float32BufferAttribute(linePoints, 3));
+          const lineMat = new THREE.LineBasicMaterial({
+            color: 0x22d3ee,
+            linewidth: 2,
+            transparent: true,
+            opacity: 0.95
+          });
+          const lineMesh = new THREE.LineSegments(lineGeom, lineMat);
+          this.lsystemGroup.add(lineMesh);
+        }
+
+        // Create 3D Leaf Node Points
+        if (leafPoints.length > 0) {
+          const leafGeom = new THREE.BufferGeometry();
+          leafGeom.setAttribute('position', new THREE.Float32BufferAttribute(leafPoints, 3));
+          const leafMat = new THREE.PointsMaterial({
+            color: 0x34d399,
+            size: 0.08,
+            transparent: true,
+            opacity: 0.9
+          });
+          const leafMesh = new THREE.Points(leafGeom, leafMat);
+          this.lsystemGroup.add(leafMesh);
+        }
+
+        // Update HUD
+        this.hudIter.innerText = this.level;
+        this.hudBranches.innerText = branchCount.toLocaleString();
+      }
+
+      // Helper: evaluate surface position + normal offset
+      evalSurfacePoint(surf, u, v, normalOffset = 0.0) {
+        // Clamp or wrap UVs depending on manifold
+        const wrappedU = Math.max(surf.uDomain[0], Math.min(surf.uDomain[1], u));
+        const wrappedV = Math.max(surf.vDomain[0], Math.min(surf.vDomain[1], v));
+
+        const p = surf.paramFunc(wrappedU, wrappedV, this.heightScale);
+
+        if (normalOffset > 0) {
+          // Approximate surface normal via central finite difference
+          const eps = 0.002;
+          const du = surf.paramFunc(Math.min(surf.uDomain[1], wrappedU + eps), wrappedV, this.heightScale).sub(p);
+          const dv = surf.paramFunc(wrappedU, Math.min(surf.vDomain[1], wrappedV + eps), this.heightScale).sub(p);
+          const normal = new THREE.Vector3().crossVectors(du, dv).normalize();
+          p.addScaledVector(normal, normalOffset);
+        }
+        return p;
+      }
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    // Launch App
+    window.addEventListener("DOMContentLoaded", () => {
+      window.app = new SurfaceLSystemApp();
+    });
+  </script>
+</body>
+</html>
