@@ -260,22 +260,95 @@ function catalogueOutcomes(height, pools, style) {
   console.log(`More options, ${height} layers: ${picks.length+candidates.length} accepted; ${explored.size} offset tile families tried.`);
   return picks.map(option=>({...option,metrics:{...option.metrics,eligible:pools.eligible,offsetFamiliesTried:explored.size}}));
 }
-const outputFile=new URL('../app/curve-studio/workshop-exploration.json',import.meta.url);
-const allStyles=['rhythm','random','more'];
-const styles=process.argv.includes('--more-only')?['more']
-  : process.argv.includes('--floral-random-only')?['rhythm','random']:allStyles;
-const groups=styles===allStyles?[]
-  :JSON.parse(readFileSync(outputFile)).filter(group=>!styles.includes(group.style));
-const pools=generatedSolverPools();
-for(const style of styles){
-  for(const height of [9,18]){
-    const options=style==='rhythm'
-      ? [0,1,2].map(i=>rhythm(height,i,65000+height*100+i,pools))
-      : catalogueOutcomes(height,pools,style);
-    if(options.length!==3||options.some(option=>!option))throw Error('Expected three solved options for '+style+' / '+height);
-    groups.push({style,height,options});
-    console.log(style,height,options.map(({snapshot,metrics})=>[snapshot.seed,snapshot.cells.length,metrics.mix,metrics.sideLoops,metrics.offsetTiles]));
+function mixedNine(pools) {
+  const candidates=[];
+  for(let attempt=0;attempt<24;attempt++){
+    const seed=931771+attempt*104729;
+    const rng=new SeededRandom(seed);
+    const samples=sampleOffsetTiles(pools,rng,[4,8]);
+    const modules=[...pools.centre,...samples].map(module=>({
+      ...toSolverTile(module,samples.includes(module)),
+      placement:module.valency===2?'y>0':'true',
+      weight:({2:1.15,3:2.4,4:5})[module.valency]*(.75+.5*rng.next()),
+    }));
+    const outcome=solve(config(9,modules,{varietySeed:seed}),seed,{},2100);
+    if(!outcome||[2,3,4].some(degree=>!outcome.metrics.mix[degree]))continue;
+    outcome.metrics.offsetTiles=countOffsetPlacements(outcome,samples);
+    candidates.push(outcome);
   }
+  const picks=[];
+  while(picks.length<6&&candidates.length){
+    const novelty=option=>picks.length?Math.min(...picks.map(pick=>differences(pick,option))):0;
+    const score=option=>novelty(option)+option.metrics.joins*.35+Math.min(15,option.metrics.mix[2]);
+    candidates.sort((a,b)=>score(b)-score(a));
+    picks.push(candidates.shift());
+  }
+  if(picks.length!==6)throw Error('Expected six connected V2/V3/V4 options; found '+picks.length);
+  return {style:'mixed',height:9,options:picks};
 }
-groups.sort((a,b)=>allStyles.indexOf(a.style)-allStyles.indexOf(b.style)||a.height-b.height);
-writeFileSync(outputFile,JSON.stringify(groups));
+function horizontalOutcomes(width, pools) {
+  const count = width === 9 ? 6 : 4;
+  const grid = {nx:width, ny:3, nz:3, size:.5, dimension:'3d', boundary:'closed'};
+  const candidates = [];
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const seed = 516431 + width * 1000 + attempt * 52321;
+    const rng = new SeededRandom(seed);
+    const offsets = sampleOffsetTiles(pools, rng, [4, 8]);
+    const modules = [...pools.centre, ...offsets].map(module => ({
+      ...toSolverTile(module, offsets.includes(module)),
+      placement: module.valency === 2 ? 'y>0' : 'true',
+      weight: ({2:1.35, 3:2.4, 4:4.4})[module.valency] * (.75 + rng.next() * .5),
+    }));
+    const option = solve(config(3, modules, {grid, varietySeed:seed}), seed, {}, 2200);
+    if (!option || [2,3,4].some(degree => !option.metrics.mix[degree])) continue;
+    option.metrics.offsetTiles = countOffsetPlacements(option, offsets);
+    candidates.push(option);
+  }
+
+  const options = [];
+  while (options.length < count && candidates.length) {
+    const variety = option => options.length ? Math.min(...options.map(accepted => differences(accepted, option))) : 0;
+    const score = option => variety(option) + .35 * option.metrics.joins + Math.min(18, option.metrics.mix[2]);
+    candidates.sort((a,b) => score(b) - score(a));
+    options.push(candidates.shift());
+  }
+  if (options.length !== count) throw Error('Expected ' + count + ' horizontal outcomes for width ' + width);
+  return {style:'horizontal', width, height:3, options};
+}
+
+const outputFile=new URL('../app/curve-studio/workshop-exploration.json',import.meta.url);
+if (process.argv.includes('--horizontal')) {
+  const groups = JSON.parse(readFileSync(outputFile)).filter(group => group.style !== 'horizontal');
+  const pools = generatedSolverPools({includeV2:true});
+  for (const width of [9,18]) {
+    const group = horizontalOutcomes(width, pools);
+    groups.push(group);
+    console.log('Horizontal', width, group.options.map(option => [option.snapshot.seed, option.metrics.mix]));
+  }
+  writeFileSync(outputFile, JSON.stringify(groups));
+} else if (process.argv.includes('--mixed-nine')) {
+  const groups=JSON.parse(readFileSync(outputFile)).filter(group=>group.style!=='mixed');
+  const group=mixedNine(generatedSolverPools({includeV2:true}));
+  groups.push(group);
+  writeFileSync(outputFile,JSON.stringify(groups));
+  console.log('Mixed 3 × 9 × 3',group.options.map(o=>[o.snapshot.seed,o.metrics.mix]));
+} else {
+  const allStyles=['rhythm','random','more'];
+  const styles=process.argv.includes('--more-only')?['more']
+    : process.argv.includes('--floral-random-only')?['rhythm','random']:allStyles;
+  const groups=JSON.parse(readFileSync(outputFile)).filter(group=>!styles.includes(group.style));
+  const pools=generatedSolverPools();
+  for(const style of styles){
+    for(const height of [9,18]){
+      const options=style==='rhythm'
+        ? [0,1,2].map(i=>rhythm(height,i,65000+height*100+i,pools))
+        : catalogueOutcomes(height,pools,style);
+      if(options.length!==3||options.some(option=>!option))throw Error('Expected three solved options for '+style+' / '+height);
+      groups.push({style,height,options});
+      console.log(style,height,options.map(({snapshot,metrics})=>[snapshot.seed,snapshot.cells.length,metrics.mix,metrics.sideLoops,metrics.offsetTiles]));
+    }
+  }
+  const displayOrder=[...allStyles,'mixed','horizontal'];
+  groups.sort((a,b)=>displayOrder.indexOf(a.style)-displayOrder.indexOf(b.style)||a.height-b.height);
+  writeFileSync(outputFile,JSON.stringify(groups));
+}

@@ -21,7 +21,7 @@
 <main>
 <div class="stage"><div class="stage-head"><strong id="topology"></strong><span id="model-size" class="mono"></span></div>
 <canvas id="viewport" aria-label="3D preview of curves inside a voxel. Drag to orbit and scroll to zoom."></canvas>
-<div class="stage-foot"><div class="legend"><span><i class="origin"></i>Inlet</span><span><i class="branch"></i>Outlets</span><span><i class="junction"></i>Junction</span></div><div class="view-tools"><label><input id="center-planes" type="checkbox" checked> Center planes</label><label><input id="tetra-overlay" type="checkbox"> V4 tetrahedron</label><button id="why-v4" aria-pressed="false">Why this V4?</button><button id="reset">Reset view</button></div></div></div>
+<div class="stage-foot"><div class="legend"><span id="valency-swatch"></span><span><i class="origin"></i>Inlet</span><span><i class="branch"></i>Outlets</span><span><i class="junction"></i>Junction</span></div><div class="view-tools"><label><input id="center-planes" type="checkbox" checked> Center planes</label><label><input id="tetra-overlay" type="checkbox"> V4 tetrahedron</label><button id="why-v4" aria-pressed="false">Why this V4?</button><button id="reset">Reset view</button></div></div></div>
 <aside>
 <section><h2>Even branch distribution</h2>
 
@@ -47,6 +47,7 @@
 <p class="hint">The export lays out the variants left to right in rows of 42.</p></section>
 </aside>
 </main>
+<script src="./wfc-studio/src/workshop-valency.js"></script>
 <script src="./generated-tile-catalog.js"></script>
 <script>
 'use strict';
@@ -191,7 +192,7 @@ function paint(){
       const points=outline.map(project);
       ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
       for(const [x,y] of points.slice(1))ctx.lineTo(x,y);
-      ctx.closePath();ctx.strokeStyle=colors.plane;ctx.lineWidth=1.35;ctx.stroke();
+      ctx.closePath();ctx.strokeStyle=colors.plane;ctx.lineWidth=1.35;ctx.setLineDash([1,4]);ctx.stroke();ctx.setLineDash([]);
     }
   }
   for(const [face,point] of faceCenters.entries()){
@@ -220,15 +221,28 @@ function paint(){
     if(explanation.innerHTML!==content)explanation.innerHTML=content;
    }
   }
+  const type = customEditing ? null : workshopValencyPalette[lines.length];
+  const swatch = $('valency-swatch');
+  swatch.hidden = !type;
+  if (type) {
+    swatch.textContent = 'V' + lines.length + ' · ' + type.name;
+    swatch.style.setProperty('--valency-swatch', type.pastel);
+  }
+  const [originIcon, branchIcon] = document.querySelectorAll('.stage-foot .legend :is(.origin,.branch)');
+  originIcon.style.backgroundColor = type?.ink || '';
+  branchIcon.style.backgroundColor = type?.pastel || '';
   const ordered=[...lines].sort((a,b)=>project(a.a)[2]+project(a.b)[2]-project(b.a)[2]-project(b.b)[2]);
   for(const line of ordered){
-    const color=line.inlet?colors.inlet:colors.outlet;
-    segment(line.a,line.b,colors.halo,7);
-    segment(line.a,line.b,color,3.1);
+    const color = type?.pastel || (line.inlet ? colors.inlet : colors.outlet);
+    segment(line.a,line.b,type?.ink || colors.halo,6);
+    segment(line.a,line.b,color,3.5);
   }
   for(const line of lines){
-    const color=line.inlet?colors.inlet:colors.outlet;
-    for(const point of [line.a,line.b])if(point!==center)dot(point,color,4);
+    const color = type ? (line.inlet ? type.ink : type.pastel) : (line.inlet ? colors.inlet : colors.outlet);
+    for(const point of [line.a,line.b])if(point!==center) {
+      if (type) dot(point,type.ink,5);
+      dot(point,color,line.inlet && type ? 3.7 : 3.4);
+    }
   }
   dot(center,colors.halo,8);dot(center,colors.junction,5);
   if(tetraOn&&tetraPoints.length===4){ctx.fillStyle='#9851cb';ctx.font='bold 15px system-ui';ctx.textAlign='left';for(let i=0;i<4;i++){const q=project(tetraPoints[i]);ctx.fillText('ABCD'[i],q[0]+9,q[1]-9);}const q=project(center);ctx.fillText('O',q[0]+9,q[1]+17);}
@@ -399,7 +413,17 @@ const galleryView=new URLSearchParams(location.search).get('view');
 let perfectOnly=galleryView==='perfect',bestOnly=galleryView!=='all'&&galleryView!=='perfect';
 const bestByValency=new Map([2,3,4].map(n=>[n,Math.max(...ranked.filter(s=>{const v=variations[s.index];return valency(v.inlet,v.outlet,v.outlets.length)===n;}).map(s=>s.balance))]));
 const expandedShortlistExtras=new Set([17,949,4181,4189,34,944,4641,4646,4651,4696,4704,1430,3051,1522]);const compatibilityShortlistExtras=new Set([1060,2565,827,837]);let shortlistMode=localStorage.getItem('seamform-shortlist-mode')||'connectivity';
-function shortlistIncludes(index,balance){const v=variations[index];return balance>=bestByValency.get(valency(v.inlet,v.outlet,v.outlets.length))-1e-10||(shortlistMode!=='original'&&expandedShortlistExtras.has(index))||(shortlistMode==='connectivity'&&compatibilityShortlistExtras.has(index));}
+function shortlistTier(index,balance){
+ const v=variations[index];
+ if(balance>=bestByValency.get(valency(v.inlet,v.outlet,v.outlets.length))-1e-10)return 'original';
+ if(expandedShortlistExtras.has(index))return 'expanded';
+ if(compatibilityShortlistExtras.has(index))return 'connectivity';
+ return null;
+}
+function shortlistIncludes(index,balance){
+ const tier=shortlistTier(index,balance);
+ return tier==='original'||(tier==='expanded'&&shortlistMode!=='original')||(tier==='connectivity'&&shortlistMode==='connectivity');
+}
 window.getShortlistMode=()=>shortlistMode;window.getShortlistCount=()=>shortlistMode==='connectivity'?64:shortlistMode==='expanded'?60:46;
 window.setShortlistMode=mode=>{shortlistMode=['original','expanded','connectivity'].includes(mode)?mode:'connectivity';localStorage.setItem('seamform-shortlist-mode',shortlistMode);if(document.getElementById('shortlist-mode'))document.getElementById('shortlist-mode').value=shortlistMode;if(bestOnly)filterGallery();const reason=document.getElementById('shortlist-connectivity-reason');if(reason)reason.hidden=shortlistMode!=='connectivity';const note=document.querySelector('#workflow-shortlist small');if(note)note.textContent=shortlistMode==='connectivity'?'64 layouts · 22 unique shapes':shortlistMode==='expanded'?'60 layouts · 18 unique shapes':'46 best by angular spacing';if(window.activeTileWorkspace==='shortlist')document.querySelector('#gallery h2').textContent=shortlistMode==='connectivity'?'Shortlisted tiles · Connection compatibility':shortlistMode==='expanded'?'Shortlisted tiles · Expanded shapes':'Shortlisted tiles · Best angular spacing';if(window.activeTileWorkspace==='shortlist')$('workspace-description').textContent=shortlistMode==='connectivity'?'Connection shortlist: 64 layouts / 22 shapes. Four added V3 designs have matching ports with all nine current V4 shapes at 120–180° and support vertical-through orientations. Originals and expanded choices are kept.':shortlistMode==='expanded'?'Expanded shortlist: the original 46 best-scoring layouts plus 14 additional rotation-distinct designs. 4 unique V2 shapes, 5 V3 shapes and 9 V4 shapes.':'Original shortlist: 46 highest-scoring layouts, grouped into 4 unique shapes.';window.renderPlacedCustomTiles?.();window.refreshOutputSequence?.();window.dispatchEvent(new Event('seamform:shortlist-changed'));};
 let galleryMatches=[],galleryShown=0;
@@ -409,7 +433,10 @@ function thumbnail(layout){
 function tileThumbnail(lines, tint){
   const project=([x,y,z])=>[100+(x*.808+y*.589)*108,85-(z*.892-(x*-.589+y*.808)*.453)*108];
   const segment=(a,b,color,width)=>{const p=project(a),q=project(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;};
-  return '<svg viewBox="0 0 200 170" aria-hidden="true">'+cubeEdges.map(([a,b])=>segment(a,b,'#526164',1)).join('')+lines.map(l=>segment(l.a,l.b,tint||(l.inlet?colors.inlet:colors.outlet),3)).join('')+'<circle cx="100" cy="85" r="3" fill="#fff"/></svg>';
+  const type = tint ? null : workshopValencyPalette[lines.length];
+  const branches = lines.map(l => (type ? segment(l.a,l.b,type.ink,5.5) : '') +
+    segment(l.a,l.b,tint || type?.pastel || (l.inlet ? colors.inlet : colors.outlet),3.5)).join('');
+  return '<svg viewBox="0 0 200 170" aria-hidden="true">'+cubeEdges.map(([a,b])=>segment(a,b,'#526164',1)).join('')+branches+'<circle cx="100" cy="85" r="3" fill="#fff"/></svg>';
 }
 function moreGallery(){
   const end=Math.min(galleryShown+((perfectOnly||bestOnly)?galleryMatches.length:120),galleryMatches.length),fragment=document.createDocumentFragment();
@@ -655,7 +682,7 @@ function allowedTilePoint(p){
 }
 function snapPoints3D(){
  const points=[[0,0,0]];
- for(const normal of [0,1,2])for(const side of [-.5,.5]){
+ ctx.setLineDash([1,4]); for(const normal of [0,1,2])for(const side of [-.5,.5]){
   const c=[0,0,0];c[normal]=side;points.push(c);
   for(const axis of [0,1,2].filter(a=>a!==normal))for(const offset of [-.25,.25]){
    const p=[...c];p[axis]=offset;points.push(p);
@@ -676,7 +703,7 @@ function pick3D(e){
 }
 window.drawEditorOverlay=({dot,segment})=>{
  if((!drawing&&!movingLines)||$('custom-plane').value!=='3d')return;
- for(const normal of [0,1,2])for(const side of [-.5,.5])for(const axis of [0,1,2].filter(a=>a!==normal)){const a=[0,0,0],b=[0,0,0];a[normal]=b[normal]=side;a[axis]=-.5;b[axis]=.5;segment(a,b,colors.plane,1.5);}
+ ctx.setLineDash([1,4]); for(const normal of [0,1,2])for(const side of [-.5,.5])for(const axis of [0,1,2].filter(a=>a!==normal)){const a=[0,0,0],b=[0,0,0];a[normal]=b[normal]=side;a[axis]=-.5;b[axis]=.5;segment(a,b,colors.plane,1.5);}ctx.setLineDash([]);
  for(const p of snapPoints3D())dot(p,colors.inlet,3);
  if(pending)dot(p,'#ffcf7a',7);
 };
@@ -894,6 +921,7 @@ refresh();
 
 
 <style>
+#valency-swatch:not([hidden])::before{content:'';display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:var(--valency-swatch)}
 #theme-toggle{min-width:90px}#custom-save-shortlist{width:100%;margin:0 0 12px;background:var(--green);color:var(--bg);font-weight:600}
 :root[data-theme="light"]{color-scheme:light;--bg:var(--workshop-bg);--panel:var(--workshop-panel);--line:var(--workshop-line);--muted:var(--workshop-muted);--ink:var(--workshop-ink);--green:var(--workshop-active);--blue:#0369a1}
 :root[data-theme="light"] body{background-color:#f1f5f9;background-image:radial-gradient(circle,#cbd5e1 .8px,transparent .9px)}
@@ -963,5 +991,7 @@ applyTheme(theme);
 <link rel="stylesheet" href="./wfc-studio/src/workshop-theme.css">
 <script src="./workshop-workflow.js"></script>
 <script src="./wfc-exploration-workspace.js"></script>
+<link rel="stylesheet" href="./tile-gif-workspace.css">
+<script src="./tile-gif-workspace.js"></script>
 </body>
 </html>

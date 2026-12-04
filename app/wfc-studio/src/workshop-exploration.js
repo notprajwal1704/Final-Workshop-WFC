@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { rotateByQuaternion } from './export-3dm.js';
-import { buildDesignedTile, readTileDesign, tileColour, tileSubdivisionLevel } from './workshop-tiles.js';
-import { groupDimensions, groupNames, loadWorkshopOptions, optionName, rankSevenSeed, loadRankSevenStoryboard } from './workshop-exploration-options.js';
+import { buildDesignedTile, readTileDesign, workshopValencyColour, WORKSHOP_ORTHOGONAL_FINE } from './workshop-tiles.js';
+import { WORKSHOP_VIEW_DIRECTION, setWorkshopOrthoFrame } from './workshop-camera.js';
+import { workshopMeshGeometry } from './workshop-render-geometry.js';
+import { groupDimensions, groupNames, loadWorkshopOptions, optionName, rankSevenSeed, loadRankSevenStoryboard, layTowerDown } from './workshop-exploration-options.js';
 
 const $ = id => document.getElementById(id);
 const host = $('viewport');
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(36, 1, .01, 100);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 100);
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.domElement.setAttribute('aria-label', 'Orbitable WFC assembly preview');
@@ -25,19 +27,13 @@ const voxelBoxes = new THREE.LineSegments(
 );
 scene.add(voxelBoxes);
 const surfaces = new THREE.Group();
-scene.add(surfaces, new THREE.HemisphereLight(0xffffff,0xa0afc6,2));
+scene.add(surfaces);
+scene.add(new THREE.HemisphereLight(0xffffff,0xa0afc6,2));
 const keyLight = new THREE.DirectionalLight(0xffffff,1.65);
 keyLight.position.set(3,8,5);
 scene.add(keyLight);
 const geometryCache = new Map();
 const displayedMeshes = new Map();
-const quadMaterial = new THREE.LineBasicMaterial({color:0x28313d,transparent:true,opacity:.18,depthWrite:false});
-const referenceDesign = {
-  generator:'ortho', orthoHub:88, orthoPort:72, orthoSegs:2,
-  orthoCaps:'flat', orthoFlush:true, orthoSubd:1,
-};
-
-
 let tileDesign = readTileDesign();
 const root = document.documentElement;
 let selectedGroup = 0;
@@ -47,8 +43,18 @@ let stepIndex = 0;
 let playing = false;
 let nextStepTime = 0;
 let topView = false;
+let laid = new URLSearchParams(location.search).get('pose') === 'laid';
+const laidOptions = new WeakMap();
+let highlightedValency = 0;
+let legendKey = '';
 const collapsed = new Map();
-function active() { return groups[selectedGroup]?.options[selectedOption]; }
+function originalOption() { return groups[selectedGroup]?.options[selectedOption]; }
+function viewedOption(option) {
+  if (!laid || !option) return option;
+  if (!laidOptions.has(option)) laidOptions.set(option, layTowerDown(option));
+  return laidOptions.get(option);
+}
+function active() { return viewedOption(originalOption()); }
 function layerColour(y, ny) {
   const hue = (.57 + y / ny * .85) % 1;
   return new THREE.Color().setHSL(hue, .57, root.dataset.theme === 'dark' ? .63 : .40, THREE.SRGBColorSpace);
@@ -66,25 +72,8 @@ function moduleSurface(module, snapshot) {
     const lines = module.geometry.lines.map(({a,b})=>({
       a:a.map(value=>value*snapshot.size), b:b.map(value=>value*snapshot.size),
     }));
-    const params = $('geometry-mode').value === 'reference' ? referenceDesign : tileDesign;
-    const level = tileSubdivisionLevel(params);
-    const subdivision = snapshot.cells.length > 80 ? Math.min(level,2) : level;
-    const mesh = buildDesignedTile(lines,params,subdivision);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute(mesh.positions,3));
-    geometry.setIndex(mesh.indices);
-    geometry.computeVertexNormals();
-    const edges = [], seen = new Set();
-    for(const face of mesh.faces)for(let side=0;side<face.length;side++){
-      const a=face[side], b=face[(side+1)%face.length];
-      const key=a<b?`${a},${b}`:`${b},${a}`;
-      if(seen.has(key))continue;
-      seen.add(key);
-      edges.push(...mesh.verts[a],...mesh.verts[b]);
-    }
-    const quads = new THREE.BufferGeometry();
-    quads.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));
-    geometryCache.set(module.id,{geometry, quads});
+    const params = $('geometry-mode').value === 'tile-design' ? tileDesign : WORKSHOP_ORTHOGONAL_FINE;
+    geometryCache.set(module.id, workshopMeshGeometry(buildDesignedTile(lines, params)));
   }
   return geometryCache.get(module.id);
 }
@@ -92,22 +81,20 @@ function clearSurfaces() {
   for(const mesh of displayedMeshes.values())mesh.material.dispose();
   displayedMeshes.clear();
   surfaces.clear();
-  for(const {geometry,quads} of geometryCache.values()){geometry.dispose();quads.dispose();}
+  for(const geometry of geometryCache.values()) geometry.dispose();
   geometryCache.clear();
 }
 function updateSurface(index, module, cell, snapshot, colour) {
-  const { geometry, quads } = moduleSurface(module,snapshot);
+  const geometry = moduleSurface(module,snapshot);
   let mesh=displayedMeshes.get(index);
   if (!mesh) {
     mesh = new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
       roughness:.78, metalness:0, side:THREE.DoubleSide,
     }));
-    mesh.add(new THREE.LineSegments(quads,quadMaterial));
     surfaces.add(mesh);
     displayedMeshes.set(index,mesh);
   } else {
     mesh.geometry=geometry;
-    mesh.children[0].geometry=quads;
   }
   mesh.material.color.copy(colour);
   mesh.position.fromArray(worldPoint([0,0,0],cell,snapshot));
@@ -134,7 +121,10 @@ function draw() {
   for (const [index,cell] of collapsed) {
     const module = modules.get(cell.module);
     const base = layerColour(cell.y, snapshot.ny);
-    const colour = mode === 'valency' ? new THREE.Color(tileColour(module.valency)) : mode === 'variants' ? variantColour(base, cell.module) : base;
+    const colour = mode === 'valency' ? new THREE.Color(workshopValencyColour(module.valency)) : mode === 'variants' ? variantColour(base, cell.module) : base;
+    if (highlightedValency && mode === 'valency' && module.valency !== highlightedValency) {
+      colour.lerp(scene.background, .83);
+    }
     if (topView && cell.y < snapshot.ny - 1) colour.lerp(scene.background,.8);
     if (showSurfaces) {
       updateSurface(index,module,cell,snapshot,colour);
@@ -149,15 +139,41 @@ function draw() {
   network.geometry = new THREE.BufferGeometry();
   network.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
   network.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours,3));
-  const items = mode === 'valency'
-    ? [2,3,4].map(value => ['V'+value,tileColour(value)])
-    : Array.from({length:snapshot.ny},(_,index)=>[String(index+1),'#'+layerColour(index,snapshot.ny).getHexString()]);
-  $('legend').replaceChildren(...items.map(([label,colour])=>{
-    const item=document.createElement('span'),swatch=document.createElement('i');
-    swatch.style.backgroundColor=colour;
-    item.append(swatch,label);
-    return item;
-  }));
+  renderLegend(mode, snapshot, option.metrics.mix);
+}
+
+function renderLegend(mode, snapshot, mix) {
+  const valencies = mode === 'valency';
+  const key = valencies ? [mode, mix[2], mix[3], mix[4]].join(':') : mode + ':' + snapshot.ny;
+  const legend = $('legend');
+  if (legendKey !== key) {
+    legendKey = key;
+    const items = valencies
+      ? [0, 2, 3, 4].map(degree => [degree ? 'V' + degree + ' · ' + (mix[degree] || 0) : 'All', degree ? workshopValencyColour(degree) : null, degree])
+      : Array.from({ length: snapshot.ny }, (_, i) => [String(i + 1), '#' + layerColour(i, snapshot.ny).getHexString()]);
+    legend.replaceChildren(...items.map(([label, colour, degree]) => {
+      const item = document.createElement(valencies ? 'button' : 'span');
+      if (colour) {
+        const swatch = document.createElement('i');
+        swatch.style.backgroundColor = colour;
+        item.append(swatch);
+      }
+      item.append(label);
+      if (valencies) {
+        item.type = 'button';
+        item.dataset.valency = degree;
+        item.disabled = Boolean(degree && !mix[degree]);
+        item.onclick = () => {
+          highlightedValency = highlightedValency === degree ? 0 : degree;
+          draw();
+        };
+      }
+      return item;
+    }));
+  }
+  for (const button of legend.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.valency) === highlightedValency));
+  }
 }
 function drawVoxelBoxes({ nx, ny, nz, size }) {
   const edges = [];
@@ -184,23 +200,53 @@ function fit() {
     new THREE.Vector3(halfWidth,snapshot.ny*snapshot.size,halfDepth)
   );
   const center = box.getCenter(new THREE.Vector3());
-  const radius = box.getSize(new THREE.Vector3()).length() / 2;
   controls.target.copy(center);
-  const angle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1,camera.aspect));
-  const distance = radius / Math.sin(angle) * 1.12;
-  const direction = topView ? new THREE.Vector3(0,1,.001) : new THREE.Vector3(1,.54,1.28).normalize();
-  camera.position.copy(center).add(direction.multiplyScalar(distance));
-  camera.far = distance * 4;
-  camera.updateProjectionMatrix();
+  const direction = topView ? new THREE.Vector3(0, 1, .001).normalize() : WORKSHOP_VIEW_DIRECTION;
+  const size = box.getSize(new THREE.Vector3());
+  const distance = Math.max(2, size.length() * 2);
+  camera.position.copy(center).addScaledVector(direction, distance);
+  camera.far = distance + size.length() * 3;
+  camera.zoom = 1;
+  setWorkshopOrthoFrame(camera, size, host.clientWidth / Math.max(1, host.clientHeight), direction);
   controls.update();
 }
+function syncPose() {
+  const option = originalOption();
+  if (!option) return;
+  const seed = option.snapshot.seed;
+  const url = new URL(location.href);
+  if (laid) {
+    url.searchParams.set('pose', 'laid');
+    url.searchParams.set('seed', seed);
+  } else {
+    url.searchParams.delete('pose');
+  }
+  history.replaceState(null, '', url);
+  parent.postMessage({ type: 'workshop:explore-pose', laid, seed }, location.origin);
+}
+
+function storyOptions() {
+  return {
+    initialTile: new URLSearchParams(location.search).get('tile'),
+    highlightedValency: $('colour-mode').value === 'valency' ? highlightedValency : 0,
+  };
+}
+
 function updatePlayback() {
-  const count = active()?.animation.steps.length || 0;
-  $('play').textContent = playing ? 'Pause collapse' : stepIndex === count ? 'Replay collapse' : 'Play collapse';
+  const animation = active()?.animation;
+  const count = animation?.steps.length || 0;
+  const label = animation?.placementReplay ? 'placement replay' : 'WFC animation';
+  $('play').textContent = playing ? 'Pause' : stepIndex === count ? `Replay ${label === 'WFC animation' ? 'WFC' : 'placement'}` : `Play ${label}`;
   $('step').disabled = !count || playing || stepIndex === count;
   $('play').disabled = !count;
   $('rewind').disabled = !count || stepIndex === 0;
-  $('playback-status').textContent = count ? `Step ${stepIndex} / ${count} · ${collapsed.size} tiles` : '';
+  const position = $('playback-position');
+  position.max = String(count);
+  position.value = String(stepIndex);
+  position.disabled = !count;
+  $('playback-status').textContent = count
+    ? `${animation.placementReplay ? 'Placement replay' : 'WFC collapse'} · ${stepIndex} / ${count} · ${collapsed.size} tiles`
+    : '';
 }
 function resetPlayback(complete = false) {
   playing = false;
@@ -213,8 +259,9 @@ function resetPlayback(complete = false) {
   draw();
   updatePlayback();
 }
-function advance() {
+function applyStep() {
   const { snapshot, animation } = active();
+  if (stepIndex >= animation.steps.length) return;
   const changes = animation.steps[stepIndex++];
   for(let i=0;i<changes.length;i+=2){
     const index = changes[i], tile = animation.tiles[changes[i+1]];
@@ -226,8 +273,17 @@ function advance() {
       z:Math.floor(index/snapshot.nx)%snapshot.nz,
     });
   }
-  if(stepIndex===animation.steps.length) playing=false;
+}
+function advance() {
+  applyStep();
+  if(stepIndex===active().animation.steps.length) playing=false;
   draw();
+  updatePlayback();
+}
+function playFromStart() {
+  resetPlayback();
+  playing = true;
+  nextStepTime = 0;
   updatePlayback();
 }
 function optionButton(title, subtitle, selected, action) {
@@ -242,10 +298,12 @@ function optionButton(title, subtitle, selected, action) {
   return button;
 }
 function selectOutcome(seed, dimensions) {
+  return selectOption(({ snapshot }) => snapshot.seed === seed && (!dimensions ||
+    (snapshot.nx === dimensions.nx && snapshot.ny === dimensions.ny && snapshot.nz === dimensions.nz)));
+}
+function selectOption(matches) {
   for (const [groupIndex, group] of groups.entries()) {
-    const optionIndex = group.options.findIndex(({snapshot}) =>
-      snapshot.seed === seed && (!dimensions ||
-        (snapshot.nx === dimensions.nx && snapshot.ny === dimensions.ny && snapshot.nz === dimensions.nz)));
+    const optionIndex = group.options.findIndex(matches);
     if (optionIndex < 0) continue;
     if (selectedGroup !== groupIndex || selectedOption !== optionIndex) {
       selectedGroup = groupIndex;
@@ -262,8 +320,9 @@ function renderShortcuts() {
   const selectedSeed = active()?.snapshot.seed;
   const seedButton = $('find-seed-seven');
   seedButton.disabled = false;
-  $('stability-picks').replaceChildren(...stabilityPicks.map(({height,row})=>optionButton(
-    height===9?'Small · 3 × 3 × 9':'Large · 3 × 3 × 18',
+  $('best-seed-seven').disabled = false;
+  $('stability-picks').replaceChildren(...stabilityPicks.map(({height,row,mixed})=>optionButton(
+    mixed?'V2 / V3 / V4 · 3 × 9 × 3':height===9?'Small · 3 × 9 × 3':'Large · 3 × 18 × 3',
     `${(row.peak*1000).toFixed(2)} mm · Seed ${row.seed}`,
     selectedSeed===row.seed,
     ()=>selectOutcome(row.seed)
@@ -280,48 +339,96 @@ async function loadStability() {
       const row=report.heights[height]?.find(candidate=>candidate.valid&&seeds.has(candidate.seed));
       return row?[{height,row}]:[];
     });
+    const mixed = report.heights[9]?.find(candidate=>candidate.style==='mixed'&&candidate.valid&&seeds.has(candidate.seed));
+    if (mixed) stabilityPicks.push({ height:9, row:mixed, mixed:true });
     renderShortcuts();
     $('stability-method').textContent='Lowest peak movement at each scale under self-weight and a 10 N sideways load. Fixed base; X and Z tested separately.';
   } catch {
     $('stability-method').textContent='The saved stability comparison could not be loaded.';
   }
 }
-$('find-seed-seven').onclick=async()=>{
-  const button=$('find-seed-seven');
+async function openSeedSeven(preferStiffest) {
+  const button=$(preferStiffest?'best-seed-seven':'find-seed-seven');
   button.disabled=true;
   try {
-    const {option,variants}=await loadRankSevenStoryboard();
+    const {option,variants,report}=await loadRankSevenStoryboard(preferStiffest);
+    selectOption(candidate => candidate.id === option.id);
+    $('seed-seven-result').textContent=`${(variants[0].analysis.worst*1000).toFixed(2)} mm lowest peak · ${report.voxelSize*1000} mm voxels`;
     const {openWorkshopStoryboard}=await import('./workshop-storyboard.js');
     playing=false;
     updatePlayback();
-    openWorkshopStoryboard(option,variants,new URLSearchParams(location.search).get('tile'));
+    openWorkshopStoryboard(option, variants, storyOptions());
   } catch(error) {
     $('status').textContent='Seed 7 storyboard could not open: '+error.message;
   } finally {
     button.disabled=false;
   }
-};
+}
+$('find-seed-seven').onclick=()=>openSeedSeven(false);
+$('best-seed-seven').onclick=()=>openSeedSeven(true);
 
 function showSelection() {
   const group = groups[selectedGroup];
   const option = active();
-  $('groups').replaceChildren(...groups.map(({style,height},index)=>optionButton(
+  $('groups').replaceChildren(...groups.map(({style,height,width},index)=>optionButton(
     groupNames[style],
-    `${groupDimensions(height)} · ${height===9?'Basic':'Large scale'}`,
+    groupDimensions(height, width),
     index===selectedGroup,
-    ()=>{selectedGroup=index;selectedOption=0;showSelection();}
+    () => {
+      selectedGroup = index;
+      selectedOption = 0;
+      if (laid && style === 'horizontal') {
+        laid = false;
+        syncPose();
+      }
+      showSelection();
+    }
   )));
-  $('options').replaceChildren(...group.options.map((item,index)=>optionButton(
-    optionName(group.style,index,item.snapshot.seed), 'Seed '+item.snapshot.seed, index===selectedOption,
-    ()=>{selectedOption=index;showSelection();}
-  )));
+  $('options').replaceChildren(...group.options.map((item,index)=>{
+    const row = document.createElement('div');
+    row.className = 'option-row';
+    const name = item.label || optionName(group.style,index);
+    const select = () => {
+      selectedOption = index;
+      if (laid) syncPose();
+      showSelection();
+    };
+    const choice = optionButton(name, 'Seed '+item.snapshot.seed, index===selectedOption, select);
+    choice.className = 'option-choice';
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'option-play';
+    play.textContent = 'Animate';
+    play.setAttribute('aria-label', `Animate ${name}, seed ${item.snapshot.seed}`);
+    play.onclick = () => {
+      select();
+      playFromStart();
+      $('play').focus({ preventScroll:true });
+    };
+    row.append(choice, play);
+    return row;
+  }));
   const { snapshot, metrics } = option;
-  $('description').textContent = group.style==='rhythm'
+  if (!metrics.mix[highlightedValency]) highlightedValency = 0;
+  const lay = $('lay-tower');
+  lay.disabled = originalOption().snapshot.ny <= originalOption().snapshot.nx;
+  lay.setAttribute('aria-pressed', String(option.pose === 'laid'));
+  lay.textContent = option.pose === 'laid' ? 'Restore tower' : 'Lay this tower down';
+  $('description').textContent = option.pose === 'laid'
+    ? 'Original tile arrangement laid onto its side. A beam preview requires ground contacts.'
+    : option.animation.placementReplay
+      ? 'Saved tile positions replay from the base up.'
+    : group.style === 'horizontal'
+      ? 'Full horizontal WFC solved with matched joints and ground contacts.'
+      : group.style==='mixed'
+    ? 'All three valencies in a full, grounded box.'
+    : group.style==='rhythm'
     ? `V4 spans the full base. With V3 and V4 above, the search favours petal paths on ${metrics.bloomLayers.length === 1 ? 'layer' : 'layers'} ${metrics.bloomLayers.join(', ')}.`
     : group.style==='more'
       ? `V4-heavy, with no V2. The search screened ${metrics.eligible.toLocaleString()} generated V3/V4 layouts and tested ${metrics.offsetFamiliesTried} distinct offset tile families alongside the centre-port tiles. This assembly uses ${metrics.offsetTiles} offset placements.`
       : 'A full V3/V4 box picked for its mix of generated tile types and differences in placement within the batch.';
-  $('status').textContent = `3 × 3 × ${group.height} · ${snapshot.cells.length} / ${snapshot.nx*snapshot.ny*snapshot.nz} voxels filled · ${metrics.joins} matched joins · V2 ${metrics.mix[2]} / V3 ${metrics.mix[3]} / V4 ${metrics.mix[4]}`;
+  const joins = Number.isFinite(metrics.joins) ? ` · ${metrics.joins} matched joins` : '';
+  $('status').textContent = `${[snapshot.nx, snapshot.ny, snapshot.nz].join(' × ')} · ${snapshot.cells.length} / ${snapshot.nx*snapshot.ny*snapshot.nz} voxels filled${joins} · V2 ${metrics.mix[2]} / V3 ${metrics.mix[3]} / V4 ${metrics.mix[4]}`;
   renderShortcuts();
   $('watch-story').disabled=false;
   $('open-design').disabled=false;
@@ -343,8 +450,6 @@ new ResizeObserver(() => {
   const { clientWidth,clientHeight } = host;
   if (!clientWidth || !clientHeight) return;
   renderer.setSize(clientWidth,clientHeight,false);
-  camera.aspect=clientWidth/clientHeight;
-  camera.updateProjectionMatrix();
   if(active()) fit();
 }).observe(host);
 renderer.setAnimationLoop(time => {
@@ -360,6 +465,12 @@ new IntersectionObserver(([entry])=>{
 }).observe(host);
 $('fit').onclick=()=>{topView=false;draw();fit();};
 $('top-view').onclick=()=>{topView=true;draw();fit();};
+$('lay-tower').onclick = () => {
+  laid = !laid;
+  topView = false;
+  syncPose();
+  showSelection();
+};
 $('play').onclick=()=>{
   if(playing) playing=false;
   else{
@@ -371,12 +482,23 @@ $('play').onclick=()=>{
 };
 $('step').onclick=advance;
 $('rewind').onclick=()=>resetPlayback();
+$('playback-position').oninput=event=>{
+  const target = Number(event.currentTarget.value);
+  playing = false;
+  if (target < stepIndex) {
+    collapsed.clear();
+    stepIndex = 0;
+  }
+  while (stepIndex < target) applyStep();
+  draw();
+  updatePlayback();
+};
 $('colour-mode').onchange=draw;
 $('geometry-mode').onchange=()=>{clearSurfaces();draw();};
 window.addEventListener('storage', event => {
   if (event.key !== 'seamform-multipipe-params-v1') return;
   tileDesign = readTileDesign();
-  if ($('geometry-mode').value === 'surfaces') {
+  if ($('geometry-mode').value === 'tile-design') {
     clearSurfaces();
     draw();
   }
@@ -385,13 +507,13 @@ $('show-voxels').onchange=()=>{voxelBoxes.visible=$('show-voxels').checked;};
 $('show-grid').onchange=()=>{ground.visible=$('show-grid').checked;};
 $('watch-story').onclick=async()=>{
   const button=$('watch-story');
-  const option=active(), variants=groups[selectedGroup].options;
+  const option = active(), variants = groups[selectedGroup].options.map(viewedOption);
   button.disabled=true;
   try {
     const {openWorkshopStoryboard}=await import('./workshop-storyboard.js');
     playing=false;
     updatePlayback();
-    openWorkshopStoryboard(option,variants,new URLSearchParams(location.search).get('tile'));
+    openWorkshopStoryboard(option, variants, storyOptions());
   } catch(error) {
     $('status').textContent='Storyboard could not open: '+error.message;
   } finally {
@@ -404,7 +526,8 @@ $('download').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}));
   const link=document.createElement('a');
   link.href=url;
-  link.download=`wfc-${groups[selectedGroup].style}-${snapshot.ny}-seed-${snapshot.seed}.json`;
+  const { id, pose } = active();
+  link.download=`wfc-${snapshot.nx}x${snapshot.ny}x${snapshot.nz}-seed-${snapshot.seed}${id ? '-'+id : ''}${pose === 'laid' ? '-laid' : ''}.json`;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
@@ -417,16 +540,20 @@ try {
   const params=new URLSearchParams(location.search);
   const requested=params.get('seed');
   showSelection();
-  const rankSeven=Number(requested)===rankSevenSeed;
-  const opened=rankSeven||Boolean(requested && selectOutcome(Number(requested)));
+  const byId=Boolean(params.get('option') && selectOption(option=>option.id===params.get('option')));
+  const rankSeven=!byId && Number(requested)===rankSevenSeed;
+  const opened=byId||rankSeven||Boolean(requested && selectOutcome(Number(requested)));
   if (rankSeven) {
-    $('find-seed-seven').click();
+    $(params.get('variant')==='best'?'best-seed-seven':'find-seed-seven').click();
   } else if (!opened) {
     parent.postMessage({type:'workshop:request-exploration-selection'},location.origin);
   } else if (params.get('story')==='1') {
     $('watch-story').click();
   }
   loadStability();
+  loadRankSevenStoryboard(true).then(({option,report})=>{
+    $('seed-seven-result').textContent=`${(option.analysis.worst*1000).toFixed(2)} mm lowest peak · ${report.voxelSize*1000} mm voxels`;
+  }).catch(()=>{});
 } catch (error) {
   $('status').textContent = error.message;
 }

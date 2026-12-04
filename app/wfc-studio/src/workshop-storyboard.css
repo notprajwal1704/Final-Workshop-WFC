@@ -94,3 +94,63 @@ dialog.workshop-story {
 
 .story-welded-action { pointer-events:auto; }
 .story-welded-action[hidden] { display:none; }
+
+dialog.workshop-story[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(1430px, calc(100% - 16px));
+  height: min(910px, calc(100% - 16px));
+}
+.workshop-story header, .workshop-story footer { padding: 6px 10px; gap: 7px; }
+.workshop-story h2, .workshop-story button, .story-seek { font-size: 11px; }
+.workshop-story button { padding: 5px 7px; }
+.story-stage { height: auto; min-height: 0; }
+.story-copy {
+  top: auto;
+  left: 12px;
+  bottom: 11px;
+  transform: none;
+  width: min(76%, 340px);
+  padding: 7px 9px;
+  background: rgb(36 36 36 / .80);
+  border-radius: 5px;
+}
+.story-copy h3 { font-size: 15px; letter-spacing: 0; margin: 4px 0; }
+.story-copy p { font-size: 11px; line-height: 1.32; margin: 0 0 4px; }
+.story-copy small, .story-tile-controls, .story-export-status { font-size: 10px; }
+.story-chapters { padding: 5px 10px; }
+.story-valencies { display: flex; flex-wrap: wrap; gap: 9px; font-size: 10px; }
+.story-valencies span { display: inline-flex; align-items: center; gap: 4px; }
+.story-valencies span::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--valency-colour);
+  border-radius: 50%;
+}
+.story-tile-controls { margin-top: 6px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4px; }
+.story-tile-controls select { padding: 3px; font-size: 10px; }
+.story-export-status:empty, .workshop-story button[hidden] { display: none; }
+@media (max-width: 600px) {
+  .story-copy { width: min(90%, 305px); }
+  .story-seek { min-width: 100%; }
+}
+
+.story-view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.story-valencies { align-items: center; gap: 5px; }
+.workshop-story .story-valencies button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.story-valencies button[style]::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--valency-colour);
+}
+.workshop-story .story-valencies button[aria-pressed="true"] {
+  border-color: var(--valency-colour, #e6e2dc) !important;
+}
+.workshop-story .story-valencies button:disabled { opacity: .45; cursor: default; }

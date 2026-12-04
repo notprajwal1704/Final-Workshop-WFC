@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { assemblyCellPoint, buildDesignedTile, buildWeldedTileNetwork, readTileDesign } from './workshop-tiles.js';
+import { assemblyCellPoint, buildDesignedTile, buildWeldedTileNetwork, workshopValencyColour, WORKSHOP_ORTHOGONAL_FINE } from './workshop-tiles.js';
+import { storyStructure } from './workshop-story-structure.js';
+import { startStoryVideo } from './workshop-story-video.js';
+import { WORKSHOP_VIEW_DIRECTION, workshopFrameHeight } from './workshop-camera.js';
+import { addWeldedValencies, workshopMeshGeometry } from './workshop-render-geometry.js';
 import { rotationGeometryKey } from './tile-rotation-groups.js';
+import { playbackOption } from './workshop-exploration-options.js';
 
 const BACKGROUND = '#242424';
 const TILE_SHOT_SECONDS = 5.5;
-const DESIGN = {
-  generator: 'ortho', orthoHub: 79, orthoPort: 63, orthoSegs: 2,
-  orthoFlush: true, orthoCaps: 'flat', orthoSubd: 1,
-};
 const UP = new THREE.Vector3(0, 1, 0);
 const clamp = value => Math.min(1, Math.max(0, value));
 const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
@@ -32,15 +33,6 @@ function usedTileFamilies(snapshot) {
 function playbackFrames(option) {
   const occupied = new Map();
   const frames = [new Map()];
-  if (!option.animation.steps.length) {
-    const {snapshot}=option;
-    const ordered=[...snapshot.cells].sort((a,b)=>a.y-b.y||a.z-b.z||a.x-b.x);
-    for (const cell of ordered) {
-      occupied.set(cellKey(cell,snapshot),{module:cell.module||cell.key,quaternion:cell.quaternion});
-      frames.push(new Map(occupied));
-    }
-    return frames;
-  }
   for (const changes of option.animation.steps) {
     for (let i = 0; i < changes.length; i += 2) {
       const index = changes[i];
@@ -58,7 +50,13 @@ function makeDialog() {
   dialog.className = 'workshop-story';
   dialog.setAttribute('aria-labelledby', 'story-title');
   dialog.innerHTML = `
-    <header><h2 id="story-title">Assembly storyboard</h2><button type="button" data-close>Close</button></header>
+    <header>
+      <h2 id="story-title">Assembly storyboard</h2>
+      <div class="story-view-controls">
+        <div class="story-valencies" role="group" aria-label="Highlight by valency"></div>
+      </div>
+      <button type="button" data-close>Close</button>
+    </header>
     <nav class="story-chapters" aria-label="Storyboard chapters"></nav>
     <div class="story-stage">
       <div class="story-copy">
@@ -73,19 +71,28 @@ function makeDialog() {
     <footer>
       <button type="button" data-play>Pause</button>
       <button type="button" data-restart>Restart</button>
+      <button type="button" data-export>Download full video</button>
+      <button type="button" data-export-chapter>Download chapter video</button>
+      <button type="button" data-export-cancel hidden>Cancel export</button>
+      <small class="story-export-status" data-export-status role="status"></small>
       <label class="story-seek">Timeline <input aria-label="Storyboard timeline" type="range" min="0" value="0" step=".05"><output></output></label>
     </footer>`;
   document.body.append(dialog);
   return dialog;
 }
 
-export function openWorkshopStoryboard(option, variants, initialTile) {
+export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
+  option = playbackOption(option);
+  const { initialTile } = viewOptions;
+  let highlightedValency = option.metrics.mix[viewOptions.highlightedValency] ? viewOptions.highlightedValency : 0;
   const { snapshot } = option;
   const dialog = makeDialog();
   const $ = selector => dialog.querySelector(selector);
   const viewport = $('.story-stage');
   const timeline = $('input');
   const playButton = $('[data-play]');
+  const horizontal = snapshot.nx > snapshot.ny;
+  const length = snapshot.nx * snapshot.size;
   const height = snapshot.ny * snapshot.size;
   const families = usedTileFamilies(snapshot);
   const kitPages = Math.max(1, Math.ceil(families.length / 8));
@@ -127,20 +134,47 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
 
   const geometryCache = new Map();
   const ivory = new THREE.MeshStandardMaterial({ color: 0xdedbd3, roughness: .93 });
-  const mutedIvory = new THREE.MeshStandardMaterial({ color: 0xb7b2a9, roughness: .93 });
-  const violet = new THREE.MeshStandardMaterial({ color: 0xa59bc2, roughness: .88 });
-  const amber = new THREE.MeshStandardMaterial({ color: 0xd4ad71, roughness: .88 });
+  const degrees = [2, 3, 4];
+  const materials = new Map(degrees.map(degree => [degree,
+    new THREE.MeshStandardMaterial({ color: workshopValencyColour(degree), roughness: .88 }),
+  ]));
+  const faded = new THREE.MeshStandardMaterial({ color: '#5a5b63', roughness: .92 });
+  const valencyMaterial = module => highlightedValency && module.valency !== highlightedValency
+    ? faded : materials.get(module.valency) || ivory;
+  const valencyButtons = [0, ...degrees].map(degree => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const count = option.metrics.mix[degree] || 0;
+    button.textContent = degree ? 'V' + degree + ' · ' + count : 'All';
+    if (degree) button.style.setProperty('--valency-colour', workshopValencyColour(degree));
+    button.onclick = () => {
+      highlightedValency = highlightedValency === degree ? 0 : degree;
+      activeFrame = -1;
+      if (highlightedValency && chapters[activeIndex]?.id === 'generation') {
+        const first = examples.findIndex(tile => tile.valency === highlightedValency);
+        if (first >= 0) time = first * TILE_SHOT_SECONDS;
+      }
+      updateViewControls();
+      render();
+    };
+    $('.story-valencies').append(button);
+    return { button, degree, unavailable: Boolean(degree && !count) };
+  });
+
+  function updateViewControls() {
+    for (const { button, degree, unavailable } of valencyButtons) {
+      button.setAttribute('aria-pressed', String(degree === highlightedValency));
+      button.disabled = unavailable;
+    }
+  }
+  updateViewControls();
   const ghost = new THREE.LineBasicMaterial({ color: 0xc4c2bd, transparent: true, opacity: .28 });
   function moduleGeometry(module, size) {
     const key = `${size}:${JSON.stringify(module.geometry.lines)}`;
     if (!geometryCache.has(key)) {
       const segments = module.geometry.lines.map(({a,b})=>({a:a.map(value=>value*size), b:b.map(value=>value*size)}));
-      const data = buildDesignedTile(segments, DESIGN);
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
-      geometry.setIndex(data.indices);
-      geometry.computeVertexNormals();
-      geometryCache.set(key, geometry);
+      const data = buildDesignedTile(segments, WORKSHOP_ORTHOGONAL_FINE);
+      geometryCache.set(key, workshopMeshGeometry(data));
     }
     return geometryCache.get(key);
   }
@@ -159,17 +193,17 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
   const moduleById = new Map([...snapshot.modules, ...option.animation.modules].map(tile => [tile.id, tile]));
   const partsGroup = group();
   const parts = snapshot.cells.map((cell, index) => {
-    const mesh = makeTile(moduleById.get(cell.module || cell.key), snapshot.size);
+    const module = moduleById.get(cell.module || cell.key);
+    const mesh = makeTile(module, snapshot.size, valencyMaterial(module));
     partsGroup.add(mesh);
     const position = cellPosition(cell, snapshot);
     const rotation = new THREE.Quaternion().fromArray(cell.quaternion || [0,0,0,1]);
     const salt = Math.sin(index * 3.719);
     const offset = new THREE.Vector3(position.x * 1.4 + .17 * salt, .2 + position.y * .21 + .11 * (cell.x + cell.z), position.z * 1.25 - .14 * salt);
     const explodedRotation = rotation.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, .55 * salt));
-    return { mesh, position, rotation, offset, explodedRotation, index: cellKey(cell, snapshot), order: cell.y / Math.max(1, snapshot.ny-1) };
+    return { mesh, module, position, rotation, offset, explodedRotation, index: cellKey(cell, snapshot), order: cell.y / Math.max(1, snapshot.ny-1) };
   });
-  const finalTileAt = new Map(snapshot.cells.map(cell => [cellKey(cell, snapshot), cell.module || cell.key]));
-  const hasTrace = option.animation.steps.length > 0;
+  const hasTrace = !option.animation.placementReplay && option.animation.steps.length > 0;
   const frames = playbackFrames(option);
   const collapseGroup = group();
   const collapseSlots = new Map();
@@ -191,7 +225,7 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
       mesh.visible = true;
       mesh.geometry = moduleGeometry(module, snapshot.size);
       mesh.quaternion.fromArray(variant.quaternion || [0,0,0,1]);
-      mesh.material = finalTileAt.get(index) === variant.module ? ivory : mutedIvory;
+      mesh.material = valencyMaterial(module);
     }
   };
 
@@ -213,15 +247,28 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
   voxel.dispose();
   const voxelOutline = new THREE.LineSegments(voxelGeometry, ghost);
   generationGroup.add(voxelOutline);
+  const guideEdges = [];
+  for (const axis of [0, 1, 2]) {
+    const vertices = [[-1,-1],[1,-1],[1,1],[-1,1]].map(pair =>
+      [0,1,2].map(index => index === axis ? 0 : pair[index - Number(index > axis)] * voxelSize / 2));
+    vertices.forEach((point, i) => guideEdges.push(...point, ...vertices[(i + 1) % 4]));
+  }
+  const dashedGeometry = new THREE.BufferGeometry();
+  dashedGeometry.setAttribute('position', new THREE.Float32BufferAttribute(guideEdges, 3));
+  const dashedMaterial = new THREE.LineDashedMaterial({ color: '#da8984',
+    dashSize: voxelSize * .011, gapSize: voxelSize * .04, transparent: true, opacity: .68 });
+  const dashedPlanes = new THREE.LineSegments(dashedGeometry, dashedMaterial);
+  dashedPlanes.computeLineDistances();
+  voxelOutline.add(dashedPlanes);
   const portGeometry = new THREE.SphereGeometry(voxelSize*.017, 9, 7);
   const guideMaterials = [
     new THREE.MeshBasicMaterial({color:0x85817b,transparent:true,opacity:.58}),
     new THREE.MeshBasicMaterial({color:0xf3dfc0}),
   ];
-  function portMarker(position, selected = false) {
+  function portMarker(position, selected = false, parent = generationGroup) {
     const marker = new THREE.Mesh(portGeometry, guideMaterials[Number(selected)]);
     marker.position.fromArray(position);
-    generationGroup.add(marker);
+    parent.add(marker);
     return marker;
   }
   const guides = [portMarker([0,0,0],true)];
@@ -239,21 +286,26 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
       }
     }
   }
-  const generatedFeatures = examples.map(module=>{
+  const onFace = point => point.some(value => Math.abs(Math.abs(value) - .5) < 1e-7);
+  const generatedFeatures = examples.map(module => {
     const feature = new THREE.Group();
+    const junctions = new THREE.Group();
     generationGroup.add(feature);
-    const lines = module.geometry.lines.map(({a,b})=>{
-      const port = a.some(value=>Math.abs(value)>.499) ? a : b;
-      const inner = port===a ? b : a;
-      return {port:port.map(value=>value*voxelSize),inner:inner.map(value=>value*voxelSize)};
+    feature.add(junctions);
+    const seen = new Set();
+    const lines = module.geometry.lines.map(({ a, b }) => {
+      const [port, inner] = onFace(b) && !onFace(a) ? [b, a] : [a, b];
+      const scaledPort = port.map(value => value * voxelSize);
+      const scaledInner = inner.map(value => value * voxelSize);
+      if (onFace(port)) portMarker(scaledPort, true, feature).scale.setScalar(2);
+      const key = inner.join(',');
+      if (!onFace(inner) && !seen.has(key)) {
+        portMarker(scaledInner, true, junctions).scale.setScalar(1.1);
+        seen.add(key);
+      }
+      return { port: scaledPort, inner: scaledInner };
     });
-    for(const {port} of lines){
-      const marker = new THREE.Mesh(portGeometry, guideMaterials[1]);
-      marker.position.fromArray(port);
-      marker.scale.setScalar(2);
-      feature.add(marker);
-    }
-    return {feature,lines};
+    return { feature, junctions, lines };
   });
   const branchMaterial = new THREE.LineBasicMaterial({color:0xeee1ce});
   const branches = new THREE.LineSegments(new THREE.BufferGeometry(), branchMaterial);
@@ -268,17 +320,12 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
   const generatedSurfaces = new Map();
   const cageMaterial = new THREE.LineBasicMaterial({color:0xf2d2a4});
   const smoothMaterial = new THREE.MeshStandardMaterial({color:0xe6ded1,roughness:.85,transparent:true});
-  const pipeDesign = {
-    generator:'multipipe',nodeSize:19,strutSize:.85,endOffset:1,segments:1,
-    kinkAngle:32,cubeFit:.5,caps:'flat',multipipeOutput:'subd',subdLevel:2,
-  };
   function surfaceStages(index) {
     if (generatedSurfaces.has(index)) return generatedSurfaces.get(index);
     const segments = examples[index].geometry.lines.map(({a,b})=>({
       a:a.map(value=>value*voxelSize),b:b.map(value=>value*voxelSize),
     }));
-    const raw = buildDesignedTile(segments,pipeDesign,0);
-    const refined = buildDesignedTile(segments,pipeDesign,2);
+    const raw = buildDesignedTile(segments, WORKSHOP_ORTHOGONAL_FINE, 0);
     const edges=[], seen=new Set();
     for (const face of raw.faces) for (let i=0;i<face.length;i++) {
       const a=face[i], b=face[(i+1)%face.length], id=a<b?`${a}:${b}`:`${b}:${a}`;
@@ -289,11 +336,7 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     const cageGeometry=new THREE.BufferGeometry();
     cageGeometry.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));
     const cage=new THREE.LineSegments(cageGeometry,cageMaterial);
-    const surfaceGeometry=new THREE.BufferGeometry();
-    surfaceGeometry.setAttribute('position',new THREE.Float32BufferAttribute(refined.positions,3));
-    surfaceGeometry.setIndex(refined.indices);
-    surfaceGeometry.computeVertexNormals();
-    const surface=new THREE.Mesh(surfaceGeometry,smoothMaterial);
+    const surface = new THREE.Mesh(moduleGeometry(examples[index], voxelSize), smoothMaterial);
     surface.castShadow=true;
     generationGroup.add(cage,surface);
     generatedSurfaces.set(index,{cage,surface});
@@ -307,6 +350,9 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     tilePicker.value=examples[index].id;
     const url=new URL('/',location.origin);
     url.search=new URLSearchParams({view:'wfc','wfc-view':'explore',seed:String(snapshot.seed),story:'1',tile:examples[index].id});
+    if (option.id) url.searchParams.set('option', option.id);
+    else if (option.analysis && option.label !== 'Original Seed 7') url.searchParams.set('variant', 'best');
+    if (option.pose === 'laid') url.searchParams.set('pose', 'laid');
     tileLink.href=url.href;
     tileLink.target='_top';
   }
@@ -318,14 +364,17 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     const cageAt=2.7;
     const smoothAt=3.65;
     setTileLink(index);
-    generatedFeatures.forEach(({feature},i)=>{feature.visible=i===index&&local>=.55&&local<cageAt;});
-    guides.forEach(marker=>{marker.visible=local<cageAt;});
+    generatedFeatures.forEach(({ feature }, i) => { feature.visible = i === index && local >= .55 && local < cageAt; });
+    guides.forEach((marker, i) => { marker.visible = i === 0 ? local < .55 : local < cageAt; });
+    chosen.junctions.visible = local >= .85;
     voxelOutline.visible=local<smoothAt;
     branches.visible=local<cageAt;
+    branchMaterial.color.set(workshopValencyColour(examples[index].valency));
+    smoothMaterial.color.set(workshopValencyColour(examples[index].valency));
     for(const [i,{port,inner}] of chosen.lines.entries()){
       const progress=ease((local-.85-i*.11)/1.05);
-      branchPositions.set(inner,i*6);
-      branchPositions.set(inner.map((value,axis)=>value+(port[axis]-value)*progress),i*6+3);
+      branchPositions.set(port, i * 6);
+      branchPositions.set(port.map((value, axis) => value + (inner[axis] - value) * progress), i * 6 + 3);
     }
     branchAttribute.needsUpdate=true;
     branches.geometry.setDrawRange(0,chosen.lines.length*2);
@@ -339,17 +388,22 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     generationGroup.rotation.y=.12*Math.sin(local*.74)+(local>=smoothAt?.15*ease((local-smoothAt)/1.7):0);
     const step=local<.55?'Available face centres and half-arm points'
       :local<.85?'Choose face ports'
-      :local<cageAt?`Connect ${examples[index].valency} branches to form the V${examples[index].valency} centrelines`
-      :local<smoothAt?'Build the MultiPipe quad cage'
-      :'Smooth the cage into SubD';
-    return `${index+1} / ${examples.length} · ${examples[index].name} · ${step}`;
+      :local<cageAt?'Draw branches from the selected face points'
+      :local<smoothAt?'Build the orthogonal quad cage'
+      :'Smooth the cage · Catmull–Clark ×3';
+    return `${index+1} / ${examples.length} · ${examples[index].name} · V${examples[index].valency} · ${step}`;
   }
 
   const kitGroup = group();
-  const kitTiles = families.map(module => makeTile(module, snapshot.size, module.valency === 4 ? amber : violet));
+  const kitTiles = families.map(module => makeTile(module, snapshot.size, valencyMaterial(module)));
   kitGroup.add(...kitTiles);
-  const kitsByValency = [3,4].map(valency=>
-    families.flatMap((tile,index)=>tile.valency===valency?[index]:[]));
+  const selectionShotLength = 2.65;
+  const selectionShots = degrees.flatMap(degree => {
+    const indices = families.flatMap((tile, index) => tile.valency === degree ? [index] : []);
+    return Array.from({ length: Math.ceil(indices.length / 8) }, (_, page) => ({
+      degree, indices: indices.slice(page * 8, (page + 1) * 8), count: indices.length,
+    }));
+  });
   function updateKit(selected, time, coloured) {
     const count = selected.length;
     for (const [index, mesh] of kitTiles.entries()) {
@@ -361,30 +415,31 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
       const col = local % columns;
       mesh.position.set((col-(columns-1)/2) * 1.0, .5 + .09*Math.sin(time*2+local*.7), row * 1.12 - .52);
       mesh.rotation.set(.13 + .30*Math.sin(time*.9+local*.26), .38*time + local*.35, -.18);
-      mesh.material = coloured ? families[index].valency === 4 ? amber : violet : ivory;
+      mesh.material = coloured ? valencyMaterial(families[index]) : ivory;
     }
   }
 
   const weldedGroup = group();
   const weldedGeometries = new Map();
-  const weldedSettings = readTileDesign();
-  function weldedMesh(model, material) {
+  const weldedMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide });
+  function weldedMesh(model) {
     if (!weldedGeometries.has(model)) {
-      const modules=new Map(model.modules.map(module=>[module.id,module]));
-      const lines=model.cells.flatMap(cell=>(modules.get(cell.module||cell.key)?.geometry?.lines||[]).map(({a,b})=>({
-        a:assemblyCellPoint(a,cell,model),b:assemblyCellPoint(b,cell,model),
-      })));
-      const result=buildWeldedTileNetwork(lines,weldedSettings,model.cells.length);
-      const geometry=new THREE.BufferGeometry();
-      geometry.setAttribute('position',new THREE.Float32BufferAttribute(result.positions,3));
-      geometry.setIndex(result.indices);
-      geometry.computeVertexNormals();
-      weldedGeometries.set(model,geometry);
+      const modules = new Map(model.modules.map(module => [module.id, module]));
+      const lines = model.cells.flatMap(cell => (modules.get(cell.module || cell.key)?.geometry?.lines || [])
+        .map(({ a,b }) => ({ a: assemblyCellPoint(a,cell,model), b: assemblyCellPoint(b,cell,model) })));
+      const geometry = workshopMeshGeometry(buildWeldedTileNetwork(lines, WORKSHOP_ORTHOGONAL_FINE));
+      weldedGeometries.set(model, { geometry, paint: addWeldedValencies(geometry, model) });
     }
-    const mesh=new THREE.Mesh(weldedGeometries.get(model),material);
-    mesh.castShadow=true;
-    mesh.receiveShadow=true;
+    const { geometry, paint } = weldedGeometries.get(model);
+    const mesh = new THREE.Mesh(geometry, weldedMaterial);
+    mesh.userData.paintValencies = paint;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     return mesh;
+  }
+
+  function showWeldedValencies(mesh) {
+    mesh.userData.paintValencies(highlightedValency);
   }
   const variationsGroup = group();
   const variations = variants.map(() => {
@@ -394,23 +449,46 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     return model;
   });
 
+  const structure = storyStructure(snapshot);
+  const shellMaterials = new Map(degrees.map(degree => [degree, new THREE.MeshStandardMaterial({
+    color: workshopValencyColour(degree), roughness: .86, transparent: true, opacity: .145, depthWrite: false,
+  })]));
+  const shell = new THREE.Group();
+  for (const { mesh, module, position, rotation } of parts) {
+    const material = shellMaterials.get(module.valency);
+    if (!material) continue;
+    const reference = new THREE.Mesh(mesh.geometry, material);
+    reference.position.copy(position);
+    reference.quaternion.copy(rotation);
+    shell.add(reference);
+  }
+  structure.view.add(shell);
+  stage.add(structure.view);
+  const pageSize = 3;
+  const variationPages = Math.max(1, Math.ceil(variants.length / pageSize));
+  const variationPage = (local, duration) => Math.min(variationPages - 1, Math.floor(local / (duration / variationPages)));
+
   const chapters = [
     {id:'generation', label:'Tile generation', duration:Math.max(TILE_SHOT_SECONDS,examples.length*TILE_SHOT_SECONDS), view:generationGroup, title:'Tile generation',
-      copy:'Watch each tile used in this outcome. Its ports become centrelines, then a MultiPipe cage and a smooth SubD surface.'},
-    {id:'selection', label:'Tile selection', duration:5, view:kitGroup, title:'Tile selection',
-      copy:`The saved assembly uses ${snapshot.modules.length} tile types, represented here by ${families.length} rotation-distinct shapes. Violet marks V3. Amber marks V4.`},
-    {id:'collapse', label:hasTrace?'WFC collapse':'Placement replay', duration:9, view:collapseGroup, title:hasTrace?'WFC collapse':'Placement replay',
-      copy:hasTrace?'Face ports and joint angles constrain which tile can fit. This chapter replays the recorded solver steps.':'This bottom-up replay uses the exact saved tiles and rotations. The original solver order was not recorded.'},
+      copy:'Snap points → orthogonal quads → ×3 Fine.'},
+    {id:'selection', label:'Tile selection', duration:Math.max(selectionShotLength, selectionShots.length * selectionShotLength),
+      view:kitGroup, title:'Tile selection', copy:'Shapes grouped by branch count.'},
+    {id:'collapse', label:hasTrace?'WFC collapse':'Placement replay', duration:9, view:collapseGroup,
+      title:hasTrace ? (option.pose === 'laid' ? 'Rotated collapse replay' : 'WFC collapse') : 'Placement replay',
+      copy:hasTrace ? (option.pose === 'laid' ? 'Original solver steps laid onto their side.' : 'Recorded solver steps.') :
+        'Saved tile positions and rotations replayed in placement order.'},
     {id:'parts', label:'Parts', duration:6, view:partsGroup, title:'Parts',
-      copy:'The solved assembly separates into individual modules, keeping each piece tied to its position.'},
+      copy:'Exploded view of the solved modules.'},
     {id:'kit', label:'Tile kit', duration:Math.max(5,kitPages*2.5), view:kitGroup, title:'Tile kit',
-      copy:'Each rotation-distinct shape used in this solution appears in the kit.'},
+      copy:'One of each used shape.'},
     {id:'assembly', label:'Assembly', duration:10, view:partsGroup, title:'Assembly',
-      copy:'The modules settle into the solved box. The finished form uses the original WFC positions and rotations.'},
+      copy:'Modules return to their solved positions.'},
     {id:'welded', label:'Welded finish', duration:6, view:weldedGroup, title:'Welded finish',
-      copy:'The assembled centrelines become one continuous surface using the current welded settings from Tile Design.'},
-    {id:'variations', label:'Variations', duration:7, view:variationsGroup, title:'Variations',
-      copy:'The comparable solved options use the same welded settings and are shown at a common scale.'},
+      copy:'Continuous ×3 Fine surface, coloured by tile valency.'},
+    {id:'structure', label:'Structural response', duration:7, view:structure.view, title:'Structural response',
+      copy:'Fine surface reference · Beam motion under self-weight + 10 N sideways.'},
+    {id:'variations', label:'Variations', duration:Math.max(7, variationPages * 4), view:variationsGroup, title:'Variations',
+      copy:option.analysis ? 'Same voxels and ports. Compared by peak movement.' : 'Solved options shown at a common scale.'},
   ];
   let total = 0;
   for (const chapter of chapters) { chapter.start = total; total += chapter.duration; }
@@ -431,7 +509,10 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
   let closed = false;
   let lastDetail = '';
   timeline.max = String(total);
-  $('[data-kicker]').textContent = `Seed ${snapshot.seed} · ${snapshot.nx} × ${snapshot.nz} × ${snapshot.ny} · ${snapshot.cells.length} tiles`;
+  const subtitle = (option.label || ('Seed ' + snapshot.seed)) + ' · ' +
+    [snapshot.nx, snapshot.ny, snapshot.nz].join(' × ') + ' · ' + snapshot.size * 1000 + ' mm voxels';
+  $('[data-kicker]').textContent = subtitle;
+  structure.ready.then(() => render());
 
   function cameraFor(chapter, local) {
     const width = viewport.clientWidth;
@@ -440,22 +521,32 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     const kit = chapter.id === 'selection' || chapter.id === 'kit';
     const generation = chapter.id === 'generation';
     const variation = chapter.id === 'variations';
-    const spread = chapter.id === 'parts' || chapter.id === 'assembly';
-    const phase = local / chapter.duration;
-    const yaw = kit ? .43 : .57 + .17 * Math.sin(phase * 2.8);
-    const direction = new THREE.Vector3(Math.sin(yaw), kit ? .89 : .43, Math.cos(yaw)).normalize();
+    const sideways = horizontal && !kit && !generation;
+    const direction = kit ? new THREE.Vector3(Math.sin(.43), .89, Math.cos(.43)).normalize() : WORKSHOP_VIEW_DIRECTION;
     const right = new THREE.Vector3().crossVectors(UP,direction).normalize();
-    const spacing = Math.hypot(snapshot.nx,snapshot.nz)*snapshot.size*.76+.4;
-    const variationWidth = spacing*variations.length;
+    const spacing = Math.hypot(sideways ? snapshot.ny : snapshot.nx, snapshot.nz)*snapshot.size*.76+.4;
+    const first = variationPage(local, chapter.duration) * pageSize;
+    const visibleCount = variation ? Math.min(pageSize, variations.length - first) : 0;
+    const variationWidth = spacing * visibleCount;
     if (variation) variations.forEach((model,index)=>{
-      model.position.copy(right).multiplyScalar((index-(variations.length-1)/2)*spacing);
+      const offset = (index - first - (visibleCount - 1) / 2) * spacing;
+      if (sideways) model.position.set(0, -offset, 0);
+      else model.position.copy(right).multiplyScalar(offset);
     });
-    const framingHeight = generation ? Math.max(3.2,4.3/aspect) : kit ? Math.max(3.2, 5.8 / aspect)
-      : variation ? Math.max(height*1.17,variationWidth/(aspect*.61))
-      : Math.max(height*(spread ? 1.45 : 1.27), height*.65/aspect);
-    const focus = new THREE.Vector3(0,generation ? stageHeight : kit ? .40 : height*(spread ? .62 : variation ? .42 : .52),0);
-    if (tall) focus.y += framingHeight * .1;
-    else focus.addScaledVector(right,-framingHeight*aspect*.16);
+    const tileSpan = voxelSize * generationScale;
+    const expansion = chapter.id === 'parts' ? ease(local / 2.1)
+      : chapter.id === 'assembly' ? 1 - ease((local - 6) / 2.2) : 0;
+    const size = new THREE.Vector3(length * (1 + 1.52 * expansion),
+      height * (1 + .26 * expansion), snapshot.nz * snapshot.size * (1 + 1.36 * expansion));
+    const modelHeight = workshopFrameHeight(size, aspect, direction);
+    const variationFrame = sideways
+      ? workshopFrameHeight(new THREE.Vector3(length * .76, height * .76 + spacing * (visibleCount - 1), size.z * .76), aspect, direction)
+      : Math.max(modelHeight, variationWidth / (aspect * .8));
+    const framingHeight = generation ? Math.max(tileSpan * 1.77, tileSpan * 1.52 / aspect)
+      : kit ? Math.max(3.0, 5.4 / aspect) : variation ? variationFrame : modelHeight;
+    const focus = new THREE.Vector3(0, generation ? stageHeight : kit ? .40
+      : height * (variation ? .38 : .50 + .22 * expansion), 0);
+    if (!tall && !sideways) focus.addScaledVector(right, -framingHeight * aspect * .038);
     camera.position.copy(focus).addScaledVector(direction,24);
     camera.lookAt(focus);
     camera.left = -framingHeight*aspect/2;
@@ -485,13 +576,14 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     let detail = '';
     if (chapter.id === 'generation') detail = showGeneration(local);
     if (chapter.id === 'selection') {
-      const start = Math.floor(local/2.5)*3;
-      const selected = kitsByValency.flatMap(items=>{
-        const first = Math.min(Math.max(0,items.length-3),start);
-        return items.slice(first,first+3);
-      });
-      updateKit(selected, local, true);
-      detail = `${option.metrics.mix[3]} V3 placements · ${option.metrics.mix[4]} V4 placements`;
+      const shots = highlightedValency ? selectionShots.filter(shot => shot.degree === highlightedValency) : selectionShots;
+      const shot = shots[Math.min(shots.length - 1, Math.floor(local / selectionShotLength))];
+      if (shot) {
+        const { degree, indices, count } = shot;
+        updateKit(indices, local, true);
+        detail = 'Valency ' + degree + ' · ' + degree + ' branches per tile · ' + count +
+          (count === 1 ? ' shape · ' : ' shapes · ') + option.metrics.mix[degree] + ' placements';
+      }
     }
     if (chapter.id === 'collapse') {
       const substep = Math.min(frames.length - 1, Math.floor(clamp(local/7.8)*(frames.length-1)));
@@ -508,6 +600,7 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
         const spread = exploding
           ? ease((local - part.order * 2.4)/2.1)
           : 1-ease((local - part.order * 6.0)/2.2);
+        part.mesh.material = valencyMaterial(part.module);
         part.mesh.position.copy(part.position).addScaledVector(part.offset,spread);
         part.mesh.quaternion.copy(part.rotation).slerp(part.explodedRotation,spread);
         if (spread < .001) count.add(part.index);
@@ -517,20 +610,34 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     if (chapter.id === 'kit') {
       const page = Math.min(kitPages-1, Math.floor(local / (chapter.duration / kitPages)));
       const selected = Array.from({length:Math.min(8,families.length-page*8)},(_,index)=>page*8+index);
-      updateKit(selected,local,false);
+      updateKit(selected,local,true);
       detail = `Kit page ${page+1} / ${kitPages} · ${families.length} shapes`;
     }
     if (chapter.id === 'welded') {
-      if (!weldedGroup.children.length) weldedGroup.add(weldedMesh(snapshot,ivory));
-      detail = `${snapshot.cells.length} placements · one welded network`;
+      if (!weldedGroup.children.length) weldedGroup.add(weldedMesh(snapshot));
+      showWeldedValencies(weldedGroup.children[0]);
+      detail = snapshot.cells.length + ' placements · Pastel surfaces show tile valency';
+    }
+    if (chapter.id === 'structure') {
+      for (const [degree, material] of shellMaterials) {
+        material.opacity = !highlightedValency || highlightedValency === degree ? .145 : .038;
+      }
+      detail = structure.update(local / chapter.duration, highlightedValency);
     }
     if (chapter.id === 'variations') {
+      const first = variationPage(local, chapter.duration) * pageSize;
+      const visible = variants.slice(first, first + pageSize);
       variations.forEach((model,index) => {
-        const variant=variants[index].snapshot;
-        if (!model.children.length) model.add(weldedMesh(variant,variant===snapshot?ivory:mutedIvory));
+        model.visible = index >= first && index < first + pageSize;
+        if (!model.visible) return;
+        const variant = variants[index].snapshot;
+        if (!model.children.length) model.add(weldedMesh(variant));
+        showWeldedValencies(model.children[0]);
         model.rotation.y = .08 * Math.sin(local*.66);
       });
-      detail = variants.map(({snapshot:variant}) => `${variant.seed} (${variant.cells.length} tiles)`).join(' · ');
+      detail = visible.map(item => item.analysis
+        ? item.label + ' · ' + (item.analysis.worst*1000).toFixed(2) + ' mm'
+        : 'Seed ' + item.snapshot.seed).join(' / ');
     }
     if (detail !== lastDetail) {
       $('[data-detail]').textContent = detail;
@@ -538,10 +645,80 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
     }
     cameraFor(chapter,local);
     renderer.render(scene,camera);
+    if (recording) recording.video.frame(renderer.domElement, chapter.title, subtitle, detail, option.metrics.mix, highlightedValency);
     timeline.value = String(time);
     $('output').value = `${clock(time)} / ${clock(total)}`;
     playButton.textContent = running ? 'Pause' : time >= total ? 'Replay' : 'Play';
   }
+
+  let recording;
+  const exportStatus = $('[data-export-status]');
+  const fullExport = $('[data-export]');
+  const chapterExport = $('[data-export-chapter]');
+  const cancelExport = $('[data-export-cancel]');
+  const playbackControls = [timeline, playButton, $('[data-restart]'), tilePicker, ...chapterButtons];
+
+  function exportState(active) {
+    for (const control of [fullExport, chapterExport, ...playbackControls]) control.disabled = active;
+    for (const { button, unavailable } of valencyButtons) button.disabled = active || unavailable;
+    cancelExport.hidden = !active;
+  }
+
+  async function exportVideo(onlyChapter) {
+    if (recording || fullExport.disabled) return;
+    const chapter = chapters[activeIndex] || chapters[0];
+    const begin = onlyChapter ? chapter.start : 0;
+    const end = onlyChapter ? chapter.start + chapter.duration - .001 : total;
+    const previous = { time, running };
+    exportState(true);
+    running = false;
+    try {
+      if (!onlyChapter || chapter.id === 'structure') {
+        exportStatus.textContent = 'Preparing structural response…';
+        await structure.ready;
+      }
+      if (closed || !fullExport.disabled) return;
+      const variant = option.id ? '-' + option.id : option.analysis && option.label !== 'Original Seed 7' ? '-stiffened' : '';
+      const pose = option.pose === 'laid' ? '-laid' : horizontal ? '-horizontal' : '';
+      const video = startStoryVideo('wfc-seed-' + snapshot.seed + variant + pose + '-' +
+        (onlyChapter ? chapter.id : 'full-sequence'));
+      recording = { video, end, previous };
+      time = begin;
+      lastTime = 0;
+      render();
+      video.start();
+      running = true;
+      exportStatus.textContent = 'Recording ' + (onlyChapter ? chapter.label : 'full sequence') + '…';
+      await video.done;
+    } catch (error) {
+      const current = recording;
+      recording = null;
+      current?.video.stop(false);
+      time = previous.time;
+      running = previous.running;
+      exportState(false);
+      exportStatus.textContent = error.message;
+      render();
+    }
+  }
+  function finishExport(download) {
+    if (!recording) {
+      exportState(false);
+      exportStatus.textContent = '';
+      return;
+    }
+    const { video, previous } = recording;
+    recording = null;
+    video.stop(download);
+    time = previous.time;
+    running = previous.running;
+    exportState(false);
+    exportStatus.textContent = download ? 'Video downloaded.' : 'Export cancelled.';
+    render();
+  }
+  fullExport.onclick = () => exportVideo(false);
+  chapterExport.onclick = () => exportVideo(true);
+  cancelExport.onclick = () => finishExport(false);
 
   const resize = new ResizeObserver(() => {
     if (!viewport.clientWidth || !viewport.clientHeight || closed) return;
@@ -567,15 +744,22 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
   $('[data-close]').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
     closed = true;
+    recording?.video.stop(false);
+    structure.dispose();
+    for (const material of shellMaterials.values()) material.dispose();
     resize.disconnect();
     renderer.setAnimationLoop(null);
-    for (const geometry of [...geometryCache.values(),...weldedGeometries.values()]) geometry.dispose();
+    for (const geometry of geometryCache.values()) geometry.dispose();
+    for (const { geometry } of weldedGeometries.values()) geometry.dispose();
+    weldedMaterial.dispose();
     for (const mesh of [floor, voxelOutline, branches]) mesh.geometry.dispose();
     portGeometry.dispose();
-    for (const {cage,surface} of generatedSurfaces.values()){cage.geometry.dispose();surface.geometry.dispose();}
+    dashedGeometry.dispose();
+    dashedMaterial.dispose();
+    for (const { cage } of generatedSurfaces.values()) cage.geometry.dispose();
     cageMaterial.dispose();
     smoothMaterial.dispose();
-    for (const material of [ivory, mutedIvory, amber, violet, ghost, floor.material, branchMaterial, ...guideMaterials]) material.dispose();
+    for (const material of [ivory, faded, ...materials.values(), ghost, floor.material, branchMaterial, ...guideMaterials]) material.dispose();
     key.shadow.dispose();
     renderer.dispose();
     dialog.remove();
@@ -583,9 +767,11 @@ export function openWorkshopStoryboard(option, variants, initialTile) {
   dialog.showModal();
   renderer.setAnimationLoop(now => {
     if (running) {
-      time = Math.min(total, time + (lastTime ? Math.min(.1,(now-lastTime)*.001) : 0));
-      if (time >= total) running = false;
+      const end = recording?.end ?? total;
+      time = Math.min(end, time + (lastTime ? Math.min(.1,(now-lastTime)*.001) : 0));
+      if (time >= end) running = false;
       render();
+      if (recording && time >= end) finishExport(true);
     }
     lastTime = now;
   });

@@ -1,4 +1,6 @@
-import { tileColour } from './workshop-tiles.js';
+import { buildDesignedTile, tileColour, workshopValencyColour, WORKSHOP_ORTHOGONAL_FINE } from './workshop-tiles.js';
+import { WORKSHOP_VIEW_DIRECTION, setWorkshopOrthoFrame, workshopFrameHeight } from './workshop-camera.js';
+import { workshopMeshGeometry } from './workshop-render-geometry.js';
 import {boundaryCapPoints} from './assembly-diversity.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -24,7 +26,7 @@ export function getModuleScaleFactor(module, gridSize, scaleWithCell = true){
 
 export class Viewer {
   constructor(container,onSelect){
-    this.container=container;this.onSelect=onSelect;this.geometries=new Map();this.materials=new Map();this.snapshot=null;this.config=null;this.dirty=true;this.voidView='hidden';
+    this.container=container;this.onSelect=onSelect;this.geometries=new Map();this.workshopMeshes=new Map();this.materials=new Map();this.snapshot=null;this.config=null;this.dirty=true;this.voidView='hidden';
     this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));this.renderer.setClearColor(0xf4f7f3);this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -63,6 +65,12 @@ export class Viewer {
       e.preventDefault();
       e.stopPropagation();
       if(!this.config) return;
+      if (this.camera.isOrthographicCamera) {
+        this.camera.zoom = THREE.MathUtils.clamp(this.camera.zoom * Math.exp(-e.deltaY * .0015), .22, 7);
+        this.camera.updateProjectionMatrix();
+        this.dirty = true;
+        return;
+      }
       const currentDist = this.camera.position.distanceTo(this.controls.target);
       if(this.targetZoomDistance === null || Math.abs(this.targetZoomDistance - currentDist) > currentDist * 0.5) {
         this.targetZoomDistance = currentDist;
@@ -119,6 +127,25 @@ export class Viewer {
       const old=this.materials.get(m.id);
       if(old)old.color.set(m.color);else this.materials.set(m.id,new THREE.MeshBasicMaterial({color:m.color,toneMapped:false}));
     }
+  }
+
+  workshopGeometry(module, size, activeGeometries) {
+    if (!this.workshopFine || !module.geometry?.lines?.length) return null;
+    if (this.workshopMeshSize !== size) {
+      for (const geometry of this.workshopMeshes.values()) geometry.dispose();
+      this.workshopMeshes.clear();
+      this.workshopMeshSize = size;
+    }
+    const key = JSON.stringify(module.geometry.lines);
+    if (!this.workshopMeshes.has(key)) {
+      const lines = module.geometry.lines.map(({ a,b }) => ({
+        a: a.map(value => value * size), b: b.map(value => value * size),
+      }));
+      this.workshopMeshes.set(key, workshopMeshGeometry(buildDesignedTile(lines, WORKSHOP_ORTHOGONAL_FINE)));
+    }
+    const geometry = this.workshopMeshes.get(key);
+    activeGeometries.add(geometry);
+    return geometry;
   }
 
   configure(config){
@@ -190,7 +217,8 @@ export class Viewer {
     baseMat.opacity=fill==='hollow'?.32:1;
     baseMat.depthWrite=fill!=='hollow';
     baseMat.side=THREE.DoubleSide;
-    if(project.smoothSubD !== undefined) this.shadedMaterial.flatShading = !project.smoothSubD;
+    if (this.workshopFine) this.shadedMaterial.flatShading = false;
+    else if (project.smoothSubD !== undefined) this.shadedMaterial.flatShading = !project.smoothSubD;
     baseMat.needsUpdate=true;
     this.surfaceMaterial=baseMat;
     this.renderer.shadowMap.enabled=this.seamformDark===undefined&&fill!=='wireframe'&&view.lighting==='shaded'&&view.shadows;this.renderer.shadowMap.needsUpdate=true;
@@ -204,7 +232,11 @@ export class Viewer {
     if(!this.config)return;
     for(const mesh of this.group.children){
       if(!mesh.isInstancedMesh)continue;
-      mesh.userData.cells.forEach((index,i)=>mesh.setColorAt(i,new THREE.Color(cellColor(this.appearance,this.config.grid,index,mesh.userData.module))));
+      mesh.userData.cells.forEach((index,i)=>{
+        const colour = mesh.userData.workshopFine ? workshopValencyColour(mesh.userData.module.valency)
+          : cellColor(this.appearance,this.config.grid,index,mesh.userData.module);
+        mesh.setColorAt(i,new THREE.Color(colour));
+      });
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
     const positions=[],colors=[],base=new THREE.BoxGeometry(1,1,1),edges=new THREE.EdgesGeometry(base),points=edges.attributes.position.array;
@@ -243,11 +275,24 @@ export class Viewer {
       if(!grouped.has(choice))grouped.set(choice,[]);grouped.get(choice).push(index);
     });
     const dummy=new THREE.Object3D(),size=project.grid.size;
+    const activeGeometries = new Set();
     for(const [choice,cells] of grouped){
-      const variant=snapshot.variants[choice],module=this.modules.get(variant.module),geometry=this.geometries.get(module.id);if(!geometry)continue;
-      const mesh=new THREE.InstancedMesh(geometry,this.surfaceMaterial||this.shadedMaterial,cells.length);mesh.userData.cells=cells;mesh.userData.module=module;mesh.userData.turn=variant.turn;mesh.userData.quaternion=variant.quaternion;mesh.castShadow=mesh.receiveShadow=this.seamformDark===undefined;
-      cells.forEach((index,i)=>{dummy.position.copy(this.position(index));if(variant.quaternion)dummy.quaternion.fromArray(variant.quaternion);else dummy.rotation.set(0,variant.turn*Math.PI/2,0);dummy.scale.setScalar(getModuleScaleFactor(module,size));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+      const variant=snapshot.variants[choice], module=this.modules.get(variant.module);
+      const fine = this.workshopGeometry(module, size, activeGeometries);
+      const geometry = fine || this.geometries.get(module.id);
+      if (!geometry) continue;
+      const mesh=new THREE.InstancedMesh(geometry,this.surfaceMaterial||this.shadedMaterial,cells.length);mesh.userData.cells=cells;mesh.userData.module=module;mesh.userData.turn=variant.turn;mesh.userData.quaternion=variant.quaternion;mesh.userData.workshopFine=Boolean(fine);mesh.castShadow=mesh.receiveShadow=this.seamformDark===undefined;
+      cells.forEach((index,i)=>{dummy.position.copy(this.position(index));if(variant.quaternion)dummy.quaternion.fromArray(variant.quaternion);else dummy.rotation.set(0,variant.turn*Math.PI/2,0);dummy.scale.setScalar(fine ? 1 : getModuleScaleFactor(module,size));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();this.group.add(mesh);
+    }
+    if (this.workshopMeshes.size > 160) {
+      for (const [key, geometry] of this.workshopMeshes) {
+        if (this.workshopMeshes.size <= 160) break;
+        if (!activeGeometries.has(geometry)) {
+          geometry.dispose();
+          this.workshopMeshes.delete(key);
+        }
+      }
     }
     if(!this.ghostGeometry)this.ghostGeometry=new THREE.BoxGeometry(1,1,1);
     if(!this.ghostMaterial)this.ghostMaterial=new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.08,depthWrite:false,toneMapped:false});
@@ -290,7 +335,7 @@ export class Viewer {
         bounds.expandByPoint(point.set(center.x - half, center.y - half, center.z - half));
         bounds.expandByPoint(point.set(center.x + half, center.y + half, center.z + half));
       }
-      if (remainingVertices <= 0) continue;
+      if (mesh.userData.workshopFine || remainingVertices <= 0) continue;
       const edges = new THREE.EdgesGeometry(mesh.geometry, 22);
       const positions = edges.attributes.position;
       const count = positions.count * mesh.count;
@@ -417,14 +462,22 @@ export class Viewer {
       this.perspective.position.copy(target).add(new THREE.Vector3(.86,.85,1.05).normalize().multiplyScalar(distance));
     }
 
-    this.orthoHalf=Math.max(nx*size/aspect,nz*size)*.62;
+    if (mode === 'workshop-ortho') {
+      this.ortho.up.set(0,1,0);
+      this.ortho.position.copy(target).addScaledVector(WORKSHOP_VIEW_DIRECTION, distance);
+      this.ortho.lookAt(target);
+      this.ortho.zoom = 1;
+      this.orthoHalf = workshopFrameHeight(new THREE.Vector3(nx,height,nz).multiplyScalar(size), aspect) / 2;
+    } else {
+      this.orthoHalf=Math.max(nx*size/aspect,nz*size)*.62;
+    }
     this.controls.update();
     this.resize();
   }
 
   setView(mode){
     this.currentViewMode = mode;
-    this.camera = mode === 'top-ortho' ? this.ortho : this.perspective;
+    this.camera = mode === 'top-ortho' || mode === 'workshop-ortho' ? this.ortho : this.perspective;
     this.controls.object = this.camera;
     this.controls.enableRotate = true; // allow smooth orbit in any view once centered
     this.fit(mode);
@@ -620,6 +673,15 @@ export class Viewer {
   captureOutcome(){
     if(!this.thumbnailRenderer)this.thumbnail(this.modules.values().next().value);
     const {nx,ny,nz,size}=this.config.grid,center=new THREE.Vector3(0,ny*size*.5,0);
+    if (this.workshopFine) {
+      const bounds = new THREE.Vector3(nx, ny, nz).multiplyScalar(size);
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .001, 1000000);
+      camera.position.copy(center).addScaledVector(WORKSHOP_VIEW_DIRECTION, bounds.length() * 2);
+      camera.lookAt(center);
+      setWorkshopOrthoFrame(camera, bounds, 1.5);
+      this.thumbnailRenderer.render(this.scene, camera);
+      return this.thumbnailRenderer.domElement.toDataURL('image/png');
+    }
     const camera=new THREE.PerspectiveCamera(36,1.5,.01,1000000),radius=Math.hypot(nx,ny,nz)*size*.5;
     camera.position.copy(center).add(new THREE.Vector3(.86,.85,1.05).normalize().multiplyScalar(radius/Math.sin(THREE.MathUtils.degToRad(18))*1.1));camera.lookAt(center);camera.updateProjectionMatrix();
     this.thumbnailRenderer.render(this.scene,camera);return this.thumbnailRenderer.domElement.toDataURL('image/png');

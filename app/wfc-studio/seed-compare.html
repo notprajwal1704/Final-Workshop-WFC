@@ -31,19 +31,20 @@
       <label>
         Display
         <select id="display-mode">
-          <option value="subd-heat" selected>Modules · heatmap</option>
-          <option value="subd-green">Modules · Rhino green</option>
-          <option value="subd-clay">Modules · White clay</option>
+          <option value="subd-clay" selected>Orthogonal ×3 · White clay</option>
+          <option value="subd-heat">Orthogonal ×3 · Heatmap</option>
           <option value="lines">Centerlines · heatmap</option>
         </select>
       </label>
       <label>
         Preview
         <select id="preview-mode">
+          <option value="rest" selected>Undeformed</option>
           <option value="wobble">Peak wobble (gravity + push)</option>
           <option value="gravity">Static gravity sag</option>
         </select>
       </label>
+      <span title="Comparison previews use a common voxel size. The analysis and exports use each saved seed’s dimensions.">Preview voxels · 500 mm</span>
       <label>Scale × <input id="deform-scale" type="number" min="1" max="500" step="1" value="5"></label>
       <label><input id="shared-scale" type="checkbox" checked> Shared colour scale</label>
       <button id="save-app-json" title="Save all saved seeds into app/curve-studio/saved-seeds.json so they travel inside the ZIP">Save to app JSON</button>

@@ -1,4 +1,5 @@
-import { buildDesignedAssembly, readTileDesign } from './workshop-tiles.js';
+import { buildDesignedAssembly, WORKSHOP_ORTHOGONAL_FINE } from './workshop-tiles.js';
+import { WORKSHOP_VIEW_DIRECTION, WORKSHOP_YAW, WORKSHOP_ELEVATION, setWorkshopOrthoFrame } from './workshop-camera.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadRhino3dm, buildAssembly3dm, buildMultiPipe3dm, trigger3dmDownload } from './export-3dm.js';
@@ -135,7 +136,28 @@ async function deleteEntryFromDb(id) {
 const sharedRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 sharedRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const sharedScene = new THREE.Scene();
-const sharedCamera = new THREE.PerspectiveCamera(38, 4 / 3, 0.001, 1000);
+const sharedCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, .001, 1000);
+const COMPARISON_VOXEL = .5;
+const scaleToComparison = snapshot => COMPARISON_VOXEL / (snapshot?.size || COMPARISON_VOXEL);
+
+function seedBounds(snapshot) {
+  return new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(0, snapshot.ny * COMPARISON_VOXEL / 2, 0),
+    new THREE.Vector3(snapshot.nx, snapshot.ny, snapshot.nz).multiplyScalar(COMPARISON_VOXEL));
+}
+
+function comparisonSize() {
+  const size = new THREE.Vector3(1, 1, 1);
+  for (const { snapshot } of entries) {
+    if (snapshot?.cells?.length) size.max(new THREE.Vector3(snapshot.nx, snapshot.ny, snapshot.nz));
+  }
+  return size.multiplyScalar(COMPARISON_VOXEL);
+}
+
+function responseNodes(analysis, mode) {
+  if (!analysis) return null;
+  if (mode === 'rest') return analysis.nodes;
+  return (mode === 'gravity' ? analysis.gravityPositions : analysis.wobblePositions || analysis.gravityPositions) || analysis.nodes;
+}
 sharedScene.add(new THREE.HemisphereLight(0xffffff, 0x566478, 1.65));
 const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
 keyLight.position.set(3, 5, 4);
@@ -148,6 +170,9 @@ sharedScene.add(sharedGrid, sharedGroup);
 
 // Cache built SubD geometries per card so orbit dragging is instant (60 fps)
 const subdGeoCache = new Map();
+const cardAngles = new WeakMap();
+const defaultYaw = THREE.MathUtils.degToRad(WORKSHOP_YAW);
+const defaultPitch = THREE.MathUtils.degToRad(WORKSHOP_ELEVATION);
 function clearSubdCache(entryId = null) {
   for (const [k, val] of [...subdGeoCache.entries()]) {
     if (!entryId || k.startsWith(entryId + '|')) {
@@ -163,17 +188,16 @@ function buildCardSubdGeometry(entry, displayMode, previewMode, scale, rangeM) {
 
   const snap = entry.snapshot;
   const a = entry.analysis;
-  const mp = buildDesignedAssembly(snap, snap.tileDesign || readTileDesign());
+  const ratio = scaleToComparison(snap);
+  const mp = buildDesignedAssembly({ ...snap, size: COMPARISON_VOXEL }, WORKSHOP_ORTHOGONAL_FINE);
 
   // Build spatial hash over structural nodes for O(1) smooth vertex displacement & heatmap interpolation
-  const deformedNodes = a
-    ? ((previewMode === 'gravity' ? a.gravityPositions : (a.wobblePositions || a.gravityPositions)) || a.nodes)
-    : null;
+  const deformedNodes = responseNodes(a, previewMode);
   const cellStep = Math.max(0.1, (snap.size || 0.5) * 0.55);
   const invStep = 1 / cellStep;
   const buckets = new Map();
   const nodeRecs = [];
-  if (a?.nodes?.length && deformedNodes) {
+  if (a?.nodes?.length && deformedNodes && previewMode !== 'rest') {
     for (let i = 0; i < a.nodes.length; i++) {
       const p = a.nodes[i];
       const d = deformedNodes[i] || p;
@@ -188,19 +212,19 @@ function buildCardSubdGeometry(entry, displayMode, previewMode, scale, rangeM) {
     }
   }
 
-  const useHeat = displayMode === 'subd-heat' && nodeRecs.length > 0;
+  const useHeat = displayMode === 'subd-heat';
+  const showMotion = nodeRecs.length > 0;
   const positions = new Float32Array(mp.verts.length * 3);
   const colors = useHeat ? new Float32Array(mp.verts.length * 3) : null;
-  const box = new THREE.Box3();
-  const tmpV = new THREE.Vector3();
 
   for (let vi = 0; vi < mp.verts.length; vi++) {
-    let wx = mp.verts[vi][0];
-    let wy = mp.verts[vi][1];
-    let wz = mp.verts[vi][2];
+    // Interpolate native beam displacements before applying the common visual scale.
+    let wx = mp.verts[vi][0] / ratio;
+    let wy = mp.verts[vi][1] / ratio;
+    let wz = mp.verts[vi][2] / ratio;
     let dispMag = 0;
 
-    if (useHeat) {
+    if (showMotion) {
       const bx = Math.floor(wx * invStep);
       const by = Math.floor(wy * invStep);
       const bz = Math.floor(wz * invStep);
@@ -228,6 +252,8 @@ function buildCardSubdGeometry(entry, displayMode, previewMode, scale, rangeM) {
         wy += scale * dy;
         wz += scale * dz;
       }
+    }
+    if (useHeat) {
       const c = heatColor(dispMag / rangeM);
       colors[vi * 3] = c.r;
       colors[vi * 3 + 1] = c.g;
@@ -237,8 +263,6 @@ function buildCardSubdGeometry(entry, displayMode, previewMode, scale, rangeM) {
     positions[vi * 3] = wx;
     positions[vi * 3 + 1] = wy;
     positions[vi * 3 + 2] = wz;
-    tmpV.set(wx, wy, wz);
-    box.expandByPoint(tmpV);
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -249,7 +273,7 @@ function buildCardSubdGeometry(entry, displayMode, previewMode, scale, rangeM) {
   geometry.setIndex(mp.indices);
   geometry.computeVertexNormals();
 
-  const record = { geometry, box, hasColors: !!colors };
+  const record = { geometry, hasColors: !!colors };
   subdGeoCache.set(cacheKey, record);
   return record;
 }
@@ -306,12 +330,12 @@ function renderCardCanvas(entry, canvas) {
   sharedScene.background = new THREE.Color(dark ? '#18191e' : '#fff');
   sharedGrid.material.color.set(dark ? 0x3b4454 : 0xc5d0de);
   sharedRenderer.setSize(cssW, cssH, false);
-  sharedCamera.aspect = cssW / cssH;
 
   disposeGroup(sharedGroup);
+  sharedGroup.scale.setScalar(scaleToComparison(entry.snapshot));
 
   const a = entry.analysis;
-  const displayMode = $('display-mode')?.value || 'subd-heat';
+  const displayMode = $('display-mode')?.value || 'subd-clay';
   const mode = $('preview-mode').value;
   const scale = Math.max(1, Number($('deform-scale').value) || 5);
   const shared = $('shared-scale').checked;
@@ -321,15 +345,11 @@ function renderCardCanvas(entry, canvas) {
   );
   const rangeM = (shared ? getSharedRangeMm() : localMaxMm) / 1000;
 
-  let boundsBox = null;
-
-  if ((displayMode === 'subd-heat' || displayMode === 'subd-green' || displayMode === 'subd-clay') && entry.snapshot?.cells?.length) {
+  if ((displayMode === 'subd-heat' || displayMode === 'subd-clay') && entry.snapshot?.cells?.length) {
     const built = buildCardSubdGeometry(entry, displayMode, mode, scale, rangeM);
     const mat = built.hasColors && displayMode === 'subd-heat'
       ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.06, side: THREE.DoubleSide })
-      : displayMode === 'subd-clay'
-        ? new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.78, metalness: 0.02, side: THREE.DoubleSide })
-        : new THREE.MeshStandardMaterial({ color: 0x22a559, roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide });
+      : new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.78, metalness: 0.02, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(built.geometry, mat);
     mesh.userData.cachedGeo = true;
     sharedGroup.add(mesh);
@@ -342,9 +362,8 @@ function renderCardCanvas(entry, canvas) {
       origGeom.setAttribute('position', new THREE.Float32BufferAttribute(origPts, 3));
       sharedGroup.add(new THREE.LineSegments(origGeom, new THREE.LineBasicMaterial({ color: dark ? 0x64748b : 0x94a3b8, transparent: true, opacity: 0.42 })));
     }
-    boundsBox = built.box.isEmpty() ? null : built.box;
   } else if (a?.nodes?.length && a.members?.length) {
-    const deformedNodes = (mode === 'gravity' ? a.gravityPositions : (a.wobblePositions || a.gravityPositions)) || a.nodes;
+    const deformedNodes = responseNodes(a, mode);
     const origPts = [];
     const defPts = [];
     const colours = [];
@@ -375,7 +394,6 @@ function renderCardCanvas(entry, canvas) {
     defGeom.setAttribute('position', new THREE.Float32BufferAttribute(defPts, 3));
     defGeom.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     sharedGroup.add(new THREE.LineSegments(defGeom, new THREE.LineBasicMaterial({ vertexColors: true })));
-    boundsBox = new THREE.Box3().setFromArray(a.nodes.flat());
   }
 
   // Ground support dots
@@ -394,25 +412,14 @@ function renderCardCanvas(entry, canvas) {
     dotMat.dispose();
   }
 
-  if (boundsBox && !boundsBox.isEmpty()) {
-    const center = boundsBox.getCenter(new THREE.Vector3());
-    const size = Math.max(0.2, boundsBox.getSize(new THREE.Vector3()).length());
-    const yaw = entry.yaw ?? 0.72;
-    const pitch = entry.pitch ?? 0.42;
-    const dist = size * 1.25;
-    sharedCamera.position.set(
-      center.x + dist * Math.cos(pitch) * Math.sin(yaw),
-      center.y + dist * Math.sin(pitch),
-      center.z + dist * Math.cos(pitch) * Math.cos(yaw)
-    );
+  if (entry.snapshot) {
+    const center = seedBounds(entry.snapshot).getCenter(new THREE.Vector3());
+    const size = comparisonSize();
+    const { yaw = defaultYaw, pitch = defaultPitch } = cardAngles.get(entry) || {};
+    const direction = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
+    sharedCamera.position.copy(center).addScaledVector(direction, size.length() * 2);
     sharedCamera.lookAt(center);
-    sharedCamera.near = Math.max(0.001, size / 5000);
-    sharedCamera.far = Math.max(100, size * 30);
-    sharedCamera.updateProjectionMatrix();
-  } else {
-    sharedCamera.position.set(2.5, 1.8, 3);
-    sharedCamera.lookAt(0, 0.8, 0);
-    sharedCamera.updateProjectionMatrix();
+    setWorkshopOrthoFrame(sharedCamera, size, cssW / cssH, direction);
   }
 
   sharedRenderer.render(sharedScene, sharedCamera);
@@ -611,13 +618,14 @@ function renderAll() {
     // Drag-to-orbit on each card using the single shared renderer
     let drag = null;
     canvas.addEventListener('pointerdown', ev => {
-      drag = { x: ev.clientX, y: ev.clientY, yaw: e.yaw ?? 0.72, pitch: e.pitch ?? 0.42 };
+      const { yaw = defaultYaw, pitch = defaultPitch } = cardAngles.get(e) || {};
+      drag = { x: ev.clientX, y: ev.clientY, yaw, pitch };
       canvas.setPointerCapture(ev.pointerId);
     });
     canvas.addEventListener('pointermove', ev => {
       if (!drag) return;
-      e.yaw = drag.yaw - (ev.clientX - drag.x) * 0.01;
-      e.pitch = Math.max(-1.2, Math.min(1.4, drag.pitch + (ev.clientY - drag.y) * 0.01));
+      cardAngles.set(e, { yaw: drag.yaw - (ev.clientX - drag.x) * .01,
+        pitch: Math.max(-1.2, Math.min(1.4, drag.pitch + (ev.clientY - drag.y) * .01)) });
       renderCardCanvas(e, canvas);
     });
     canvas.addEventListener('pointerup', () => { drag = null; });
@@ -639,13 +647,13 @@ function renderAll() {
       btn.disabled = true;
       try {
         const rhino = await loadRhino3dm();
-        const dm = $('display-mode')?.value || 'subd-heat';
+        const dm = $('display-mode')?.value || 'subd-clay';
         if (dm === 'lines') {
           const { bytes, lineCount } = buildAssembly3dm(rhino, e.snapshot, { includeLines: true, includeSolids: false });
           trigger3dmDownload(bytes, `wfc-seed-${e.seed}.3dm`);
           $('status').textContent = `Exported Rhino .3dm for seed ${e.seed} (${lineCount} centrelines).`;
         } else {
-          const mp = buildDesignedAssembly(e.snapshot, e.snapshot.tileDesign || readTileDesign());
+          const mp = buildDesignedAssembly(e.snapshot, WORKSHOP_ORTHOGONAL_FINE);
           const { bytes, meshCount, lineCount } = buildMultiPipe3dm(rhino, [{
             name: `WFC SubD modules (Seed ${e.seed})`,
             layer: 'SubD_Modules',
@@ -682,7 +690,7 @@ function escapeHtml(s) {
 // ============================================================================
 // Individual Seed Inspector (full interactive OrbitControls via shared WebGL)
 // ============================================================================
-const soloCamera = new THREE.PerspectiveCamera(38, 16 / 10, 0.001, 1000);
+const soloCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, .001, 1000);
 const soloCanvas = $('solo-canvas');
 const soloControls = new OrbitControls(soloCamera, soloCanvas);
 soloControls.enableDamping = false;
@@ -698,12 +706,11 @@ function openSoloInspector(id) {
 function fitSoloCamera() {
   if (!soloBounds || soloBounds.isEmpty()) return;
   const center = soloBounds.getCenter(new THREE.Vector3());
-  const size = Math.max(0.2, soloBounds.getSize(new THREE.Vector3()).length());
+  const size = soloBounds.getSize(new THREE.Vector3());
   soloControls.target.copy(center);
-  soloCamera.position.copy(center).add(new THREE.Vector3(0.95, 0.58, 1.05).normalize().multiplyScalar(size * 1.28));
-  soloCamera.near = Math.max(0.001, size / 5000);
-  soloCamera.far = Math.max(100, size * 40);
-  soloCamera.updateProjectionMatrix();
+  soloCamera.position.copy(center).addScaledVector(WORKSHOP_VIEW_DIRECTION, size.length() * 2);
+  soloCamera.zoom = 1;
+  setWorkshopOrthoFrame(soloCamera, size, Math.max(1, soloCanvas.clientWidth) / Math.max(1, soloCanvas.clientHeight));
   soloControls.update();
   drawSoloCanvas();
 }
@@ -724,27 +731,25 @@ function drawSoloCanvas() {
   sharedScene.background = new THREE.Color(dark ? '#18191e' : '#fff');
   sharedGrid.material.color.set(dark ? 0x3b4454 : 0xc5d0de);
   sharedRenderer.setSize(cssW, cssH, false);
-  soloCamera.aspect = cssW / cssH;
-  soloCamera.updateProjectionMatrix();
+  setWorkshopOrthoFrame(soloCamera, seedBounds(entry.snapshot).getSize(new THREE.Vector3()), cssW / cssH);
 
   disposeGroup(sharedGroup);
+  sharedGroup.scale.setScalar(scaleToComparison(entry.snapshot));
 
   const a = entry.analysis;
-  const displayMode = $('display-mode')?.value || 'subd-heat';
+  const displayMode = $('display-mode')?.value || 'subd-clay';
   const mode = $('preview-mode').value;
   const scale = Math.max(1, Number($('deform-scale').value) || 5);
   const shared = $('shared-scale').checked;
   const localMaxMm = Math.max(0.001, ((mode === 'gravity' ? a?.gravityDeflection : a?.worst) || 0) * 1000);
   const rangeM = (shared ? getSharedRangeMm() : localMaxMm) / 1000;
 
-  let bounds = null;
-  if ((displayMode === 'subd-heat' || displayMode === 'subd-green' || displayMode === 'subd-clay') && entry.snapshot?.cells?.length) {
+  const bounds = seedBounds(entry.snapshot);
+  if ((displayMode === 'subd-heat' || displayMode === 'subd-clay') && entry.snapshot?.cells?.length) {
     const built = buildCardSubdGeometry(entry, displayMode, mode, scale, rangeM);
     const mat = built.hasColors && displayMode === 'subd-heat'
       ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.06, side: THREE.DoubleSide })
-      : displayMode === 'subd-clay'
-        ? new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.78, metalness: 0.02, side: THREE.DoubleSide })
-        : new THREE.MeshStandardMaterial({ color: 0x22a559, roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide });
+      : new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.78, metalness: 0.02, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(built.geometry, mat);
     mesh.userData.cachedGeo = true;
     sharedGroup.add(mesh);
@@ -755,9 +760,8 @@ function drawSoloCanvas() {
       origGeom.setAttribute('position', new THREE.Float32BufferAttribute(origPts, 3));
       sharedGroup.add(new THREE.LineSegments(origGeom, new THREE.LineBasicMaterial({ color: dark ? 0x64748b : 0x94a3b8, transparent: true, opacity: 0.42 })));
     }
-    bounds = built.box.clone();
   } else if (a?.nodes?.length && a.members?.length) {
-    const deformedNodes = (mode === 'gravity' ? a.gravityPositions : (a.wobblePositions || a.gravityPositions)) || a.nodes;
+    const deformedNodes = responseNodes(a, mode);
     const origPts = [], defPts = [], colours = [];
     const scaled = a.nodes.map((p, i) => [
       p[0] + scale * ((deformedNodes[i]?.[0] ?? p[0]) - p[0]),
@@ -782,7 +786,6 @@ function drawSoloCanvas() {
     dg.setAttribute('position', new THREE.Float32BufferAttribute(defPts, 3));
     dg.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     sharedGroup.add(new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ vertexColors: true })));
-    bounds = new THREE.Box3().setFromArray(a.nodes.flat());
   }
 
   if ($('solo-boxes').checked && entry.snapshot?.cells?.length) {
@@ -921,13 +924,13 @@ function renderSoloInspector(entry, sortedList, rankMap, validTotal) {
     btn.disabled = true;
     try {
       const rhino = await loadRhino3dm();
-      const dm = $('display-mode')?.value || 'subd-heat';
+      const dm = $('display-mode')?.value || 'subd-clay';
       if (dm === 'lines') {
         const { bytes, lineCount } = buildAssembly3dm(rhino, entry.snapshot, { includeLines: true, includeSolids: false });
         trigger3dmDownload(bytes, `wfc-seed-${entry.seed}.3dm`);
         $('status').textContent = `Exported Rhino .3dm for seed ${entry.seed} (${lineCount} centrelines).`;
       } else {
-        const mp = buildDesignedAssembly(entry.snapshot, entry.snapshot.tileDesign || readTileDesign());
+        const mp = buildDesignedAssembly(entry.snapshot, WORKSHOP_ORTHOGONAL_FINE);
         const { bytes, meshCount, lineCount } = buildMultiPipe3dm(rhino, [{
           name: `WFC SubD modules (Seed ${entry.seed})`,
           layer: 'SubD_Modules',
@@ -994,8 +997,8 @@ async function addSnapshot(snapshot, silent = false, defaultLabel = '') {
     snapshot: structuredClone(snapshot),
     analysis: null,
     pending: true,
-    yaw: 0.72,
-    pitch: 0.42,
+    yaw: THREE.MathUtils.degToRad(WORKSHOP_YAW),
+    pitch: THREE.MathUtils.degToRad(WORKSHOP_ELEVATION),
   };
   entries.push(entry);
   await persistEntry(entry);
@@ -1081,8 +1084,8 @@ $('import-file').onchange = async ev => {
         snapshot: rec.snapshot,
         analysis: rec.analysis || null,
         pending: false,
-        yaw: 0.72,
-        pitch: 0.42,
+        yaw: THREE.MathUtils.degToRad(WORKSHOP_YAW),
+        pitch: THREE.MathUtils.degToRad(WORKSHOP_ELEVATION),
       };
       if (!entries.some(e => e.id === entry.id)) {
         entries.push(entry);
@@ -1148,8 +1151,8 @@ window.addEventListener('message', async event => {
       ...rec,
       finalist: !!rec.finalist,
       pending: false,
-      yaw: 0.72,
-      pitch: 0.42,
+      yaw: THREE.MathUtils.degToRad(WORKSHOP_YAW),
+      pitch: THREE.MathUtils.degToRad(WORKSHOP_ELEVATION),
     }));
     for (const entry of entries) {
       if (!localIds.has(entry.id)) {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { generateOrthogonalTile, generateMultiPipe } from './multipipe.js';
+import { buildDesignedTile, WORKSHOP_ORTHOGONAL_FINE } from './workshop-tiles.js';
+import { WORKSHOP_YAW, WORKSHOP_ELEVATION, workshopFrameHeight } from './workshop-camera.js';
 import { rotateByQuaternion } from './export-3dm.js';
 
 const $ = id => document.getElementById(id);
@@ -41,26 +42,6 @@ async function readSavedSeedsFromDb() {
   for (const rec of fileSeeds) if (rec?.id && rec?.snapshot?.cells?.length) byId.set(rec.id, rec);
   for (const rec of localSeeds) if (rec?.id && rec?.snapshot?.cells?.length) byId.set(rec.id, rec);
   return [...byId.values()];
-}
-
-function getTileDesignParams() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem('seamform-multipipe-params-v1') || '{}'); } catch {}
-  return {
-    generator: saved.generator || 'ortho',
-    orthoHub: saved.orthoHub ?? 48,
-    orthoPort: saved.orthoPort ?? 40,
-    orthoSegs: saved.orthoSegs ?? 1,
-    orthoFlush: saved.orthoFlush !== false,
-    orthoCaps: saved.orthoCaps ?? 'off',
-    nodeSize: saved.nodeSize ?? 19,
-    strutSize: saved.strutSize ?? 0.85,
-    endOffset: saved.endOffset ?? 1.0,
-    segments: saved.segments ?? 1,
-    kinkAngle: saved.kinkAngle ?? 32,
-    cubeFit: saved.cubeFit ?? 0.5,
-    caps: saved.caps ?? 'flat',
-  };
 }
 
 // State
@@ -139,8 +120,8 @@ let activeCamera = orthoCam;
 let controls = null;
 let modelCenter = new THREE.Vector3(0, 1.5, 0);
 let modelRadius = 2.0;
-let camAzDeg = 45;
-let camElDeg = 35.264;
+let camAzDeg = WORKSHOP_YAW;
+let camElDeg = WORKSHOP_ELEVATION;
 let camDist = 6.0;
 let orthoHalfHeight = 2.4;
 let syncingFromControls = false;
@@ -233,7 +214,7 @@ function setProjection(mode) {
 
 function applyViewPreset(preset) {
   const map = {
-    'iso-ne': { az: 45, el: 35.264, proj: 'iso' },
+    'iso-ne': { az: WORKSHOP_YAW, el: WORKSHOP_ELEVATION, proj: 'iso' },
     'iso-nw': { az: 135, el: 35.264, proj: 'iso' },
     'iso-se': { az: 315, el: 35.264, proj: 'iso' },
     'iso-sw': { az: 225, el: 35.264, proj: 'iso' },
@@ -266,9 +247,11 @@ function fitModel() {
   modelRadius = Math.max(0.4, sphere.radius);
   const fovRad = ((Number($('cam-fov').value) || 36) * Math.PI) / 180;
   camDist = (modelRadius / Math.sin(fovRad / 2)) * 1.18;
-  orthoHalfHeight = modelRadius * 1.22;
   orthoCam.zoom = 1;
   const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+  const az = THREE.MathUtils.degToRad(camAzDeg), el = THREE.MathUtils.degToRad(camElDeg);
+  const direction = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+  orthoHalfHeight = workshopFrameHeight(box.getSize(new THREE.Vector3()), w / h, direction) / 2;
   updateOrthoFrustum(w / h);
   perspCam.aspect = w / h;
   perspCam.updateProjectionMatrix();
@@ -369,7 +352,6 @@ function buildActiveSeedGeometry(shouldFit = false) {
   const botCol = new THREE.Color($('col-bot').value);
   const topCol = new THREE.Color($('col-top').value);
   const maxHeightM = Math.max(sizeM, snap.ny * sizeM);
-  const tp = getTileDesignParams();
   const modMap = new Map(snap.modules.map(m => [m.id, m]));
 
   // Ordered cells for smooth assembly animation
@@ -422,18 +404,7 @@ function buildActiveSeedGeometry(shouldFit = false) {
         g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
         tileGeoCache.set(id, { geo: g, isLine: true });
       } else {
-        const subdLevel = geomStyle === 'subd' ? 1 : 0;
-        const hubMm = Math.min(tp.orthoHub, voxelMm * 0.082);
-        const portMm = Math.min(tp.orthoPort, hubMm * 0.92);
-        const mp = generateOrthogonalTile(unitLinesM, {
-          hubSize: hubMm,
-          portSize: portMm,
-          segments: 1,
-          caps: tp.orthoCaps,
-          faceFlush: tp.orthoFlush,
-          subdLevel,
-          unitScale: 0.001,
-        });
+        const mp = buildDesignedTile(unitLinesM, WORKSHOP_ORTHOGONAL_FINE, geomStyle === 'ortho' ? 0 : 3);
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(mp.positions, 3));
         g.setIndex(mp.indices);
@@ -453,7 +424,7 @@ function buildActiveSeedGeometry(shouldFit = false) {
 
     let obj;
     if (cached.isLine) {
-      obj = new THREE.LineSegments(cached.geo.clone(), new THREE.LineBasicMaterial({ color: cellCol }));
+      obj = new THREE.LineSegments(cached.geo, new THREE.LineBasicMaterial({ color: cellCol }));
     } else {
       const mat = new THREE.MeshStandardMaterial({
         color: cellCol,
@@ -462,7 +433,7 @@ function buildActiveSeedGeometry(shouldFit = false) {
         flatShading: geomStyle === 'ortho',
         side: THREE.DoubleSide,
       });
-      obj = new THREE.Mesh(cached.geo.clone(), mat);
+      obj = new THREE.Mesh(cached.geo, mat);
       obj.castShadow = true;
       obj.receiveShadow = true;
     }
@@ -484,7 +455,6 @@ function buildActiveSeedGeometry(shouldFit = false) {
 
   boxEdges.dispose();
   boxMat.dispose();
-  for (const c of tileGeoCache.values()) c.geo.dispose();
 
   // Centrelines overlay
   if (allWorldLines.length) {
@@ -497,29 +467,7 @@ function buildActiveSeedGeometry(shouldFit = false) {
 
   // Build seamless welded SubD mesh for the 100% completed state (zero seams!)
   if (geomStyle === 'subd' && allWorldLines.length) {
-    const hubMm = Math.min(tp.orthoHub, voxelMm * 0.082);
-    const portMm = Math.min(tp.orthoPort, hubMm * 0.92);
-    const mp = tp.generator === 'multipipe'
-      ? generateMultiPipe(allWorldLines, {
-          nodeSize: Math.min(tp.nodeSize, voxelMm * 0.085),
-          strutSize: tp.strutSize,
-          endOffset: Math.min(tp.endOffset, 0.85),
-          segments: tp.segments,
-          kinkAngle: Math.max(tp.kinkAngle, 75),
-          cubeFit: tp.cubeFit,
-          caps: tp.caps,
-          subdLevel: 1,
-          unitScale: 0.001,
-        })
-      : generateOrthogonalTile(allWorldLines, {
-          hubSize: hubMm,
-          portSize: portMm,
-          segments: tp.orthoSegs,
-          caps: tp.orthoCaps,
-          faceFlush: tp.orthoFlush,
-          subdLevel: 1,
-          unitScale: 0.001,
-        });
+    const mp = buildDesignedTile(allWorldLines, WORKSHOP_ORTHOGONAL_FINE);
 
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(mp.positions, 3));

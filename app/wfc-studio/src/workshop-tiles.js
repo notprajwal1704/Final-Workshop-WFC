@@ -1,17 +1,23 @@
+import './workshop-valency.js';
 import { generateMultiPipe, generateOrthogonalTile } from './multipipe.js';
 import { rotateByQuaternion } from './export-3dm.js';
 
+export const workshopValencyColour = degree => globalThis.workshopValencyPalette[degree]?.pastel || '#adb7c7';
+
 export const tileColour = valency => ({ 2: '#06b6d4', 3: '#8b5cf6', 4: '#f59e0b' })[valency] || '#64748b';
 
-export const TILE_DESIGN_DEFAULTS = {
-  generator: 'ortho', // 'ortho' | 'multipipe'
-  // Orthogonal surfaces -> Catmull-Clark parameters
-  orthoHub: 48,
-  orthoPort: 40,
-  orthoSegs: 1,
+export const WORKSHOP_ORTHOGONAL_FINE = Object.freeze({
+  generator: 'ortho',
+  orthoHub: 50,
+  orthoPort: 52,
+  orthoSegs: 2,
   orthoFlush: true,
   orthoCaps: 'off',
-  orthoSubd: 0,
+  orthoSubd: 3,
+});
+
+export const TILE_DESIGN_DEFAULTS = {
+  ...WORKSHOP_ORTHOGONAL_FINE,
   // Grasshopper MultiPipe parameters
   nodeSize: 19,
   strutSize: 0.85,
@@ -73,8 +79,7 @@ export function buildDesignedTile(lines, params, effSubd = tileSubdivisionLevel(
 
 export function buildDesignedAssembly(snapshot, params) {
   const { cells, modules, size } = snapshot;
-  const level = tileSubdivisionLevel(params);
-  const effSubd = cells.length > 80 ? Math.min(level, 2) : level;
+  const effSubd = tileSubdivisionLevel(params);
   const library = new Map(modules.map(module => [module.id, module]));
   const prototypes = new Map();
   const verts = [];
@@ -111,7 +116,6 @@ export function assemblyCellPoint(point, cell, snapshot) {
   return rotateByQuaternion(point, cell.quaternion).map((value,axis)=>(value+origin[axis])*snapshot.size);
 }
 
-export function buildWeldedTileNetwork(lines, params, cellCount) {
-  const level = tileSubdivisionLevel(params);
-  return buildDesignedTile(lines, params, cellCount > 80 ? Math.min(level, 2) : level);
+export function buildWeldedTileNetwork(lines, params) {
+  return buildDesignedTile(lines, params);
 }

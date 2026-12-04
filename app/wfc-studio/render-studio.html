@@ -67,7 +67,8 @@
       <div class="grid-2">
         <label class="field">Geometry
           <select id="geom-style">
-            <option value="subd" selected>Welded SubD (curved)</option>
+            <option value="fine" selected>Orthogonal ×3 Fine</option>
+            <option value="subd">Welded ×3 Fine</option>
             <option value="ortho">Orthogonal (faceted)</option>
             <option value="lines">Centerlines</option>
           </select>
@@ -84,13 +85,13 @@
 
       <label class="field">Colour mode
         <select id="color-mode">
-          <option value="single" selected>Single custom colour</option>
-          <option value="valency">By valency (V2 / V3 / V4)</option>
+          <option value="single">Single custom colour</option>
+          <option value="valency" selected>By valency (V2 / V3 / V4)</option>
           <option value="height">Vertical height gradient</option>
         </select>
       </label>
 
-      <div id="color-single-box">
+      <div id="color-single-box" hidden>
         <div class="color-row">
           <span>Model colour</span>
           <input id="model-color" type="color" value="#22a559">
@@ -107,10 +108,10 @@
         </div>
       </div>
 
-      <div id="color-valency-box" hidden>
-        <div class="color-row"><span>V4 (base / heavy)</span><input id="col-v4" type="color" value="#d97706"></div>
-        <div class="color-row"><span>V3 (middle / branch)</span><input id="col-v3" type="color" value="#7c3aed"></div>
-        <div class="color-row"><span>V2 (continuation)</span><input id="col-v2" type="color" value="#0891b2"></div>
+      <div id="color-valency-box">
+        <div class="color-row"><span>V4 (base / heavy)</span><input id="col-v4" type="color" value="#e8c68e"></div>
+        <div class="color-row"><span>V3 (middle / branch)</span><input id="col-v3" type="color" value="#c5b8ea"></div>
+        <div class="color-row"><span>V2 (continuation)</span><input id="col-v2" type="color" value="#9fdde1"></div>
       </div>
 
       <div id="color-height-box" hidden>

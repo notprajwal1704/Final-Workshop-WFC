@@ -25,9 +25,13 @@
         const url = new URL('./wfc-studio/workshop-exploration.html', location.href);
         const params = new URLSearchParams(location.search);
         const seed = params.get('seed');
+        if (params.get('pose') === 'laid') url.searchParams.set('pose', 'laid');
         if (seed) url.searchParams.set('seed', seed);
-        if (seed && params.get('story')==='1') {
+        const option = params.get('option');
+        if (option) url.searchParams.set('option', option);
+        if ((seed || option) && params.get('story')==='1') {
           url.searchParams.set('story','1');
+          if (params.get('variant') === 'best') url.searchParams.set('variant', 'best');
           const tile=params.get('tile');
           if (tile) url.searchParams.set('tile',tile);
         }
@@ -54,6 +58,17 @@
 
     window.addEventListener('message', event => {
       if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+      if (event.data?.type === 'workshop:explore-pose') {
+        const url = new URL(location.href);
+        if (event.data.laid === true) {
+          url.searchParams.set('pose', 'laid');
+          url.searchParams.set('seed', event.data.seed);
+        } else {
+          url.searchParams.delete('pose');
+        }
+        history.replaceState(null, '', url);
+        return;
+      }
       if (event.data?.type === 'workshop:request-exploration-selection') {
         syncSelection(window.seamformSelectedOutcome);
         return;

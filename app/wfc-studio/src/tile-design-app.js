@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
-import { assemblyCellPoint as transformCellPoint, buildWeldedTileNetwork, buildDesignedTile, readTileDesign, TILE_DESIGN_DEFAULTS, tileColour, tileSubdivisionLevel } from './workshop-tiles.js';
+import { addWeldedValencies } from './workshop-render-geometry.js';
+import { WORKSHOP_VIEW_DIRECTION, setWorkshopOrthoFrame } from './workshop-camera.js';
+import { assemblyCellPoint as transformCellPoint, buildWeldedTileNetwork, buildDesignedTile, readTileDesign, TILE_DESIGN_DEFAULTS, tileSubdivisionLevel, WORKSHOP_ORTHOGONAL_FINE, workshopValencyColour } from './workshop-tiles.js';
 import { loadRhino3dm, buildMultiPipe3dm, trigger3dmDownload } from './export-3dm.js';
 
 const $ = id => document.getElementById(id);
@@ -36,9 +38,10 @@ renderer.domElement.setAttribute('aria-label', 'MultiPipe 3D tile preview');
 host.append(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(40, 1, 0.001, 1000);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .001, 1000);
 camera.position.set(1.2, 0.9, 1.4);
 const controls = new OrbitControls(camera, renderer.domElement);
+const fitSize = new THREE.Vector3(.5, .5, .5);
 controls.enableDamping = true;
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x5c6878, 1.6));
@@ -88,8 +91,8 @@ function makeMaterial() {
 function tileMaterial(material, valency) {
   const result = material.clone();
   if ($('shading').value === 'typology') {
-    result.color.set(tileColour(valency));
-    result.emissive.set(tileColour(valency));
+    result.color.set(workshopValencyColour(valency));
+    result.emissive.set(workshopValencyColour(valency));
     result.emissiveIntensity = 0.14;
   }
   return result;
@@ -206,11 +209,7 @@ function rebuild(shouldFit = false) {
   let totalFaces = 0;
   let tileInstances = 0;
 
-  // Limit automatic SubD level slightly on huge assemblies to keep UI responsive
-  const rawSubd = activeSubdLevel();
-  const effSubd = (viewMode === 'assembly' || viewMode === 'welded') && (snapshot?.cells?.length || 0) > 80
-    ? Math.min(rawSubd, 2)
-    : rawSubd;
+  const effSubd = activeSubdLevel();
 
   const buildTile = lines => buildDesignedTile(lines, params, effSubd);
   const modeTag = isOrtho
@@ -235,7 +234,7 @@ function rebuild(shouldFit = false) {
     meshGroup.add(new THREE.Mesh(geom, tileMaterial(material, tile.valency)));
     material.dispose();
     wireGroup.add(new THREE.LineSegments(buildQuadEdgeGeometry(mp.verts, mp.faces), wireMat));
-    addLineSegments(worldLines, tileColour(tile.valency));
+    addLineSegments(worldLines, workshopValencyColour(tile.valency));
     addVoxelBox([0, sizeM * 0.5, 0], sizeM, 0x22a559);
 
     lastExportItems.push({
@@ -273,7 +272,7 @@ function rebuild(shouldFit = false) {
       const mp = buildTile(worldLines);
       meshGroup.add(new THREE.Mesh(buildBufferGeometry(mp), tileMaterial(material, tile.valency)));
       wireGroup.add(new THREE.LineSegments(buildQuadEdgeGeometry(mp.verts, mp.faces), wireMat.clone()));
-      addLineSegments(worldLines, tileColour(tile.valency));
+      addLineSegments(worldLines, workshopValencyColour(tile.valency));
       addVoxelBox([ox, sizeM * 0.5, oz], sizeM, tile.valency === 4 ? 0xf59e0b : tile.valency === 3 ? 0x8b5cf6 : 0x06b6d4);
 
       lastExportItems.push({
@@ -330,12 +329,12 @@ function rebuild(shouldFit = false) {
           mMat.transparent = true;
           mMat.opacity = 0.28;
         }
-        const m = new THREE.Mesh(cached.geom.clone(), mMat);
+        const m = new THREE.Mesh(cached.geom, mMat);
         m.position.copy(pos);
         m.quaternion.copy(quat);
         meshGroup.add(m);
 
-        const w = new THREE.LineSegments(cached.wireGeom.clone(), wireMat.clone());
+        const w = new THREE.LineSegments(cached.wireGeom, wireMat.clone());
         w.position.copy(pos);
         w.quaternion.copy(quat);
         wireGroup.add(w);
@@ -344,7 +343,7 @@ function rebuild(shouldFit = false) {
           a: transformCellPoint(l.a, cell, snapshot),
           b: transformCellPoint(l.b, cell, snapshot),
         }));
-        addLineSegments(worldLines, tileColour(mod.valency));
+        addLineSegments(worldLines, workshopValencyColour(mod.valency));
         addVoxelBox([pos.x, pos.y, pos.z], sizeM, 0x7a8ca3);
 
         // World-space verts for .3dm export
@@ -360,10 +359,6 @@ function rebuild(shouldFit = false) {
         totalVerts += cached.mp.vertexCount;
         totalFaces += cached.mp.faceCount;
         tileInstances++;
-      }
-      for (const cached of tileCache.values()) {
-        cached.geom.dispose();
-        cached.wireGeom.dispose();
       }
       material.dispose();
       wireMat.dispose();
@@ -385,12 +380,18 @@ function rebuild(shouldFit = false) {
             a: transformCellPoint(l.a, cell, snapshot),
             b: transformCellPoint(l.b, cell, snapshot),
         }));
-        addLineSegments(worldLines, tileColour(mod.valency));
+        addLineSegments(worldLines, workshopValencyColour(mod.valency));
         allLines.push(...worldLines);
         tileInstances++;
       }
-      const mp = buildWeldedTileNetwork(allLines, params, snapshot.cells.length);
-      meshGroup.add(new THREE.Mesh(buildBufferGeometry(mp), material));
+      const mp = buildWeldedTileNetwork(allLines, params);
+      const geometry = buildBufferGeometry(mp);
+      if ($('shading').value === 'typology') {
+        addWeldedValencies(geometry, snapshot)();
+        material.color.set(0xffffff);
+        material.vertexColors = true;
+      }
+      meshGroup.add(new THREE.Mesh(geometry, material));
       wireGroup.add(new THREE.LineSegments(buildQuadEdgeGeometry(mp.verts, mp.faces), wireMat));
       lastExportItems.push({
         name: `WFC Welded ${isOrtho ? 'Orthogonal' : 'MultiPipe'} (seed ${snapshot.seed ?? 'custom'})`,
@@ -463,7 +464,7 @@ function renderTileThumbnail(tile, canvas) {
 
   const mp = buildDesignedTile(worldLines, params, Math.min(2, activeSubdLevel()));
 
-  const color = tileColour(tile.valency);
+  const color = workshopValencyColour(tile.valency);
   const mat = new THREE.MeshStandardMaterial({
     color,
     roughness: 0.42,
@@ -521,7 +522,7 @@ function renderUsedTilesPanel() {
     card.innerHTML =
       `<canvas class="used-thumb" aria-label="3D preview of ${tile.name}"></canvas>` +
       `<div class="used-info">` +
-        `<div class="used-head"><strong>${tile.name}</strong><span class="v-badge" style="--tile-colour:${tileColour(tile.valency)}">V${tile.valency}</span></div>` +
+        `<div class="used-head"><strong>${tile.name}</strong><span class="v-badge" style="--tile-colour:${workshopValencyColour(tile.valency)}">V${tile.valency}</span></div>` +
         `<div class="used-meta">${tile.count} placed (${pct}%) · ${layerText}</div>` +
         `<div class="used-card-actions">` +
           `<button type="button" data-uact="highlight">${isHi ? 'Highlighted' : 'Highlight'}</button>` +
@@ -591,12 +592,14 @@ function fitView() {
   }
   if (box.isEmpty()) box.setFromCenterAndSize(new THREE.Vector3(0, 0.25, 0), new THREE.Vector3(0.5, 0.5, 0.5));
   const center = box.getCenter(new THREE.Vector3());
-  const size = Math.max(0.1, box.getSize(new THREE.Vector3()).length());
+  box.getSize(fitSize);
+  const size = Math.max(.1, fitSize.length());
   controls.target.copy(center);
-  camera.position.copy(center).add(new THREE.Vector3(0.95, 0.65, 1.05).normalize().multiplyScalar(size * 1.35));
-  camera.near = Math.max(0.001, size / 5000);
+  camera.position.copy(center).addScaledVector(WORKSHOP_VIEW_DIRECTION, size * 2);
+  camera.near = Math.max(.001, size / 5000);
   camera.far = Math.max(100, size * 40);
-  camera.updateProjectionMatrix();
+  camera.zoom = 1;
+  setWorkshopOrthoFrame(camera, fitSize, Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight));
   controls.update();
 }
 
@@ -798,8 +801,7 @@ function resize() {
   if (!w || !h || (w === lastW && h === lastH)) return;
   lastW = w; lastH = h;
   renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  setWorkshopOrthoFrame(camera, fitSize, w / h);
 }
 new ResizeObserver(resize).observe(host);
 resize();
@@ -824,10 +826,20 @@ window.addEventListener('message', event => {
   }
   if (event.data.output?.status === 'solved' && event.data.output.cells?.length) {
     const { output, openAssembly, preferredMode } = event.data;
-    const changed = snapshot?.seed !== output.seed || snapshot?.ny !== output.ny;
+    const changed = !snapshot || snapshot.seed !== output.seed || snapshot.ny !== output.ny ||
+      snapshot.nx !== output.nx || snapshot.nz !== output.nz || snapshot.size !== output.size ||
+      snapshot.cells.length !== output.cells.length || output.cells.some((cell, i) => {
+        const previous = snapshot.cells[i];
+        return cell.module !== previous.module || cell.x !== previous.x || cell.y !== previous.y ||
+          cell.z !== previous.z || cell.turn !== previous.turn;
+      });
     const showAssembly = !snapshot || (openAssembly && changed);
     snapshot = output;
     if (showAssembly || preferredMode==='welded') {
+      params = { ...params, ...WORKSHOP_ORTHOGONAL_FINE };
+      $('shading').value = 'typology';
+      sideTab = 'ortho';
+      syncControlsFromParams();
       refreshTilePicker();
       setViewMode(preferredMode==='welded'?'welded':'assembly');
       return;
@@ -840,7 +852,7 @@ window.addEventListener('message', event => {
 for (const [valency, name] of [[2, 'Continuations'], [3, 'Junctions'], [4, 'Junctions']]) {
   const badge = document.createElement('span');
   badge.className = 'workshop-typology';
-  badge.style.setProperty('--tile-colour', tileColour(valency));
+  badge.style.setProperty('--tile-colour', workshopValencyColour(valency));
   badge.textContent = `V${valency} ${name}`;
   $('tile-typology-legend').append(badge);
 }

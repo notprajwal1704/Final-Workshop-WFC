@@ -4,7 +4,7 @@ import path from 'node:path';
 import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url)),studio=path.resolve(root,'../wfc-studio'),stateFile=path.join(root,'.wfc-shared-config.json'),savedSeedsFile=path.join(root,'saved-seeds.json'),savedSetupsFile=path.join(root,'saved-setups.json');
-const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.wasm':'application/wasm'};
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.gif':'image/gif','.svg':'image/svg+xml','.wasm':'application/wasm'};
 const allowed=['size','hierarchy','base','middle','top','boundaries','animationSpeed','angleRule','angleMin','angleMax','groupRotations','capBoundary','boundaryMode','outcomeCount','avoidSymmetry','shapeScaleVersion','shapePreset','lastGrid','requireGroundSupport','hierarchyScope','requireBaseContact','showRules','showPalette','linkStems','seedLocked','generationSeed','wfcValencyPool','spatialLinks','archRules'];
 function cleanSettings(input){const s=Object.fromEntries(allowed.filter(k=>input[k]!==undefined).map(k=>[k,input[k]]));if(!Number.isFinite(s.size)||s.size<1||s.size>10000)throw new Error('Invalid voxel size');const g=s.lastGrid;if(!g||!['nx','ny','nz'].every(k=>Number.isInteger(g[k])&&g[k]>=1&&g[k]<=64)||g.nx*g.ny*g.nz>8192)throw new Error('Invalid grid');if(!['box','pyramid','dome','branching'].includes(s.shapePreset))throw new Error('Invalid shape');return s;}
 function isLocalOrigin(origin){return !origin||/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);}

@@ -107,7 +107,7 @@ import {importMesh,makeCustomModule} from './meshes.js';
 import {Viewer} from './viewer.js';
 import {projectJSON,readProject} from './storage.js';
 import {domeCells, stabilityEstimate, taperedTowerCells} from './tower-analysis.js';
-import {placementPreview} from './solver.js';
+import {makeVariants, placementPreview} from './solver.js';
 import {PALETTE,COLOR_FAMILIES,cellKey,cellColor,migrateProject,gradientStops,defaultGradient,defaultView} from './cells.js';
 import {removeModule,configureVoids,growFromCell} from './project-actions.js';
 import {RULE_COLOURS,ruleColour,ruleHex,colourCompatible,activateColourRules,simulationDelay,setColourPair,defaultColourRules} from './colour-rules.js';
@@ -665,8 +665,8 @@ function updateVerticalBadge() {
   }
 }
 
-function renderSettings(){
-  if (seamformTop) applySeamformTiles();
+function renderSettings({applyCatalog = true} = {}){
+  if (seamformTop && applyCatalog) applySeamformTiles();
   if ($('seamform-open-boundary')) $('seamform-open-boundary').value = project.outerBoxOpen ? 'outer' : 'ground';
   if ($('seamform-require-support')) $('seamform-require-support').checked = project.requireGroundSupport ?? true;
   $('project-name').value=project.name||'Untitled assembly';$('grid-x').value=project.grid.nx;$('grid-y').value=project.grid.ny;$('grid-z').value=project.grid.nz;
@@ -1017,14 +1017,18 @@ if (seamformTop) {
         for(const m of (snap.modules||[])){
           if(!m?.id||addedIds.has(m.id))continue;
           const base=existingById.get(m.id);
-          nextModules.push(base?{...base,name:m.name||base.name,valency:m.valency??base.valency,geometry:m.geometry||base.geometry,faceProfiles:m.faceProfiles||base.faceProfiles}:{id:m.id,name:m.name||m.id,color:'#925e24',kind:'custom',enabled:true,weight:1,valency:m.valency,sockets:(m.faceProfiles||[]).map(p=>p?.length?'A':'0'),faceProfiles:m.faceProfiles,geometry:m.geometry});
+          const sockets=m.sockets||m.faceProfiles?.map(profile=>profile?.length?'A':'0')||base?.sockets||voidMod.sockets;
+          const defaults=base||{id:m.id,color:'#925e24',kind:'custom',enabled:true,weight:1};
+          nextModules.push({...defaults,name:m.name||base?.name||m.id,valency:m.valency??base?.valency,
+            geometry:m.geometry||base?.geometry,faceProfiles:m.faceProfiles||base?.faceProfiles,sockets});
           addedIds.add(m.id);
         }
         for(const m of (snapProject.modules||[])){
           if(m?.id&&!addedIds.has(m.id)){nextModules.push(m);addedIds.add(m.id);}
         }
         snapProject.modules=nextModules;
-        const variants=[{module:'void',turn:0}];
+        const modulesById=new Map(nextModules.map(module=>[module.id,module]));
+        const variants=[{module:'void',turn:0,sockets:voidMod.sockets}];
         const varIndex=new Map();
         const chosen=new Int16Array(total);
         const counts={};
@@ -1035,7 +1039,14 @@ if (seamformTop) {
           const quat=Array.isArray(cell.quaternion)&&cell.quaternion.length===4?cell.quaternion.slice():null;
           const vKey=modId+'|'+turn+'|'+(quat?quat.join(','):'');
           let vi=varIndex.get(vKey);
-          if(vi===undefined){vi=variants.length;variants.push(quat?{module:modId,turn,quaternion:quat}:{module:modId,turn});varIndex.set(vKey,vi);}
+          if(vi===undefined){
+            const module=modulesById.get(modId);
+            if(!module) throw Error(`Missing tile definition for ${modId}.`);
+            const [variant]=makeVariants([{...module,enabled:true,weight:1,fixedTurn:turn}],true,Boolean(quat));
+            vi=variants.length;
+            variants.push(quat?{...variant,quaternion:quat}:variant);
+            varIndex.set(vKey,vi);
+          }
           const cx=Math.trunc(Number(cell.x)),cy=Math.trunc(Number(cell.y)),cz=Math.trunc(Number(cell.z));
           if(cx>=0&&cx<nx&&cy>=0&&cy<ny&&cz>=0&&cz<nz){
             chosen[cx+nx*(cz+nz*cy)]=vi;
@@ -1048,7 +1059,7 @@ if (seamformTop) {
         project=snapProject;
         runProject=structuredClone(snapProject);
         if(pitchInput)pitchInput.value=String(Math.round(size*1000));
-        renderSettings();
+        renderSettings({applyCatalog:false});
         viewer.display(result,snapProject);
         const thumbnail=viewer.captureOutcome();
         const item={result,thumbnail,project:snapProject,stability:seamformTop?stabilityEstimate(result,snapProject):null};
@@ -1084,7 +1095,7 @@ if (seamformTop) {
         if(!saved?.project||!Array.isArray(saved.outcomes)||!saved.outcomes.length||saved.outcomes.length>64)throw Error('Invalid saved outcome set.');
         const restoredProject=validateProject(structuredClone(saved.project));
         const restored=saved.outcomes.map(item=>{validateProject(item.project);const result=item.result,total=item.project.grid.nx*item.project.grid.ny*item.project.grid.nz;if(result?.status!=='solved'||!Array.isArray(result.variants)||result.variants.length>50000||result.chosen?.length!==total||!Array.from(result.chosen).every(t=>Number.isInteger(t)&&t>=0&&t<result.variants.length))throw Error('Invalid saved placements.');return {...item,result:{...result,chosen:Int16Array.from(result.chosen)}};});
-        stopWorker();project=restoredProject;runProject=structuredClone(project);renderSettings();outcomes=restored;selectedOutcome=-1;chooseOutcome(Math.max(0,Math.min(restored.length-1,saved.selectedOutcome||0)));viewer.fit();persist();window.parent.postMessage({type:'seamform:wfc-outcomes',outcomes:outcomes.map(item=>outcomeSnapshot(item.result,item.project))},location.origin);window.parent.postMessage({type:'seamform:wfc-restored'},location.origin);
+        stopWorker();project=restoredProject;runProject=structuredClone(project);renderSettings({applyCatalog:false});outcomes=restored;selectedOutcome=-1;chooseOutcome(Math.max(0,Math.min(restored.length-1,saved.selectedOutcome||0)));viewer.fit();persist();window.parent.postMessage({type:'seamform:wfc-outcomes',outcomes:outcomes.map(item=>outcomeSnapshot(item.result,item.project))},location.origin);window.parent.postMessage({type:'seamform:wfc-restored'},location.origin);
       }catch(error){window.parent.postMessage({type:'seamform:wfc-save-error',message:'Could not restore: '+error.message},location.origin);}return;
     }
     if (event.data?.type !== 'seamform:tiles' || !event.data.tiles?.length ||
@@ -4466,7 +4477,7 @@ function bind(){
       b.classList.toggle('active', selected);
       b.setAttribute('aria-pressed', selected);
     });
-    viewer.setView(mode);
+    viewer.setView(seamformTop && mode === 'perspective' ? 'workshop-ortho' : mode);
   }));
   $('fit-view')?.addEventListener('click',()=>viewer.fit());
   $('btn-vp-recenter')?.addEventListener('click',()=>viewer.fit());
@@ -5571,6 +5582,12 @@ async function start(){
   try{
     const vp = document.getElementById('viewport');
     viewer=new Viewer(vp,selectCell);
+    if (seamformTop) {
+      viewer.workshopFine = true;
+      viewer.setView('workshop-ortho');
+      const orbitView = document.querySelector('[data-view="perspective"]');
+      if (orbitView) orbitView.textContent = 'Axonometric';
+    }
     window.viewer=viewer;
     viewer.onSculptCell=handleSculptCell;
     viewer.onSelectCellular=handleSelectCellular;
