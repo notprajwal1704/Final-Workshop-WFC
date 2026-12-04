@@ -245,7 +245,9 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
   const voxel = new THREE.BoxGeometry(voxelSize,voxelSize,voxelSize);
   const voxelGeometry = new THREE.EdgesGeometry(voxel);
   voxel.dispose();
-  const voxelOutline = new THREE.LineSegments(voxelGeometry, ghost);
+  const voxelOutline = new THREE.LineSegments(voxelGeometry, new THREE.LineBasicMaterial({
+    color: '#9b9ca8', transparent: true, opacity: .56, depthWrite: false,
+  }));
   generationGroup.add(voxelOutline);
   const guideEdges = [];
   for (const axis of [0, 1, 2]) {
@@ -319,7 +321,7 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
 
   const generatedSurfaces = new Map();
   const cageMaterial = new THREE.LineBasicMaterial({color:0xf2d2a4});
-  const smoothMaterial = new THREE.MeshStandardMaterial({color:0xe6ded1,roughness:.85,transparent:true});
+  const smoothMaterial = new THREE.MeshStandardMaterial({color:0xe6ded1,roughness:.72,side:THREE.DoubleSide});
   function surfaceStages(index) {
     if (generatedSurfaces.has(index)) return generatedSurfaces.get(index);
     const segments = examples[index].geometry.lines.map(({a,b})=>({
@@ -367,10 +369,12 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
     generatedFeatures.forEach(({ feature }, i) => { feature.visible = i === index && local >= .55 && local < cageAt; });
     guides.forEach((marker, i) => { marker.visible = i === 0 ? local < .55 : local < cageAt; });
     chosen.junctions.visible = local >= .85;
-    voxelOutline.visible=local<smoothAt;
+    dashedPlanes.visible=local<smoothAt;
     branches.visible=local<cageAt;
-    branchMaterial.color.set(workshopValencyColour(examples[index].valency));
-    smoothMaterial.color.set(workshopValencyColour(examples[index].valency));
+    const colour=workshopValencyColour(examples[index].valency);
+    guideMaterials[1].color.set(colour);
+    branchMaterial.color.set(colour);
+    smoothMaterial.color.set(colour);
     for(const [i,{port,inner}] of chosen.lines.entries()){
       const progress=ease((local-.85-i*.11)/1.05);
       branchPositions.set(port, i * 6);
@@ -383,7 +387,6 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
       const {cage,surface}=surfaceStages(index);
       cage.visible=local<smoothAt+.35;
       surface.visible=local>=smoothAt;
-      smoothMaterial.opacity=ease((local-smoothAt)/.42);
     }
     generationGroup.rotation.y=.12*Math.sin(local*.74)+(local>=smoothAt?.15*ease((local-smoothAt)/1.7):0);
     const step=local<.55?'Available face centres and half-arm points'
@@ -753,6 +756,7 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
     for (const { geometry } of weldedGeometries.values()) geometry.dispose();
     weldedMaterial.dispose();
     for (const mesh of [floor, voxelOutline, branches]) mesh.geometry.dispose();
+    voxelOutline.material.dispose();
     portGeometry.dispose();
     dashedGeometry.dispose();
     dashedMaterial.dispose();
