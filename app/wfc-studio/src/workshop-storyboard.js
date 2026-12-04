@@ -9,6 +9,8 @@ import { playbackOption } from './workshop-exploration-options.js';
 
 const BACKGROUND = '#242424';
 const TILE_SHOT_SECONDS = 5.5;
+// Keep the presentation surfaces closed without changing the editable tile design.
+const STORY_SOLID_TILE_DESIGN = { ...WORKSHOP_ORTHOGONAL_FINE, orthoCaps: 'flat' };
 const UP = new THREE.Vector3(0, 1, 0);
 const clamp = value => Math.min(1, Math.max(0, value));
 const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
@@ -173,7 +175,7 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
     const key = `${size}:${JSON.stringify(module.geometry.lines)}`;
     if (!geometryCache.has(key)) {
       const segments = module.geometry.lines.map(({a,b})=>({a:a.map(value=>value*size), b:b.map(value=>value*size)}));
-      const data = buildDesignedTile(segments, WORKSHOP_ORTHOGONAL_FINE);
+      const data = buildDesignedTile(segments, STORY_SOLID_TILE_DESIGN);
       geometryCache.set(key, workshopMeshGeometry(data));
     }
     return geometryCache.get(key);
@@ -430,7 +432,7 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
       const modules = new Map(model.modules.map(module => [module.id, module]));
       const lines = model.cells.flatMap(cell => (modules.get(cell.module || cell.key)?.geometry?.lines || [])
         .map(({ a,b }) => ({ a: assemblyCellPoint(a,cell,model), b: assemblyCellPoint(b,cell,model) })));
-      const geometry = workshopMeshGeometry(buildWeldedTileNetwork(lines, WORKSHOP_ORTHOGONAL_FINE));
+      const geometry = workshopMeshGeometry(buildWeldedTileNetwork(lines, STORY_SOLID_TILE_DESIGN));
       weldedGeometries.set(model, { geometry, paint: addWeldedValencies(geometry, model) });
     }
     const { geometry, paint } = weldedGeometries.get(model);
