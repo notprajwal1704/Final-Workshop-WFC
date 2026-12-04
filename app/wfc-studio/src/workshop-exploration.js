@@ -321,6 +321,14 @@ function renderShortcuts() {
   const seedButton = $('find-seed-seven');
   seedButton.disabled = false;
   $('best-seed-seven').disabled = false;
+  const reinforced = groups.find(group=>group.style==='seedSeven')?.options.find(option=>option.id==='seed-seven-1');
+  const reinforcedButton = $('find-seed-seven-one');
+  reinforcedButton.hidden = !reinforced;
+  reinforcedButton.disabled = !reinforced;
+  if (reinforced) {
+    $('seed-seven-one-result').textContent = `${(reinforced.analysis.worst*1000).toFixed(2)} mm peak · ${reinforced.snapshot.cells.length} tiles`;
+    reinforcedButton.setAttribute('aria-pressed', String(active()?.id==='seed-seven-1'));
+  }
   $('stability-picks').replaceChildren(...stabilityPicks.map(({height,row,mixed})=>optionButton(
     mixed?'V2 / V3 / V4 · 3 × 9 × 3':height===9?'Small · 3 × 9 × 3':'Large · 3 × 18 × 3',
     `${(row.peak*1000).toFixed(2)} mm · Seed ${row.seed}`,
@@ -366,6 +374,7 @@ async function openSeedSeven(preferStiffest) {
 }
 $('find-seed-seven').onclick=()=>openSeedSeven(false);
 $('best-seed-seven').onclick=()=>openSeedSeven(true);
+$('find-seed-seven-one').onclick=()=>selectOption(option=>option.id==='seed-seven-1');
 
 function showSelection() {
   const group = groups[selectedGroup];
@@ -393,7 +402,10 @@ function showSelection() {
       if (laid) syncPose();
       showSelection();
     };
-    const choice = optionButton(name, 'Seed '+item.snapshot.seed, index===selectedOption, select);
+    const subtitle = item.reinforcement
+      ? `${(item.analysis.worst*1000).toFixed(2)} mm peak · ${item.snapshot.cells.length} tiles`
+      : 'Seed '+item.snapshot.seed;
+    const choice = optionButton(name, subtitle, index===selectedOption, select);
     choice.className = 'option-choice';
     const play = document.createElement('button');
     play.type = 'button';
@@ -416,6 +428,8 @@ function showSelection() {
   lay.textContent = option.pose === 'laid' ? 'Restore tower' : 'Lay this tower down';
   $('description').textContent = option.pose === 'laid'
     ? 'Original tile arrangement laid onto its side. A beam preview requires ground contacts.'
+    : option.reinforcement
+      ? `One V3 brace joins three existing tiles. Simulated peak movement fell from ${(option.reinforcement.originalPeak*1000).toFixed(2)} to ${(option.analysis.worst*1000).toFixed(2)} mm under the same fixed-base loads.`
     : option.animation.placementReplay
       ? 'Saved tile positions replay from the base up.'
     : group.style === 'horizontal'

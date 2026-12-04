@@ -233,8 +233,10 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
 
   const generationGroup = group();
   const usedIds = new Set(snapshot.cells.map(cell=>cell.module || cell.key));
+  const braceId = option.reinforcement?.tileId;
+  const startsWithBrace = module => Number(module.id === braceId);
   const examples = snapshot.modules.filter(tile=>usedIds.has(tile.id) && tile.geometry?.lines?.length)
-    .sort((a,b)=>a.valency-b.valency||a.name.localeCompare(b.name,undefined,{numeric:true}));
+    .sort((a,b)=>startsWithBrace(b)-startsWithBrace(a)||a.valency-b.valency||a.name.localeCompare(b.name,undefined,{numeric:true}));
   const tileControls = $('.story-tile-controls');
   const tilePicker = tileControls.querySelector('select');
   const tileLink = $('[data-tile-link]');
@@ -472,16 +474,23 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
   const pageSize = 3;
   const variationPages = Math.max(1, Math.ceil(variants.length / pageSize));
   const variationPage = (local, duration) => Math.min(variationPages - 1, Math.floor(local / (duration / variationPages)));
+  const comparedPeak = option.reinforcement && option.pose !== 'laid'
+    ? `Fixed-base peak movement: ${(option.reinforcement.originalPeak * 1000).toFixed(2)} → ${(option.analysis.worst * 1000).toFixed(2)} mm with self-weight and 10 N sideways.`
+    : 'Fine surface reference · Beam motion under self-weight + 10 N sideways.';
+  const variationCopy = variants.some(item => item.reinforcement)
+    ? 'Original Seed 7, junction studies and the one-tile brace, compared at the same voxel size.'
+    : option.analysis ? 'Same voxels and ports. Compared by peak movement.' : 'Solved options shown at a common scale.';
 
   const chapters = [
     {id:'generation', label:'Tile generation', duration:Math.max(TILE_SHOT_SECONDS,examples.length*TILE_SHOT_SECONDS), view:generationGroup, title:'Tile generation',
-      copy:'Snap points → orthogonal quads → ×3 Fine.'},
+      copy:braceId ? 'The added V3 brace is shown first.' : 'Snap points → orthogonal quads → ×3 Fine.'},
     {id:'selection', label:'Tile selection', duration:Math.max(selectionShotLength, selectionShots.length * selectionShotLength),
       view:kitGroup, title:'Tile selection', copy:'Shapes grouped by branch count.'},
     {id:'collapse', label:hasTrace?'WFC collapse':'Placement replay', duration:9, view:collapseGroup,
       title:hasTrace ? (option.pose === 'laid' ? 'Rotated collapse replay' : 'WFC collapse') : 'Placement replay',
       copy:hasTrace ? (option.pose === 'laid' ? 'Original solver steps laid onto their side.' : 'Recorded solver steps.') :
-        'Saved tile positions and rotations replayed in placement order.'},
+        braceId ? 'The existing placements build up first, then the V3 brace joins three neighbours.'
+          : 'Saved tile positions and rotations replayed in placement order.'},
     {id:'parts', label:'Parts', duration:6, view:partsGroup, title:'Parts',
       copy:'Exploded view of the solved modules.'},
     {id:'kit', label:'Tile kit', duration:Math.max(5,kitPages*2.5), view:kitGroup, title:'Tile kit',
@@ -491,9 +500,9 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
     {id:'welded', label:'Welded finish', duration:6, view:weldedGroup, title:'Welded finish',
       copy:'Continuous ×3 Fine surface, coloured by tile valency.'},
     {id:'structure', label:'Structural response', duration:7, view:structure.view, title:'Structural response',
-      copy:'Fine surface reference · Beam motion under self-weight + 10 N sideways.'},
+      copy:comparedPeak},
     {id:'variations', label:'Variations', duration:Math.max(7, variationPages * 4), view:variationsGroup, title:'Variations',
-      copy:option.analysis ? 'Same voxels and ports. Compared by peak movement.' : 'Solved options shown at a common scale.'},
+      copy:variationCopy},
   ];
   let total = 0;
   for (const chapter of chapters) { chapter.start = total; total += chapter.duration; }
@@ -597,6 +606,7 @@ export function openWorkshopStoryboard(option, variants, viewOptions = {}) {
         activeFrame = substep;
       }
       detail = `${hasTrace?'Step':'Placement'} ${substep} / ${frames.length-1} · ${frames[substep].size} / ${snapshot.cells.length} tiles`;
+      if (braceId && substep === frames.length - 1) detail += ' · V3 brace fitted';
     }
     if (chapter.id === 'parts' || chapter.id === 'assembly') {
       const exploding = chapter.id === 'parts';

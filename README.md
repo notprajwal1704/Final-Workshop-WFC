@@ -47,6 +47,8 @@ Open **04 · WFC → Explore options** for solved full-box assemblies. The **V2 
 
 **Stiffest Seed 7 variant** compares changes to the junctions of saved Seed Compare rank #7. Each variant keeps the original cells, rotations, 500 mm voxel size and face ports. We compare peak movement under self-weight and a 10 N side load on each axis, including transient pushes. Tall structural previews can use a labelled static load ramp.
 
+**Seed 7.1** adds one V3 brace in the front bay of Original Seed 7. Three free neighbouring ports turn toward the brace, and the existing placements and 500 mm voxel size are retained. The selection opens its own **Watch full sequence**, with the brace shown first in tile generation and fitted last in the placement replay. Rebuild the comparison with `node scripts/reinforce-seed-seven.mjs`.
+
 Regenerate the bundled exploration library with `node scripts/generate-workshop-exploration.mjs`.
 
 ## Structural model

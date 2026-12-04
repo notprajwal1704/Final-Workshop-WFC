@@ -23,7 +23,9 @@ export const optionName = (style, index) => names[style]?.[index] || 'Option ' +
 export function playbackOption(option) {
   if (option.animation?.steps?.length) return option;
   const { nx, nz, cells } = option.snapshot;
-  const ordered = [...cells].sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x);
+  const braceId = option.reinforcement?.tileId;
+  const isBrace = cell => Number(Boolean(braceId) && (cell.module || cell.key) === braceId);
+  const ordered = [...cells].sort((a, b) => isBrace(a) - isBrace(b) || a.y - b.y || a.z - b.z || a.x - b.x);
   return {
     ...option,
     animation: {
@@ -38,7 +40,7 @@ export function playbackOption(option) {
   };
 }
 
-function asOption({ snapshot, id, label, analysis }) {
+function asOption({ snapshot, id, label, analysis, reinforcement }) {
   const used = new Set(snapshot.cells.map(cell => cell.module || cell.key));
   const modules = snapshot.modules.filter(module => used.has(module.id));
   const byId = new Map(modules.map(module => [module.id, module.valency]));
@@ -47,7 +49,7 @@ function asOption({ snapshot, id, label, analysis }) {
     const type = byId.get(cell.module || cell.key);
     if (type in mix) mix[type]++;
   }
-  return playbackOption({ snapshot: { ...snapshot, modules }, id, label, analysis, metrics: { mix } });
+  return playbackOption({ snapshot: { ...snapshot, modules }, id, label, analysis, reinforcement, metrics: { mix } });
 }
 
 async function loadRankSeven() {
@@ -115,13 +117,19 @@ export async function loadWorkshopOptions() {
       return response.json();
     }),
     loadRankSevenStoryboard(),
+    fetch('/workshop-seed-seven-one.json').then(response => {
+      if (!response.ok) throw Error('Seed 7.1 could not be loaded.');
+      return response.json();
+    }),
   ]);
-  const [presets, seedSeven] = supplemental;
+  const [presets, seedSeven, reinforced] = supplemental;
   const groups = saved.map(group => ({ ...group, options: group.options.map(playbackOption) }));
   if (presets.status === 'fulfilled') groups.push({ style:'presets', height:6, options:presets.value.map(asOption) });
   if (seedSeven.status === 'fulfilled') {
     const { option, variants } = seedSeven.value;
-    groups.push({ style:'seedSeven', height:option.snapshot.ny, options:[option, ...variants.filter(variant => variant !== option)] });
+    const options = [option, ...variants.filter(variant => variant !== option)];
+    if (reinforced.status === 'fulfilled') options.unshift(asOption(reinforced.value));
+    groups.push({ style:'seedSeven', height:option.snapshot.ny, options });
   }
   return groups;
 }
